@@ -46,6 +46,8 @@
 		"maxSwaps": 1,
 		"toaInvocation": 300,
 		"protectItem": false,
+		"skulled": false,
+		"carriedGp": 0,
 		"viewingBis": false,
 		"thralls": false,
 		"lensIndex": 0,
@@ -61,6 +63,7 @@
 		"simHitpoints": [0, 99],
 		"cannonCount": [0, 2],
 		"pvpWorld": [0, 2],
+		"carriedGp": [0, 2147483647],
 		"antifireMode": [0, 2],
 		"multiStack": [1, 2147483647]
 	},
@@ -74,6 +77,8 @@
 		"riskBudgetGp",
 		"riskCapped",
 		"protectItem",
+		"skulled",
+		"carriedGp",
 		"upgradeBudgetGp",
 		"sunfireRunes"
 	],

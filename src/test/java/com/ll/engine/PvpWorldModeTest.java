@@ -19,9 +19,9 @@ class PvpWorldModeTest {
 	@Test
 	@DisplayName("kept slots: 3, 4 with Protect Item, none on High Risk")
 	void keptSlotsPerMode() {
-		assertEquals(3, PvpRisk.ks(1, false));
-		assertEquals(4, PvpRisk.ks(1, true));
-		assertEquals(0, PvpRisk.ks(2, true));
-		assertEquals(-1, PvpRisk.ks(0, true), "off is unconstrained");
+		assertEquals(3, PvpRisk.ks(1, false, false));
+		assertEquals(4, PvpRisk.ks(1, true, false));
+		assertEquals(0, PvpRisk.ks(2, true, false));
+		assertEquals(-1, PvpRisk.ks(0, true, false), "off is unconstrained");
 	}
 }

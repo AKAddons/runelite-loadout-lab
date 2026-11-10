@@ -61,7 +61,8 @@ chip.dcharge.tip	Death Charge: off / on / upgraded - cycles
 chip.multi.tip	Multi-combat: barrage, chinchompas, the venator bow and Hallowfell priced at a stack of targets - cycles single / x3 / x9
 chip.invo.tip	ToA invocation level - cycles 0/150/300/540
 chip.budget.tip	Upgrade budget (k/m/b, 'max'); empty = owned gear only
-chip.risk.tip	Wilderness risk cap in gp (k/m/b); empty = uncapped. Caps tradeables carried to 3 (4 with Protect Item)
+chip.risk.tip	Wilderness risk cap in gp (k/m/b), priced as a death to a player; empty = uncapped. Caps tradeables carried to 3 (4 with Protect Item); Skulled keeps 0 (1 with Protect Item)
+chip.carried.tip	Value of what you carry besides worn gear - ammo, runes, food, potions - in gp (k/m/b); empty = none. Added to the Risk line and counted against the risk cap
 chip.risk.pvp	. PvP world: untradeable fees are priced at the deep-Wilderness rate (an upper bound)
 chip.addmob.tip	Add another monster to this result (shared trip plan)
 footer.discord.tip	Loadout Lab community - report issues, request features

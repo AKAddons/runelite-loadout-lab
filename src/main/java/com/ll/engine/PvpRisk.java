@@ -64,18 +64,21 @@ public static int worldMode(boolean pvpWorld, boolean highRisk) { return highRis
 // Kept slots on a death under a PvP mode: 3, 4 with Protect Item,
 // none on High Risk; -1 (unconstrained) when the mode is off. A
 // PvP-world death outside the Wilderness keeps the same 3 (wiki:
-// Items Kept on Death, the under-20 rules).
-public static int ks(int pvpMode, boolean protectItem) {
-    return pvpMode <= 0 ? -1 : pvpMode >= 2 ? 0 : protectItem ? 4 : 3;
+// Items Kept on Death, the under-20 rules). Skulled the 3 are gone
+// and Protect Item still adds its one (wiki, read 2026-11-09; field
+// report 2026-11-05: the cap never knew the player was skulled).
+public static int ks(int pvpMode, boolean protectItem, boolean skulled) {
+    return pvpMode <= 0 ? -1 : pvpMode >= 2 ? 0 : (skulled ? 0 : 3) + (protectItem ? 1 : 0);
 }
 
 // The amulet of avarice keeps its wearer PERMANENTLY SKULLED: the
 // default 3-item protection is gone (1 item with Protect Item). Maps
-// the caller's kept-slot count (3 or 4) onto the skulled reality.
+// the caller's kept-slot count onto the skulled reality; a count
+// already skulled (0 or 1, the Skulled chip) stands as it is.
 static int effectiveKeptSlots(Kit loadout, int ks) {
-    if (ks <= 0) return ks;
+    if (ks < 3) return ks;
     Gear neck = loadout.get(Slot.NECK);
-    if (neck != null && "amulet of avarice".equals(neck.lname)) return ks >= 4 ? 1 : 0;
+    if (neck != null && "amulet of avarice".equals(neck.lname)) return ks - 3;
     return ks;
 }
 

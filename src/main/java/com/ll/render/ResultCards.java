@@ -1551,6 +1551,12 @@ String ladderSlotOpen() {
     return open == null ? "" : open;
 }
 
+// The Risk line's gp: what the worn set drops plus the player's
+// Carried value, saturating at the int range.
+static int riskShown(Map risk, Map params) {
+    return (int) min(Integer.MAX_VALUE, num(risk, "riskGp") + id(params, "carriedGp"));
+}
+
 // Whether Not Enough Runes is enabled (the page params carry it).
 boolean nerAvailable() { return flag(pp, "nerAvailable"); }
 
@@ -1979,9 +1985,10 @@ JPanel side(Map card, boolean bis, double td2,
     }
     Map rn = map(card, "risk");
     if (rn != null) {
-        JLabel rl = statLine("Risk " + Gp.formatShort( (int) min(Integer.MAX_VALUE, num(rn, "riskGp"))),
-            "", new Color(0xDC7878));
-        tt(rl, tip( list("Kept on death:", list2(rn, "kept")), list("<br>Lost:", list2(rn, "lost"))));
+        JLabel rl = statLine("Risk " + Gp.formatShort(riskShown(rn, pp)), "", new Color(0xDC7878));
+        int cg = id(pp, "carriedGp");
+        tt(rl, tip( list("Kept on death:", list2(rn, "kept")), list("<br>Lost:", list2(rn, "lost")),
+            cg > 0 ? "<br>Carried: " + Gp.format(cg) : ""));
         sc.add(rl);
     }
     int uc = id(card, "purchaseCost");

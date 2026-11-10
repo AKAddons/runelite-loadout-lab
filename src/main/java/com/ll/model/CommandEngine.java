@@ -1478,7 +1478,7 @@ void republish() {
     // always-in chip never set the param).
     boolean wildy = mobs.stream().anyMatch(WildernessMonsters::isExclusive) || flag("inWilderness");
     int pvp = intParam("pvpWorld");
-    int ks = PvpRisk.ks(wildy ? max(1, pvp) : pvp, flag("protectItem"));
+    int ks = PvpRisk.ks(wildy ? max(1, pvp) : pvp, flag("protectItem"), flag("skulled"));
     Map entry = entry(mobs, pm, ks, ownedCheck, simmedIds(), itemLocation);
     // One book for a group: on every plate, and - off Arceuus - the
     // summons stand down on every card (ISS-01M5PB4R0MP149NXWNFSEEHVP8).

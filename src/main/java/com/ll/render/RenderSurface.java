@@ -1114,7 +1114,13 @@ synchronized void repaint() {
                 commands.send("set-param", args);
             }));
             // High Risk worlds disable Protect Item (wiki).
-            if (p < 2) crow.add(paramChip("Protect item", "protectItem", flag(params, "protectItem")));
+            if (p < 2) {
+                crow.add(paramChip("Protect item", "protectItem", flag(params, "protectItem")));
+                crow.add(paramChip("Skulled", "skulled", flag(params, "skulled")));
+            }
+            int cg = id(params, "carriedGp");
+            crow.add(valueChip(cg > 0 ? "Carried " + Gp.format(cg) : "Carried", cg > 0,
+                text("chip.carried.tip"), cg > 0 ? Gp.format(cg) : "", text -> commands.set("carriedGp", Gp.parse(text))));
         }
         addMobButton = chip("+ Mob", text("chip.addmob.tip"), () -> {
             String query = JOptionPane.showInputDialog(root, "Add a monster to this result:", "Add mob", JOptionPane.PLAIN_MESSAGE);

@@ -321,7 +321,7 @@ public synchronized ComputeParams computeParams() {
     // keeps a 4th slot - none on High Risk. The wilderness flag itself
     // stays out of it: a PvP world earns no wilderness weapon buff.
     int pvp = num("pvpWorld");
-    int kept = PvpRisk.ks(flag("inWilderness") ? max(1, pvp) : pvp, flag("protectItem"));
+    int kept = PvpRisk.ks(flag("inWilderness") ? max(1, pvp) : pvp, flag("protectItem"), flag("skulled"));
     // The F2P lock vetoes members mechanics WITHOUT clearing them: the
     // params keep their values (undo history stays coherent, and
     // unticking F2P brings the old setup straight back) - they just
@@ -335,7 +335,9 @@ public synchronized ComputeParams computeParams() {
     p.spellbookLock = str("spellbookLock");
     // -1 = no tradeables limit (the engine's uncapped sentinel).
     p.maxTr = flag("riskCapped") && kept >= 0 ? kept : -1;
-    p.riskBudgetGp = num("riskBudgetGp");
+    // What rides in the inventory drops too: the player's own figure
+    // comes off what the worn set may risk (field report 2026-11-05).
+    p.riskBudgetGp = max(0, num("riskBudgetGp") - num("carriedGp"));
     p.antifirePotion = num("antifireMode") == 2;
     p.afire = num("antifireMode");
     // A combat achievement task's rules plus the player's own requirements

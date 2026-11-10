@@ -58,7 +58,9 @@ Rune Nexus Group's short shows the plugin in use:
   rules - your 3-4 most valuable items ride protected, everything else
   stays under an adjustable gp risk cap, with per-item death fates
   (halo = protected, skull = lost, coins = repair fee) and honest gp
-  totals including untradeable repair/mangle fees. PvP worlds too: the
+  totals including untradeable repair/mangle fees. A Skulled chip
+  drops the kept items to none (one with Protect Item), and a Carried
+  value adds your ammo, runes and supplies to the total. PvP worlds too: the
   PvP chip turns the same rules on for any monster (on by itself when
   you log in to one), and High Risk worlds keep nothing.
 - **Slot swaps**: click a slot and a strip under the gear shows the items

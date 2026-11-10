@@ -266,10 +266,14 @@
         "engine/RiskConstraintTest.java",
         "engine/UntradeableDeathCostsTest.java",
         "engine/PvpWorldModeTest.java",
-        "model/PvpWorldTest.java"
+        "model/PvpWorldTest.java",
+        "engine/SkulledRiskTest.java",
+        "model/SkulledChipTest.java",
+        "model/CarriedValueTest.java",
+        "render/RiskLineTest.java"
       ],
       "since": "0.1.0",
-      "notes": "2026-10-21 (Ragnarrok2023, YouTube: '3 iteming' on PvP worlds): a pvpWorld param (0 off, 1 PvP, 2 High Risk) turns the risk model on for ANY mob - kept slots 3/4, High Risk 0 and no Protect Item chip (wiki) - plus the locked-pouch rule, blighted Detect-best supplies and the no-heart boost pick; it never sets inWilderness, so no wilderness weapon buff. Seeded from the client's world type on a flip (the f2p rule); the PvP chip shows on a PvP world, while on, or with the 'PvP world chip' setting. Untradeable fees stay at the deep-Wilderness rate (wiki: under-20 rules apply there - an upper bound, said in the risk chip's tooltip). 0.2.0: untradeable_death.json gains curated frictionGp (rebuild-errand proxies for the salve line, imbued rings/masks) counted into riskGp and convert pool values, and low-risk sets NEVER put a friction item at risk (PvpRisk.risksUnprotected rejects unprotected ones outright, any cap; protected kept-slot rides stay legal). Tooltips say 'breaks on death (rebuild errand ~X)'.",
+      "notes": "2026-11-09 (field report 2026-11-05: the cap never knew the player was skulled): a skulled page param and a Skulled chip beside Protect item - kept slots 0, 1 with Protect Item (wiki Items Kept on Death); the amulet of avarice still skulls on its own and the two never stack. Same report ('50k risk while it is actually 150k'): a carriedGp page param and a Carried value chip - the player's own figure for ammo, runes and supplies, which the engine holds no quantities for - comes off the cap the worn set may spend and is added to the card's Risk line. 2026-10-21 (Ragnarrok2023, YouTube: '3 iteming' on PvP worlds): a pvpWorld param (0 off, 1 PvP, 2 High Risk) turns the risk model on for ANY mob - kept slots 3/4, High Risk 0 and no Protect Item chip (wiki) - plus the locked-pouch rule, blighted Detect-best supplies and the no-heart boost pick; it never sets inWilderness, so no wilderness weapon buff. Seeded from the client's world type on a flip (the f2p rule); the PvP chip shows on a PvP world, while on, or with the 'PvP world chip' setting. Untradeable fees stay at the deep-Wilderness rate (wiki: under-20 rules apply there - an upper bound, said in the risk chip's tooltip). 0.2.0: untradeable_death.json gains curated frictionGp (rebuild-errand proxies for the salve line, imbued rings/masks) counted into riskGp and convert pool values, and low-risk sets NEVER put a friction item at risk (PvpRisk.risksUnprotected rejects unprotected ones outright, any cap; protected kept-slot rides stay legal). Tooltips say 'breaks on death (rebuild errand ~X)'.",
       "capture": "Calvar'ion low-risk card: halo/skull/coins fates on the grid plus the risk gp line. Single PNG screenshot."
     },
     {
