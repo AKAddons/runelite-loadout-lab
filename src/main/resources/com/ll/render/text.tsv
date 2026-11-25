@@ -58,6 +58,8 @@ chip.task.tip	On a slayer task: slayer helmet bonuses apply
 chip.pvp.tip	PvP world: keeps 3 items (4 with Protect Item), High Risk keeps none - cycles off / PvP / High Risk
 chip.cannons.tip	Ship cannons carried - cycles 0 / 1 / 2
 chip.dcharge.tip	Death Charge: off / on / upgraded - cycles
+chip.team.tip	Teammate drains: Defence reductions the rest of your team lands on the target. The sets, your own spec and the kill time are priced against the lowered target. Cleared by a new search.
+team.rows	dwh|DWH|Dragon warhammer hits landed by teammates: each takes 30% of the Defence that is left;elderMaul|Elder maul|Elder maul hits landed by teammates: each takes 35% of the Defence that is left;tonalztic|Ralos|Tonalztics of ralos hits landed by teammates (a charged spec throws two): each takes an eighth of the target's Magic level off its Defence;bgs|BGS dmg|Bandos godsword damage dealt by teammates, in total: comes off Defence point for point. Type it and press Enter;arclight|Arclight|Arclight specs landed by teammates: each takes a tenth of base Defence plus one on a demon;emberlight|Emberlight|Emberlight specs landed by teammates: each takes 15% of base Defence plus one on a demon;vulnerability|Vulnerability|Vulnerability on the target: Defence down a tenth;accursed|Accursed|Accursed sceptre spec on the target: Defence and Magic down 15% (in place of Vulnerability)
 chip.multi.tip	Multi-combat: barrage, chinchompas, the venator bow and Hallowfell priced at a stack of targets - cycles single / x3 / x9
 chip.invo.tip	ToA invocation level - cycles 0/150/300/540
 chip.budget.tip	Upgrade budget (k/m/b, 'max'); empty = owned gear only

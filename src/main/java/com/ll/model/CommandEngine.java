@@ -1024,8 +1024,18 @@ void recompute(boolean silent) {
 
 // ToA mobs scale with the invocation param - the same transform
 // the classic panel applies before every compute.
+// The teammate drains ride the same seam, after the raid scaling (the
+// official calculator's order); members' weapons, so the F2P lock vetoes them.
 Monster atInvocation(Monster mob) {
-    return MonsterMechanics.toaScaled(mob) ? MonsterMechanics.atToaInvocation(mob, state.toaInvocation()) : mob;
+    return TeamDrains.apply(MonsterMechanics.toaScaled(mob) ? MonsterMechanics.atToaInvocation(mob, state.toaInvocation()) : mob,
+        state.f2pLocked() ? "" : (String) state.pn().get("team"));
+}
+
+// What the team's drains did to the shown mob - the Team chip's hover; null with none on it.
+String teamNote() {
+    Monster base = shownMob(), drained = base == null ? null : atInvocation(base);
+    if (drained == null || drained.team.isEmpty()) return null;
+    return "Defence " + base.defence + " -> " + drained.defence + (drained.magic < base.magic ? ", Magic " + base.magic + " -> " + drained.magic : "");
 }
 
 // The curated groups, loaded once from the corpus.
@@ -1531,6 +1541,7 @@ void republish() {
         }
     }
     if (tn == null && !membersFlag("thralls") && thrallsWhy != null) entry.put("thrallsWhy", thrallsWhy);
+    if (teamNote() != null) entry.put("teamNote", teamNote());
     Map page = withHistory(page(List.of(entry)));
     page.put("spells", new ArrayList<>(spellbooks.keySet()));
     decorate(page);
@@ -1656,6 +1667,9 @@ boolean selectResolved(Monster mp, MonsterGroup groupPick) {
         state.setParam("caPicks", "");
         state.setParam("requirements", "");
         state.setParam("reqOpen", false);
+        // The team's drains belong to the fight they were set for: left
+        // on, they would lift the next search's numbers unseen.
+        state.setParam("team", "");
         // A slayer monster opens ON task (Andrew 2026-10-19: most
         // people meet these through slayer); anything else opens
         // off. Task-only bosses are always on task (the classic

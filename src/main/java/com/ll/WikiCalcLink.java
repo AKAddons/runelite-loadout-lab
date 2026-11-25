@@ -148,7 +148,10 @@ static Map payload(Monster mob, Dps shown, int dartId,
     if (style != null) loadout.put("style", style);
     if (spell != null && !spell.isEmpty()) loadout.put("spell", map("name", spell));
 
-    Map inputs = map("defenceReductions", new LinkedHashMap<>());
+    // The teammate drains on the exported row, in the calculator's own keys.
+    Map reductions = new LinkedHashMap<>();
+    TeamDrains.parse(mob.team).forEach((k, n) -> reductions.put(k, k.equals("accursed") || k.equals("vulnerability") ? (Object) true : n));
+    Map inputs = map("defenceReductions", reductions);
     if (mob.toaLevel() > 0) {
         // The card's Invocation chip - the calculator must open at the
         // same raid level or the cross-check numbers cannot match.

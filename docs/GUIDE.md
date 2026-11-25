@@ -283,6 +283,37 @@ melee and ranged cards, powered staves and Arceuus spells keep the fold.
 
 ![Thralls and Death Charge](img/thralls-veng.png)
 
+### Teammate drains
+
+In a raid the Defence drain usually comes from whoever on the team owns
+the weapon, not from you. The Team chip opens a row that says what the
+rest of the team has already landed on the target, and the whole search
+is then priced against the lowered target: the sets, your own special
+attack and the kill time.
+
+- **DWH**, **Elder maul**, **Ralos**: a drop-down of hits landed. Each
+  warhammer hit takes 30% of the Defence that is left, each maul hit 35%,
+  each ralos hit an eighth of the target's Magic level (a charged spec
+  throws two).
+- **BGS dmg**: the Bandos godsword damage dealt, typed. It comes off
+  Defence point for point; past 0 the rest spills into Strength, Attack
+  and then Magic.
+- **Arclight**, **Emberlight**: shown against a demon - a tenth and 15%
+  of base Defence, plus one, per spec.
+- **Vulnerability** and **Accursed**: switches. Vulnerability takes a
+  tenth of Defence; the accursed sceptre takes 15% of Defence and Magic
+  and stands in place of Vulnerability.
+
+The maths is the official calculator's, in its order, with its per-boss
+floors: Nex stops at 250, Verzik and Vardorvis do not drain at all. The
+chip is lit while any drain is set and its hover shows what they did
+("Defence 250 -> 123"). Your own drain spec is valued on top of the
+team's, so a second warhammer is worth less than the first. The Wiki
+calc button opens the calculator with the same reductions filled in.
+
+A new search clears the row: the drains belong to the fight they were
+set for. Seercull and the eye of ayak are not in the row.
+
 ### Multi-combat card
 
 A mob fought as a crowd in a multi-combat area (multi_mobs.json, curated

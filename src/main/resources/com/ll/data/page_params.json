@@ -23,6 +23,7 @@
 		"simMaxCape": false,
 		"caPicks": "",
 		"requirements": "",
+		"team": "",
 		"myLevels": "",
 		"cannonCount": 0,
 		"cannon1Material": "bronze",
@@ -80,7 +81,8 @@
 		"skulled",
 		"carriedGp",
 		"upgradeBudgetGp",
-		"sunfireRunes"
+		"sunfireRunes",
+		"team"
 	],
 	"viewParams": [
 		"viewingBis",

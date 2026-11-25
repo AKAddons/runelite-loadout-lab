@@ -83,8 +83,14 @@ Monster copy(int newId, String newVersion, List<String> newAttributes, int newDe
     copy.wikiVersion = getWikiVersion();
     copy.displayName = displayName;
     copy.toaInvocationLevel = toaInvocationLevel;
+    copy.team = team;
     return copy;
 }
+
+// The teammate drains already on this row (TeamDrains' spec; "" = none),
+// carried like the raid level so every path prices the same target and
+// both cache keys tell a drained row from the base one.
+public String team = "";
 
 // The RAW wiki version string ("Post-quest, Awake") - what the
 // official data and calculator key on. Display renames

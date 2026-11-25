@@ -461,7 +461,7 @@ static String optimizeKey(Monster mob, Style style, boolean game, ComputeContext
     // King's Far/Nearby/Roaring, field report 2026-08-20 - Nearby's
     // cached melee answer was served for the melee-IMMUNE Far row).
     // The version string is the missing discriminator.
-    return mob.id + "|" + mob.version + "|" + mob.toaLevel()
+    return mob.id + "|" + mob.version + "|" + mob.toaLevel() + mob.team
         + "|" + style.name() + "|" + (game ? "g" : "o") + "|" + ctxKey(ctx) + "|" + dreamsFor(ctx, mob).hashCode()
         + "|" + excludedFor(ctx, style, mob).hashCode() + "|" + pinKey(ctx, style, mob);
 }
@@ -696,7 +696,7 @@ static String baseKeyFor(Monster monster, ComputeContext ctx) {
     // flipping the Invocation chip served the previous level's cache).
     // The VERSION is the same lesson (found 2026-08-20): a boss's
     // versions share one id, so Far/Nearby/Roaring collided.
-    return monster.id + "|" + monster.version + "|" + monster.toaLevel() + "|" + ctxKey(ctx)
+    return monster.id + "|" + monster.version + "|" + monster.toaLevel() + monster.team + "|" + ctxKey(ctx)
         + "|" + dreamsFor(ctx, monster).hashCode() + "|" + ctx.maxSwaps
         + "|" + ctx.specOf.getOrDefault(monster.profileId(), 0) + "|" + ctx.mode.name() + "|" + ctx.p.gods;
 }

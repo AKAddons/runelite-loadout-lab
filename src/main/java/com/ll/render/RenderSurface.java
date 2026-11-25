@@ -619,6 +619,60 @@ static int parseLevel(String text) {
     } catch (NumberFormatException ex) { return 0; }
 }
 
+// The Team row (field report 2026-11-25: "it might not be clear for raids
+// where i dont have ralos but my team mate does"): what the rest of the
+// team has already landed on the target. Drop-downs, not cycling chips
+// (Andrew, same day: "i don't like chip cycling, drop downs are better"):
+// hits per weapon, the godsword's damage typed, the two spells as
+// switches; arclight and emberlight only against a demon. Every change
+// sends the whole spec (TeamDrains), zeroes left out.
+// <p>TEAM is text.tsv's team.rows in the row's order, key|label|hover:
+// the three hit counts and the godsword, the demon pair, the two switches.
+static final String[] TEAM = text("team.rows").split(";");
+boolean teamOpen;
+JPanel teamRow;
+
+static JPanel teamEditor(String spec, boolean demon, Consumer<String> send) {
+    Map<String, Integer> team = com.ll.data.TeamDrains.parse(spec);
+    BiConsumer<String, Integer> set = (key, n) -> send.accept(com.ll.data.TeamDrains.with(spec, key, n));
+    JPanel grid = panel(new GridLayout(0, 2, 6, 2));
+    JPanel switches = panel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+    int labelWidth = small("Emberlight", LIGHT).getPreferredSize().width;
+    for (int i = 0; i < TEAM.length; i++) {
+        String[] row = TEAM[i].split("\\|");
+        String key = row[0], tip = row[2];
+        int n = team.getOrDefault(key, 0);
+        if (i > 5) {
+            switches.add(pill(row[1], n > 0, tip, () -> set.accept(key, n > 0 ? 0 : 1)));
+            continue;
+        }
+        if (i > 3 && !demon) continue;
+        JComponent input;
+        if (i == 3) {
+            var box = new JTextField(n > 0 ? String.valueOf(n) : "", 3);
+            box.addActionListener(e -> set.accept(key, box.getText().matches("[0-9]{1,4}") ? Integer.parseInt(box.getText()) : 0));
+            input = box;
+        } else {
+            var hits = new JComboBox<>(new Integer[]{0, 1, 2, 3, 4, 5, 6, 7, 8});
+            hits.setSelectedItem(min(n, 8));
+            hits.addActionListener(e -> set.accept(key, (Integer) hits.getSelectedItem()));
+            input = hits;
+        }
+        tt(input, tip);
+        JPanel cell = panel(new BorderLayout(3, 0));
+        JLabel name = small(row[1], LIGHT);
+        name.setPreferredSize(new Dimension(labelWidth, name.getPreferredSize().height));
+        tt(name, tip);
+        cell.add(name, WEST);
+        cell.add(input, CENTER);
+        grid.add(cell);
+    }
+    JPanel editor = panel(new BorderLayout(0, 2));
+    editor.add(grid, NORTH);
+    editor.add(switches, CENTER);
+    return editor;
+}
+
 JLabel paramChip(String label, String key, boolean selected) {
     return pill(label, selected, label + (selected ? " on" : " off"), () -> commands.set(key, !selected));
 }
@@ -786,6 +840,9 @@ synchronized JComponent root() {
         statsRow = panel(new BorderLayout(0, 2));
         statsRow.setBorder(createEmptyBorder(2, 6, 4, 6));
         top.add(statsRow);
+        teamRow = panel(new BorderLayout());
+        teamRow.setBorder(createEmptyBorder(2, 6, 4, 6));
+        top.add(teamRow);
         reqRow = panel(new BorderLayout());
         reqRow.setBorder(createEmptyBorder(2, 6, 4, 6));
         top.add(reqRow);
@@ -905,6 +962,7 @@ synchronized void repaint() {
     // so without this it simply kept whatever it last drew.
     invRow.setVisible(params != null);
     statsRow.setVisible(false);
+    teamRow.setVisible(false);
     reqRow.setVisible(false);
     if (params == null) invRow.removeAll();
     if (params != null) {
@@ -1000,6 +1058,21 @@ synchronized void repaint() {
         } else if (!f2pl && !ll2) {
             crow.add(pill(dc == 0 ? "D-charge" : dc == 1 ? "D-charge on" : "D-charge+",
                 dc > 0, (dc + 1) % 3 > 0, text("chip.dcharge.tip"), () -> commands.set("deathCharge", (dc + 1) % 3)));
+        }
+        if (!f2pl && !ln) {
+            // Lit while any drain is set; the hover says what they did to the shown mob.
+            String team = str(params, "team");
+            boolean drains = team != null && !team.isEmpty();
+            List<Map> shown = list(page, "entries");
+            String note = shown.isEmpty() ? null : str(shown.get(0), "teamNote");
+            teamRow.removeAll();
+            teamRow.add(teamEditor(team, anyMob(page, m -> flag(m, "demon")), spec -> commands.set("team", spec)), CENTER);
+            teamRow.setVisible(teamOpen);
+            crow.add(pill("Team", drains, drains, text("chip.team.tip") + (note == null ? "" : " Now: " + note + "."), () -> {
+                teamOpen = !teamOpen;
+                teamRow.setVisible(teamOpen);
+                teamRow.getParent().revalidate();
+            }));
         }
         if (anyMob(page, m -> flag(m, "multiAble"))) {
             // The Multi chip (Andrew 2026-10-19: "single -> multi x3 -> multi

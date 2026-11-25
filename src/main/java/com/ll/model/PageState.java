@@ -77,6 +77,8 @@ String rosterName;
 // <li>multiView, multiStack - the Multi card (Andrew 2026-10-19): the
 // switch computes the multi tools; the stack is a view scale on their
 // per-target numbers.
+// <li>team - the teammate drains already on the target, TeamDrains' spec
+// ("dwh:2,bgs:40"); cleared by a new search.
 // <li>viewingBis, selectedTab, thralls, lensIndex - view state,
 // core-owned like everything else (ADR-0008), but a change here
 // republishes without recomputing (see CommandEngine).
@@ -183,6 +185,9 @@ public synchronized boolean setParam(String param, Object value) {
             return true;
         case "cannonAmmo":
             params.put(param, String.valueOf(value));
+            return true;
+        case "team":
+            params.put(param, TeamDrains.with(String.valueOf(value), "", 0));
             return true;
         case "optimizeMode":
             params.put(param, "BALANCED".equals(value) || "TANKY".equals(value) ? value : "MAX_DPS");

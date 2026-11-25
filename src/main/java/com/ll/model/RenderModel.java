@@ -199,7 +199,7 @@ static Map mob(Monster mob) {
         "taskOnly", SlayerLockedMonsters.isTaskOnly(mob), "fightBook", MonsterSpellbooks.bookFor(mob),
         "fightBookReason", MonsterSpellbooks.reasonFor(mob), "slayerMonster", mob.slayerMonster,
         "multiAble", MultiMobs.isMultiAble(mob), "multiLocations", MultiMobs.locations(mob),
-        "wildernessExclusive", WildernessMonsters.isExclusive(mob));
+        "wildernessExclusive", WildernessMonsters.isExclusive(mob), "demon", mob.hasAttribute("demon"));
 }
 
 static Map styles(Map<Style, Pick> results,

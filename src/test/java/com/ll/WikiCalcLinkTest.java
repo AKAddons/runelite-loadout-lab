@@ -218,4 +218,26 @@ class WikiCalcLinkTest {
 		Map<String, Object> syntheticDoc = (Map<String, Object>) syntheticPayload.get("monster");
 		assertEquals(warden.getId(), syntheticDoc.get("id"));
 	}
+
+	@SuppressWarnings("unchecked")
+	@Test
+	@DisplayName("teammate drains ride the payload under the calculator's own keys, the two spells as switches")
+	void teammateDrainsRideThePayload() {
+		// Field report 2026-11-25: the calculator must open on the same
+		// drained target the card priced, or the cross-check cannot match.
+		Monster monster = data.searchMonsters("general graardor", 1).get(0);
+		Monster drained = com.ll.data.TeamDrains.apply(monster, "bgs:40,dwh:2,vulnerability:1");
+		Req request = TestRequests.of(drained, Style.MELEE,
+			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
+			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
+			Owned.EMPTY, 1);
+		Dps best = new LoadoutOptimizer().optimize(data, request).get(0);
+
+		Map<String, Object> payload = WikiCalcLink.payload(drained, best, -1,
+			"Piety", Levels.MAXED, Levels.MAXED, false, false);
+		Map<String, Object> inputs = (Map<String, Object>) ((Map<String, Object>) payload.get("monster")).get("inputs");
+		assertEquals(Map.of("bgs", 40, "dwh", 2, "vulnerability", true), inputs.get("defenceReductions"));
+		assertDoesNotThrow(() -> new com.google.gson.Gson().toJson(payload));
+		assertEquals(monster.getId(), ((Map<String, Object>) payload.get("monster")).get("id"));
+	}
 }

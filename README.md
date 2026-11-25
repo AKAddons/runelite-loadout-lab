@@ -40,6 +40,12 @@ Rune Nexus Group's short shows the plugin in use:
   and explained on the card. The Fractured Archive is in from release
   day: its roster, Zeal, the Obligator's Lunge and Smash, Zorya's tome
   and its special, and the Ascension crossbows.
+- **Teammate drains**: the Team chip opens a row for what the rest of
+  your team lands on the target - dragon warhammer, elder maul and ralos
+  hits, Bandos godsword damage, Arclight and Emberlight against demons,
+  Vulnerability and the accursed sceptre. The sets, your own spec and
+  the kill time are then priced against the lowered target, with the
+  official calculator's maths and per-boss floors.
 - **Multi-combat card**: on a mob fought in multi, flip the card to the
   AoE tools - barrage, chinchompas, the venator bow - priced at a stack
   of 3 or 9 targets (a search chip cycles Single, Multi x3, Multi x9),

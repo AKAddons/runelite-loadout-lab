@@ -12,6 +12,7 @@
 		"spellbookLock": "Spellbook",
 		"riskBudgetGp": "Risk cap",
 		"carriedGp": "Carried value",
+		"team": "Team drains",
 		"upgradeBudgetGp": "Upgrade budget",
 		"maxSwaps": "Inventory",
 		"toaInvocation": "Invocation"
