@@ -10,13 +10,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The card's damage-taken line says how much of the monster it covers. */
 class DtpsLabelTest {
-	private static Map<String, Object> incoming(String coverage, double dps, List<String> unmodeled) {
+	private static Map<String, Object> incoming(String coverage, double dps, List<String> gaps) {
 		Map<String, Object> node = new LinkedHashMap<>();
 		node.put("coverage", coverage);
 		node.put("dps", dps);
 		node.put("unprayedDps", dps * 2);
 		node.put("protectPrayer", "Protect from Melee");
-		node.put("unmodeled", unmodeled);
+		node.put("unmodeled", gaps);
 		return node;
 	}
 

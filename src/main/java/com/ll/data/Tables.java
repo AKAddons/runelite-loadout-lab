@@ -11,7 +11,7 @@ import com.google.gson.JsonObject;
 @Getter
 public class Tables {
 public List<Gear> gearItems;
-public List<Monster> monsters;
+public List<Mob> monsters;
 public List<Spell> spells;
 Map<Integer, Gear> gearById;
 Map<Integer, Integer> toBase;
@@ -19,7 +19,7 @@ Map<Integer, Integer> toBase;
 // scans (every optimizer pool build) skip the other ~5k rows.
 Map<Slot, List<Gear>> gearBySlot;
 
-Tables( List<Gear> gearItems, List<Monster> monsters, List<Spell> spells,
+Tables( List<Gear> gearItems, List<Mob> monsters, List<Spell> spells,
     Map<Integer, Gear> gearById, Map<Integer, Integer> toBase) {
     this.gearItems = Collections.unmodifiableList(gearItems);
     this.monsters = Collections.unmodifiableList(monsters);
@@ -68,7 +68,7 @@ public int chargeFreeFingerprint(Map<Integer, Integer> owned) {
         if (e.getValue() == null || e.getValue() <= 0) continue;
         Gear g = getGear(e.getKey());
         keys.add(g == null ? String.valueOf(e.getKey())
-            : g.lname + "|" + (CHARGE.matcher(g.ver).matches() ? "#" : g.ver));
+            : g.norm + "|" + (CHARGE.matcher(g.ver).matches() ? "#" : g.ver));
     }
     return keys.hashCode();
 }
@@ -92,21 +92,21 @@ static final Map<String, String> SEARCH_ALIASES = new HashMap<>();
 static final Map<String, String> VERSION_TERMS = new HashMap<>();
 
 static {
-    JsonObject aliases = Json.objectOrThrow("search_aliases.json");
+    JsonObject aliases = Json.obj("search_aliases.json");
     Json.stringMap(aliases, "aliases", SEARCH_ALIASES);
     Json.stringMap(aliases, "version_terms", VERSION_TERMS);
 }
 
-public List<Monster> searchMonsters(String query, int limit) {
-    String text = query == null ? "" : Monster.normalizeQuery(query.trim());
+public List<Mob> searchMonsters(String query, int limit) {
+    String text = query == null ? "" : Mob.normalizeQuery(query.trim());
     text = SEARCH_ALIASES.getOrDefault(text, text);
     if (text.isEmpty()) return List.of();
 
-    var exact = new ArrayList<Monster>();
-    var prefix = new ArrayList<Monster>();
-    var contains = new ArrayList<Monster>();
-    for (Monster monster : monsters) {
-        String name = Monster.normalizeQuery(monster.name);
+    var exact = new ArrayList<Mob>();
+    var prefix = new ArrayList<Mob>();
+    var contains = new ArrayList<Mob>();
+    for (Mob monster : monsters) {
+        String name = Mob.normalizeQuery(monster.name);
         if (name.equals(text) || String.valueOf(monster.id).equals(text)) {
             exact.add(monster);
         } else if (name.startsWith(text)) {
@@ -128,7 +128,7 @@ public List<Monster> searchMonsters(String query, int limit) {
     prefix.sort(Comparator.comparingInt(m -> versionTier(m.version)));
     contains.sort(Comparator.comparingInt(m -> versionTier(m.version)));
 
-    var result = new ArrayList<Monster>(limit);
+    var result = new ArrayList<Mob>(limit);
     addLimited(result, exact, limit);
     addLimited(result, prefix, limit);
     addLimited(result, contains, limit);
@@ -139,9 +139,9 @@ public List<Monster> searchMonsters(String query, int limit) {
 // version terms, a trailing "s" forgiven - "tumeken warden" ("tumekens
 // warden"), "wardens", "elidinis active", "warden p2" (Andrew 2026-10-22:
 // the phase-2 Warden was unsearchable without "toa").
-static boolean wordsMatch(String text, Monster monster) {
-    String terms = VERSION_TERMS.get(Monster.normalizeQuery(monster.name)
-        + "|" + Monster.normalizeQuery(monster.version));
+static boolean wordsMatch(String text, Mob monster) {
+    String terms = VERSION_TERMS.get(Mob.normalizeQuery(monster.name)
+        + "|" + Mob.normalizeQuery(monster.version));
     String[] words = (monster.searchText() + (terms == null ? "" : " " + terms)).split(" +");
     for (String typed : text.split(" +")) {
         if (typed.isEmpty()) continue;

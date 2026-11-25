@@ -31,12 +31,12 @@ class F2pVetoTest {
 		PageState state = configured();
 
 		ComputeParams unlocked = state.computeParams();
-		assertTrue(unlocked.onSlayerTask, "onTask should pass through unlocked");
+		assertTrue(unlocked.onTask, "onTask should pass through unlocked");
 		assertEquals(2, unlocked.deathCharge, "deathCharge should pass through unlocked");
 
 		state.setParam("f2pOnly", true);
 		ComputeParams locked = state.computeParams();
-		assertFalse(locked.onSlayerTask, "the lock did not veto onTask");
+		assertFalse(locked.onTask, "the lock did not veto onTask");
 		assertEquals(0, locked.deathCharge, "the lock did not veto deathCharge");
 	}
 
@@ -56,7 +56,7 @@ class F2pVetoTest {
 
 		state.setParam("f2pOnly", false);
 		ComputeParams restored = state.computeParams();
-		assertTrue(restored.onSlayerTask, "onTask did not come back");
+		assertTrue(restored.onTask, "onTask did not come back");
 		assertEquals(2, restored.deathCharge, "deathCharge did not come back");
 	}
 }

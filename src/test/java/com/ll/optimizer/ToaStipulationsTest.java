@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import java.util.Collections;
 import java.util.HashMap;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * N's ToA reports (Discord 2026-09-09) are the bank shape here. */
 class ToaStipulationsTest {
 	private static Tables data;
-	private static List<Monster> toa;
+	private static List<Mob> toa;
 
 	@BeforeAll
 	static void load() {
@@ -42,17 +42,17 @@ class ToaStipulationsTest {
 		return owned;
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		Gear best = null;
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals(lname) && g.isStandardGear()
+			if (g.getNorm().equals(norm) && g.isStandardGear()
 				&& (best == null || "Charged".equals(g.getVersion()) || "Active".equals(g.getVersion())
 					|| "Undamaged".equals(g.getVersion()) || "Normal".equals(g.getVersion()))) {
 				best = g;
 			}
 		}
 		if (best == null) {
-			throw new AssertionError("missing from the gear data: " + lname);
+			throw new AssertionError("missing from the gear data: " + norm);
 		}
 		return best;
 	}
@@ -74,12 +74,12 @@ class ToaStipulationsTest {
 			Service.RosterResult roster = ServiceCalls.runRoster(service, toa, bank(), 16, Collections.emptyMap());
 			Service.Pick core = result(roster, "Core", Style.MELEE);
 			assertNotNull(core.specWeapon, "the core dump has a spec");
-			assertTrue(core.specWeapon.getLname().contains("dragon dagger"), core.specWeapon.getName());
+			assertTrue(core.specWeapon.getNorm().contains("dragon dagger"), core.specWeapon.getName());
 			// The kit carries ONE spec weapon for the trip, so the Wardens'
 			// dagger rides every card - Ba-Ba included.
 			Service.Pick baba = result(roster, "Ba-Ba", Style.MELEE);
 			assertNotNull(baba.specWeapon);
-			assertTrue(baba.specWeapon.getLname().contains("dragon dagger"), baba.specWeapon.getName());
+			assertTrue(baba.specWeapon.getNorm().contains("dragon dagger"), baba.specWeapon.getName());
 		} finally {
 			service.shutdown();
 		}
@@ -92,8 +92,8 @@ class ToaStipulationsTest {
 		try {
 			Service.RosterResult roster = ServiceCalls.runRoster(service, toa, bank(), 10, Collections.emptyMap());
 			Service.Pick p2 = result(roster, "Elidinis' Warden", Style.MAGIC);
-			String worn = p2.owned.get(0).getLoadout().getGear().values().stream()
-				.map(Gear::getLname).collect(java.util.stream.Collectors.joining(", "));
+			String worn = p2.owned.get(0).getKit().getGear().values().stream()
+				.map(Gear::getNorm).collect(java.util.stream.Collectors.joining(", "));
 			assertTrue(worn.contains("occult necklace"), worn);
 			assertTrue(worn.contains("ahrim's robeskirt"), worn);
 		} finally {

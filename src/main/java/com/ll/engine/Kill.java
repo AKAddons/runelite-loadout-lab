@@ -25,7 +25,7 @@ public double perfect;
 public boolean approximate;
 // The kill's mass per 0.6 s tick, the tail folded into the last tick;
 // null when the set never kills. A trip convolves its members'.
-double[] pmf;
+double[] dist;
 // The share of the fight the boss can be hit (special phases off);
 // 1 where nothing is known (stretched sets it).
 public double uptime;
@@ -45,25 +45,25 @@ static double of(int hp, double dps, double healDps, double sda) {
 // accuracy x max / 2.
 public static Kill table(int hp, double accuracy, int maxHit, int speedTicks, double dps, double healDps, double sda) {
     double interval = max(1, speedTicks) * TICK;
-    double[] pmf = Dist.rolled(accuracy, 0, maxHit, k -> k);
-    double uniform = Dist.mean(pmf);
-    return table(hp, pmf, interval, dps, healDps, sda, abs(dps * interval - uniform) > 1e-6 * max(1, uniform));
+    double[] dist = Dist.rolled(accuracy, 0, maxHit, k -> k);
+    double uniform = Dist.mean(dist);
+    return table(hp, dist, interval, dps, healDps, sda, abs(dps * interval - uniform) > 1e-6 * max(1, uniform));
 }
 
 // The table over the set's own distribution: each attack paced at its
 // mean over the set's dps, Perfect at the weapon's interval.
-public static Kill table(int hp, double[] pmf, double interval, double dps, double healDps, double sda, boolean approximate) {
-    int top = Dist.top(pmf);
+public static Kill table(int hp, double[] dist, double interval, double dps, double healDps, double sda, boolean approximate) {
+    int top = Dist.top(dist);
     double perfect = top <= 0 ? Double.POSITIVE_INFINITY : ceil((double) hp / top) * interval;
     double mean = of(hp, dps, healDps, sda);
-    double pace = dps <= 0 ? Double.POSITIVE_INFINITY : Dist.mean(pmf) / dps;
+    double pace = dps <= 0 ? Double.POSITIVE_INFINITY : Dist.mean(dist) / dps;
     if (Double.isInfinite(mean) || Double.isInfinite(pace) || top <= 0) return new Kill(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, perfect, approximate, null, 1);
     double drift = (healDps - sda) * pace;
     // Damage in buckets keeps the table small on big-hp bosses.
     int b = 1;
     while ((double) hp / b * (top / b + 1) > 60_000) b *= 2;
     double[] hit = new double[top / b + 1];
-    for (int d = 0; d <= top; d++) hit[d / b] += pmf[d];
+    for (int d = 0; d <= top; d++) hit[d / b] += dist[d];
     int attacks = (int) min(ceil(MAX_TICKS * TICK / pace), ceil(3 * mean / pace) + 20);
     int size = (int) ceil((hp + attacks * max(0, drift)) / b) + hit.length + 2;
     double[] alive = new double[size];
@@ -104,9 +104,9 @@ public static Kill table(int hp, double[] pmf, double interval, double dps, doub
 // unhittable time"): every time divides by the share, the tick mass is
 // re-binned to match, so a trip's convolution stretches too.
 public Kill stretched(double share) {
-    if (share >= 1 || share <= 0 || pmf == null) return this;
+    if (share >= 1 || share <= 0 || dist == null) return this;
     double[] out = new double[MAX_TICKS + 1];
-    for (int t = 0; t < pmf.length; t++) out[(int) min(MAX_TICKS, round(t / share))] += pmf[t];
+    for (int t = 0; t < dist.length; t++) out[(int) min(MAX_TICKS, round(t / share))] += dist[t];
     return new Kill(p05 / share, p50 / share, p95 / share, perfect / share, approximate, out, share);
 }
 
@@ -114,26 +114,26 @@ public Kill stretched(double share) {
 // rounds, ISS-01M672QT7BP4H2C04C0872H57N): every time plus the delay,
 // the tick mass shifted, so a trip's convolution carries it too.
 public Kill delayed(double seconds) {
-    if (seconds <= 0 || pmf == null) return this;
+    if (seconds <= 0 || dist == null) return this;
     int shift = (int) round(seconds / TICK);
     double[] out = new double[MAX_TICKS + 1];
-    for (int t = 0; t < pmf.length; t++) out[min(MAX_TICKS, t + shift)] += pmf[t];
+    for (int t = 0; t < dist.length; t++) out[min(MAX_TICKS, t + shift)] += dist[t];
     return new Kill(p05 + seconds, p50 + seconds, p95 + seconds, perfect + seconds, approximate, out, uptime);
 }
 
-// Percentiles off a tick pmf; a percentile the table never reaches
+// Percentiles off a tick dist; a percentile the table never reaches
 // (the mass folded into the last tick) reads infinite.
-public static Kill from(double[] pmf, double perfect, boolean approximate) {
+public static Kill from(double[] dist, double perfect, boolean approximate) {
     double[] q = {0.05, 0.5, 0.95};
     double[] out = new double[3];
     double cum = 0;
     int qi = 0;
-    for (int t = 0; t < pmf.length && qi < 3; t++) {
-        cum += pmf[t];
+    for (int t = 0; t < dist.length && qi < 3; t++) {
+        cum += dist[t];
         while (qi < 3 && cum >= q[qi] - 1e-12) out[qi++] = t >= MAX_TICKS ? Double.POSITIVE_INFINITY : t * TICK;
     }
     while (qi < 3) out[qi++] = Double.POSITIVE_INFINITY;
-    return new Kill(out[0], out[1], out[2], perfect, approximate, pmf, 1);
+    return new Kill(out[0], out[1], out[2], perfect, approximate, dist, 1);
 }
 
 // A trip: the members' tables convolved, Perfect the sum of theirs;
@@ -145,9 +145,9 @@ public static Kill sum(List<Kill> members) {
     for (Kill member : members) {
         perfect += member.perfect;
         approximate |= member.approximate;
-        if (member.pmf == null) acc = null;
+        if (member.dist == null) acc = null;
         if (acc == null) continue;
-        double[] m = trimmed(member.pmf);
+        double[] m = trimmed(member.dist);
         double[] out = new double[min(MAX_TICKS + 1, acc.length + m.length - 1)];
         for (int i = 0; i < acc.length; i++) {
             if (acc[i] == 0) continue;
@@ -156,15 +156,15 @@ public static Kill sum(List<Kill> members) {
         acc = out;
     }
     if (acc == null) return new Kill(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, perfect, approximate, null, 1);
-    double[] pmf = new double[MAX_TICKS + 1];
-    System.arraycopy(acc, 0, pmf, 0, acc.length);
-    return from(pmf, perfect, approximate);
+    double[] dist = new double[MAX_TICKS + 1];
+    System.arraycopy(acc, 0, dist, 0, acc.length);
+    return from(dist, perfect, approximate);
 }
 
-// The pmf up to its last tick with mass: the convolution stays short.
-static double[] trimmed(double[] pmf) {
-    int last = pmf.length - 1;
-    while (last > 0 && pmf[last] == 0) last--;
-    return Arrays.copyOf(pmf, last + 1);
+// The dist up to its last tick with mass: the convolution stays short.
+static double[] trimmed(double[] dist) {
+    int last = dist.length - 1;
+    while (last > 0 && dist[last] == 0) last--;
+    return Arrays.copyOf(dist, last + 1);
 }
 }

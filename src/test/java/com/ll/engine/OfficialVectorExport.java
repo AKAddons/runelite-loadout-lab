@@ -6,7 +6,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -294,7 +294,7 @@ public class OfficialVectorExport {
 		List<Map> ours = new ArrayList<>();
 
 		for (String[] m : SWEEP_MONSTERS) {
-			Monster monster = data.searchMonsters(m[0], 10).stream()
+			Mob monster = data.searchMonsters(m[0], 10).stream()
 				.filter(x -> m[1].isEmpty() || m[1].equalsIgnoreCase(x.getVersion()))
 				.findFirst()
 				.orElse(data.searchMonsters(m[0], 1).stream().findFirst().orElse(null));
@@ -307,15 +307,15 @@ public class OfficialVectorExport {
 					prayersFor(style), null, 0,
 					CandidateMode.ALL_STANDARD, true, false,
 					Owned.EMPTY, RequirementProfile.MAXED, 1);
-				List<Dps> results = optimizer.optimize(data, request);
+				List<Result> results = optimizer.optimize(data, request);
 				if (results.isEmpty()) {
 					continue;
 				}
-				Dps result = results.get(0);
+				Result result = results.get(0);
 				String name = (m[0] + "-" + style).toLowerCase().replace(" ", "").replace("'", "");
 
 				List<Object> gearNames = new ArrayList<>();
-				for (Gear item : result.getLoadout().getGear().values()) {
+				for (Gear item : result.getKit().getGear().values()) {
 					if (item != null) {
 						gearNames.add(gearRef(item));
 					}
@@ -340,7 +340,7 @@ public class OfficialVectorExport {
 				mine.put("maxHit", result.getMaxHit());
 				mine.put("accuracy", result.getAccuracy());
 				mine.put("attackRoll", result.getAr());
-				mine.put("weapon", result.getLoadout().getWeapon().getName());
+				mine.put("weapon", result.getKit().weapon().getName());
 				ours.add(mine);
 			}
 		}
@@ -376,7 +376,7 @@ public class OfficialVectorExport {
 			// normalizes the wiki's compound strings ("Awakened, Awake"
 			// -> "Awakened") while the official data keeps them raw -
 			// the vector carries the raw string for their lookup.
-			Monster monster = data.searchMonsters(s[1], 10).stream()
+			Mob monster = data.searchMonsters(s[1], 10).stream()
 				.filter(m -> s[2] == null || s[2].isEmpty()
 					|| firstToken(s[2]).equalsIgnoreCase(firstToken(m.getVersion())))
 				.findFirst()
@@ -426,14 +426,14 @@ public class OfficialVectorExport {
 				gearNames.add(gearRef(extra));
 				onTask |= s[i].toLowerCase().contains("slayer helmet");
 			}
-			monster = MonsterMechanics.atToaInvocation(monster, toaInvocation);
+			monster = Mechanics.atToaInvocation(monster, toaInvocation);
 
 			Req request = new Req(
 				monster, style, Levels.MAXED,
 				prayersFor(style), forcedSpell, 0,
 				CandidateMode.ALL_STANDARD, true, onTask,
 				Owned.EMPTY, RequirementProfile.MAXED, 1).withSunfireRunes(sunfire);
-			Dps result = new Calc().calculate(request, new Kit(gear));
+			Result result = new Calc().calculate(request, new Kit(gear));
 			if (result == null) {
 				continue;
 			}

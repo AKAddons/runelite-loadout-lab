@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.EnumMap;
 import java.util.List;
@@ -40,22 +40,22 @@ class VampyreParityTest {
 		data = new DataService().load();
 	}
 
-	private static Monster monster(int id) {
+	private static Mob monster(int id) {
 		return data.getMonsters().stream()
-			.filter(m -> id == JUVINATE ? m.getLname().equals("vampyre juvinate") && m.hasAttribute("vampyre2")
+			.filter(m -> id == JUVINATE ? m.getNorm().equals("vampyre juvinate") && m.is("vampyre2")
 				: m.getId() == id)
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing monster " + id));
 	}
 
 	/** The same monster without its vampyre tier: the plain baseline. */
-	private static Monster plain(int id) {
-		Monster m = monster(id);
+	private static Mob plain(int id) {
+		Mob m = monster(id);
 		return m.withoutAttributes(-m.getId(), m.getVersion(), List.of("vampyre1", "vampyre2", "vampyre3"));
 	}
 
 	private static Gear named(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
@@ -68,16 +68,16 @@ class VampyreParityTest {
 		return new Kit(gear);
 	}
 
-	private static Dps calc(Monster monster, Style style, Levels levels, PrayerBonuses prayers,
-		Spell spell, Kit loadout) {
+	private static Result calc(Mob monster, Style style, Levels levels, PrayerBonuses prayers,
+		Spell spell, Kit kit) {
 		Req request = new Req(monster, style, levels, prayers, spell, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 1);
-		return new Calc().calculate(request, loadout);
+		return new Calc().calculate(request, kit);
 	}
 
-	private static Dps melee(Monster monster, Kit loadout) {
+	private static Result melee(Mob monster, Kit kit) {
 		return calc(monster, Style.MELEE, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
-			null, loadout);
+			null, kit);
 	}
 
 	/** Expected damage per attack of one uniform hit 0..max at this
@@ -96,10 +96,10 @@ class VampyreParityTest {
 		Levels levels = new Levels(99, 99, 99, 112, 99, 99, 99);
 		PrayerBonuses deadeye = PrayerBonuses.forPick(Style.RANGED, "Deadeye", PrayerBonuses.bestAvailable(levels));
 		Object[] set = {11664, 22109, 19547, 33716, 13072, 13073, 8842, 19933};
-		Dps without = calc(monster(SENTINEL), Style.RANGED, levels, deadeye, null, wearing(set));
+		Result without = calc(monster(SENTINEL), Style.RANGED, levels, deadeye, null, wearing(set));
 		Object[] withRing = java.util.Arrays.copyOf(set, set.length + 1);
 		withRing[set.length] = EFARITAY;
-		Dps with = calc(monster(SENTINEL), Style.RANGED, levels, deadeye, null, wearing(withRing));
+		Result with = calc(monster(SENTINEL), Style.RANGED, levels, deadeye, null, wearing(withRing));
 		assertNotNull(without, "the stake hurts a tier-3 vampyre");
 		assertEquals(26, without.getMaxHit());
 		assertEquals(28, with.getMaxHit());
@@ -108,9 +108,9 @@ class VampyreParityTest {
 	@Test
 	@DisplayName("the hallowed flail vs a sentinel: roll x1.25, then x23/20 with Efaritay's aid; max x1.25, the ring's x1.1 first")
 	void hallowedFlailVsSentinel() {
-		Dps base = melee(plain(SENTINEL), wearing("hallowed flail"));
-		Dps bane = melee(monster(SENTINEL), wearing("hallowed flail"));
-		Dps ring = melee(monster(SENTINEL), wearing("hallowed flail", EFARITAY));
+		Result base = melee(plain(SENTINEL), wearing("hallowed flail"));
+		Result bane = melee(monster(SENTINEL), wearing("hallowed flail"));
+		Result ring = melee(monster(SENTINEL), wearing("hallowed flail", EFARITAY));
 		int max = base.getMaxHit();
 		long roll = base.getAr();
 		assertEquals(max * 125 / 100, bane.getMaxHit());
@@ -125,8 +125,8 @@ class VampyreParityTest {
 		for (Object[] row : new Object[][]{{"blisterwood flail", 105, 125}, {"blisterwood sickle", 105, 115},
 			{"ivandis flail", 100, 120}}) {
 			String name = (String) row[0];
-			Dps base = melee(plain(SENTINEL), wearing(name));
-			Dps bane = melee(monster(SENTINEL), wearing(name));
+			Result base = melee(plain(SENTINEL), wearing(name));
+			Result bane = melee(monster(SENTINEL), wearing(name));
 			assertEquals(base.getAr() * (int) row[1] / 100, bane.getAr(), name + " roll");
 			assertEquals(base.getMaxHit() * (int) row[2] / 100, bane.getMaxHit(), name + " max");
 		}
@@ -136,8 +136,8 @@ class VampyreParityTest {
 	@DisplayName("a juvinate: a whip is immune, Efaritay's aid halves every hit (the raised accurate 0 too)")
 	void tierTwoRegularWeapon() {
 		assertNull(melee(monster(JUVINATE), wearing("abyssal whip")), "regular weapons cannot hurt tier 2");
-		Dps base = melee(plain(JUVINATE), wearing("abyssal whip"));
-		Dps ring = melee(monster(JUVINATE), wearing("abyssal whip", EFARITAY));
+		Result base = melee(plain(JUVINATE), wearing("abyssal whip"));
+		Result ring = melee(monster(JUVINATE), wearing("abyssal whip", EFARITAY));
 		assertNotNull(ring);
 		assertEquals(base.getMaxHit() / 2, ring.getMaxHit());
 		double perAttack = expected(ring.getAccuracy(), base.getMaxHit(), d -> Math.max(1, d) / 2);
@@ -179,9 +179,9 @@ class VampyreParityTest {
 	@Test
 	@DisplayName("a tier-1 vampyre: silverlight x1.1 (x1.1 again and +15% accuracy with the ring); a whip unchanged, ring or not")
 	void tierOne() {
-		Dps base = melee(plain(FERAL), wearing("silverlight"));
+		Result base = melee(plain(FERAL), wearing("silverlight"));
 		assertEquals(base.getMaxHit() * 11 / 10, melee(monster(FERAL), wearing("silverlight")).getMaxHit());
-		Dps ring = melee(monster(FERAL), wearing("silverlight", EFARITAY));
+		Result ring = melee(monster(FERAL), wearing("silverlight", EFARITAY));
 		assertEquals((base.getMaxHit() * 11 / 10) * 11 / 10, ring.getMaxHit());
 		assertEquals(base.getAr() * 23 / 20, ring.getAr());
 		int whip = melee(plain(FERAL), wearing("abyssal whip")).getMaxHit();
@@ -196,12 +196,12 @@ class VampyreParityTest {
 		Req request = new Req(monster(JUVINATE), Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.OWNED_ONLY, true, false, both,
 			RequirementProfile.MAXED, 5);
-		List<Dps> sets = new LoadoutOptimizer().optimize(data, request);
+		List<Result> sets = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(sets.isEmpty(), "the ring makes the whip work");
-		Gear ring = sets.get(0).getLoadout().get(Slot.RING);
+		Gear ring = sets.get(0).getKit().get(Slot.RING);
 		assertNotNull(ring, "the set wears a ring");
 		assertEquals("Efaritay's aid", ring.getName());
-		assertEquals("Abyssal whip", sets.get(0).getLoadout().getWeapon().getName());
+		assertEquals("Abyssal whip", sets.get(0).getKit().weapon().getName());
 		Req whipOnly = new Req(monster(JUVINATE), Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(Map.of(4151, 1), true), RequirementProfile.MAXED, 5);

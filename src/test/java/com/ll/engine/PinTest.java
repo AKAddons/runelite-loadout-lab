@@ -38,27 +38,27 @@ class PinTest {
 	void pinnedSlaughterBraceletWins() {
 		Owned owned = new Owned(
 			Map.of(861, 1, 21326, 100, 7462, 1, 21183, 1), true);
-		List<Dps> results = new LoadoutOptimizer().optimize(data,
+		List<Result> results = new LoadoutOptimizer().optimize(data,
 			ranged(CandidateMode.OWNED_ONLY, owned)
 				.withPinnedItems(Map.of(Slot.HANDS, 21183)));
 		assertFalse(results.isEmpty());
-		Gear hands = results.get(0).getLoadout().get(Slot.HANDS);
+		Gear hands = results.get(0).getKit().get(Slot.HANDS);
 		assertNotNull(hands);
-		assertEquals("bracelet of slaughter", hands.getLname(),
-			"got: " + hands.getLname());
+		assertEquals("bracelet of slaughter", hands.getNorm(),
+			"got: " + hands.getNorm());
 	}
 
 	@Test
 	@DisplayName("an UNOWNED pin still rides in owned-only mode - 'I am bringing this'")
 	void unownedPinAppears() {
 		Owned owned = new Owned(Map.of(861, 1, 21326, 100), true);
-		List<Dps> results = new LoadoutOptimizer().optimize(data,
+		List<Result> results = new LoadoutOptimizer().optimize(data,
 			ranged(CandidateMode.OWNED_ONLY, owned)
 				.withPinnedItems(Map.of(Slot.HANDS, 21183)));
 		assertFalse(results.isEmpty());
-		Gear hands = results.get(0).getLoadout().get(Slot.HANDS);
+		Gear hands = results.get(0).getKit().get(Slot.HANDS);
 		assertNotNull(hands);
-		assertEquals("bracelet of slaughter", hands.getLname());
+		assertEquals("bracelet of slaughter", hands.getNorm());
 	}
 
 	@Test
@@ -68,7 +68,7 @@ class PinTest {
 		rev.monster = data.searchMonsters("revenant demon", 1).get(0);
 		Gear salve = null;
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals("salve amulet(ei)")) {
+			if (item.getNorm().equals("salve amulet(ei)")) {
 				salve = item;
 			}
 		}
@@ -82,27 +82,27 @@ class PinTest {
 			.withMaxTr(3).withRiskBudgetGp(25_000)
 			.withPinnedItems(Map.of(Slot.NECK, salve.getId()));
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, constrained);
+		List<Result> results = new LoadoutOptimizer().optimize(data, constrained);
 		assertFalse(results.isEmpty());
-		Gear neck = results.get(0).getLoadout().get(Slot.NECK);
+		Gear neck = results.get(0).getKit().get(Slot.NECK);
 		assertNotNull(neck);
-		assertEquals("salve amulet(ei)", neck.getLname(),
-			"the pin must override the rebuild veto and the cap, got: " + neck.getLname());
+		assertEquals("salve amulet(ei)", neck.getNorm(),
+			"the pin must override the rebuild veto and the cap, got: " + neck.getNorm());
 	}
 
 	@Test
 	@DisplayName("a pinned weapon locks the weapon line")
 	void pinnedWeaponForced() {
-		List<Dps> results = new LoadoutOptimizer().optimize(data,
+		List<Result> results = new LoadoutOptimizer().optimize(data,
 			ranged(CandidateMode.ALL_STANDARD, Owned.EMPTY)
 				.withPinnedItems(Map.of(Slot.WEAPON, 861)));
 		assertFalse(results.isEmpty());
-		Gear weapon = results.get(0).getLoadout().get(Slot.WEAPON);
-		assertEquals("magic shortbow", weapon.getLname(),
-			"got: " + weapon.getLname());
+		Gear weapon = results.get(0).getKit().get(Slot.WEAPON);
+		assertEquals("magic shortbow", weapon.getNorm(),
+			"got: " + weapon.getNorm());
 	}
 
 	private static final class MonsterStatsHolder {
-		com.ll.data.Monster monster;
+		com.ll.data.Mob monster;
 	}
 }

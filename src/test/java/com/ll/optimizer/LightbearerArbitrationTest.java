@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -35,18 +35,18 @@ public class LightbearerArbitrationTest {
 		data = new DataService().load();
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear g : data.getGearItems()) {
 			// The charged version: an uncharged one is its variant now
 			// (ISS-01M5QQV2TGQ5X730T0JJ75S1RD) and no pin can wear it.
-			if (g.getLname().equals(lname) && g.isStandardGear() && !data.isVariant(g.getId())) {
+			if (g.getNorm().equals(norm) && g.isStandardGear() && !data.isVariant(g.getId())) {
 				return g;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
-	private static Service.Pick melee(Monster monster,
+	private static Service.Pick melee(Mob monster,
 		Map<Integer, Integer> owned) throws Exception {
 		Service service = new Service(data);
 		try {
@@ -56,7 +56,7 @@ public class LightbearerArbitrationTest {
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new java.util.EnumMap<>(Style.class), -1,
-				com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP,
+				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.emptySet(), 0,
 				Collections.emptyMap(), null, Collections.emptySet(),
 				results -> {
@@ -81,7 +81,7 @@ public class LightbearerArbitrationTest {
 		// the melee card read as "the pin doesn't take") - specs compete
 		// cross-style, so the ranged pin must ride the MELEE card too. This
 		// is the user's exact scenario (a simmed Tonalztics of ralos).
-		Monster rex = data.searchMonsters("dagannoth rex", 1).get(0);
+		Mob rex = data.searchMonsters("dagannoth rex", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(byName("abyssal whip").getId(), 1);
 		int tonalId = byName("tonalztics of ralos").getId();
@@ -93,7 +93,7 @@ public class LightbearerArbitrationTest {
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new java.util.EnumMap<>(Style.class), -1,
-				com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP,
+				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.singleton(tonalId), 0,
 				Collections.emptyMap(), null, tonalId, Collections.emptySet(),
 				results -> { out.set(results); done.countDown(); });
@@ -115,7 +115,7 @@ public class LightbearerArbitrationTest {
 		// was more clear"). A pin is the player's explicit choice - it must
 		// display with its honest number, even ~0.00, not vanish. A goblin
 		// dies before any spec fires, so a pinned DDS adds ~0 here.
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (String n : new String[]{"abyssal whip", "dragon dagger"}) {
 			owned.put(byName(n).getId(), 1);
@@ -129,7 +129,7 @@ public class LightbearerArbitrationTest {
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new java.util.EnumMap<>(Style.class), -1,
-				com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP,
+				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.emptySet(), 0,
 				Collections.emptyMap(), null, daggerId, Collections.emptySet(),
 				results -> { out.set(results); done.countDown(); });
@@ -149,7 +149,7 @@ public class LightbearerArbitrationTest {
 		// Ring of dueling and the Lightbearer are both stat-less: equal set
 		// dps, so the doubled regen's extra claws are pure profit and the
 		// Lightbearer MUST take the slot at a long fight.
-		Monster nex = data.searchMonsters("nex", 1).get(0);
+		Mob nex = data.searchMonsters("nex", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (String n : new String[]{"abyssal whip", "dragon claws",
 			"ring of dueling", "lightbearer"}) {
@@ -157,10 +157,10 @@ public class LightbearerArbitrationTest {
 		}
 		Service.Pick melee = melee(nex, owned);
 		Assert.assertNotNull(melee);
-		Gear ring = melee.owned.get(0).getLoadout().get(com.ll.data.Slot.RING);
+		Gear ring = melee.owned.get(0).getKit().get(com.ll.data.Slot.RING);
 		Assert.assertNotNull("a ring must be worn", ring);
 		Assert.assertTrue("doubled regen with no dps cost must take the slot, was: "
-			+ ring.label(), ring.getLname().contains("lightbearer"));
+			+ ring.label(), ring.getNorm().contains("lightbearer"));
 		Assert.assertNotNull("the claws still ride as the spec", melee.specWeapon);
 	}
 
@@ -168,7 +168,7 @@ public class LightbearerArbitrationTest {
 	public void aDpsRingKeepsTheSlotWhenSpecValueIsTiny() throws Exception {
 		// A goblin dies before a second spec fires - the Berserker ring's
 		// strength is worth more than regen nobody uses.
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (String n : new String[]{"abyssal whip", "dragon claws",
 			"berserker ring (i)", "lightbearer"}) {
@@ -176,10 +176,10 @@ public class LightbearerArbitrationTest {
 		}
 		Service.Pick melee = melee(goblin, owned);
 		Assert.assertNotNull(melee);
-		Gear ring = melee.owned.get(0).getLoadout().get(com.ll.data.Slot.RING);
+		Gear ring = melee.owned.get(0).getKit().get(com.ll.data.Slot.RING);
 		Assert.assertNotNull(ring);
 		Assert.assertTrue("no spec value, no swap - the dps ring stands, was: "
-			+ ring.label(), ring.getLname().contains("berserker"));
+			+ ring.label(), ring.getNorm().contains("berserker"));
 	}
 
 	@Test
@@ -192,17 +192,17 @@ public class LightbearerArbitrationTest {
 		// specs at floored bosses).
 		com.ll.data.MonsterDefences def =
 			new com.ll.data.MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60);
-		com.ll.data.Monster unfloored = new com.ll.data.Monster(
+		com.ll.data.Mob unfloored = new com.ll.data.Mob(
 			-42, "Drain Dummy", "", 500, 800, 3, 350, 200, 0,
 			def, null, java.util.Collections.emptyList(), false, "", 0);
-		com.ll.data.Monster floored = new com.ll.data.Monster(
+		com.ll.data.Mob floored = new com.ll.data.Mob(
 			8372, "Verzik Dummy", "", 500, 800, 3, 350, 200, 0,
 			def, null, java.util.Collections.emptyList(), false, "", 0);
 
 		Service service = new Service(data);
 		try {
 			double[] added = new double[2];
-			com.ll.data.Monster[] dummies = {unfloored, floored};
+			com.ll.data.Mob[] dummies = {unfloored, floored};
 			for (int i = 0; i < 2; i++) {
 				com.ll.engine.Req request =
 					com.ll.engine.TestRequests.of(dummies[i],
@@ -213,12 +213,12 @@ public class LightbearerArbitrationTest {
 				java.util.EnumMap<com.ll.data.Slot, Gear> worn =
 					new java.util.EnumMap<>(com.ll.data.Slot.class);
 				worn.put(com.ll.data.Slot.WEAPON, byName("abyssal whip"));
-				com.ll.engine.Dps main = new com.ll.engine.Calc()
+				com.ll.engine.Result main = new com.ll.engine.Calc()
 					.calculate(request, new com.ll.engine.Kit(worn));
 				java.util.EnumMap<com.ll.data.Slot, Gear> specWorn =
 					new java.util.EnumMap<>(com.ll.data.Slot.class);
 				specWorn.put(com.ll.data.Slot.WEAPON, byName("dragon warhammer"));
-				com.ll.engine.Dps specBase = new com.ll.engine.Calc()
+				com.ll.engine.Result specBase = new com.ll.engine.Calc()
 					.calculate(request, new com.ll.engine.Kit(specWorn));
 				com.ll.engine.SpecialAttack dwh =
 					com.ll.engine.SpecialAttack.match(byName("dragon warhammer"));
@@ -239,7 +239,7 @@ public class LightbearerArbitrationTest {
 		// P(landed) = 1-(1-p)^attempts is budget-bound - exactly where the
 		// Lightbearer's extra specs buy real drain probability. v1 priced
 		// ONE attempt, making drain value blind to regen.
-		com.ll.data.Monster dummy = new com.ll.data.Monster(
+		com.ll.data.Mob dummy = new com.ll.data.Mob(
 			-42, "Drain Dummy", "", 500, 800, 3, 350, 200, 0,
 			new com.ll.data.MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, java.util.Collections.emptyList(), false, "", 0);
@@ -253,14 +253,14 @@ public class LightbearerArbitrationTest {
 		java.util.EnumMap<com.ll.data.Slot, Gear> worn =
 			new java.util.EnumMap<>(com.ll.data.Slot.class);
 		worn.put(com.ll.data.Slot.WEAPON, byName("abyssal whip"));
-		com.ll.engine.Dps main = new com.ll.engine.Calc()
+		com.ll.engine.Result main = new com.ll.engine.Calc()
 			.calculate(request, new com.ll.engine.Kit(worn));
 		Assert.assertNotNull(main);
 
 		java.util.EnumMap<com.ll.data.Slot, Gear> specWorn =
 			new java.util.EnumMap<>(com.ll.data.Slot.class);
 		specWorn.put(com.ll.data.Slot.WEAPON, byName("dragon warhammer"));
-		com.ll.engine.Dps specBase = new com.ll.engine.Calc()
+		com.ll.engine.Result specBase = new com.ll.engine.Calc()
 			.calculate(request, new com.ll.engine.Kit(specWorn));
 		Assert.assertNotNull(specBase);
 		com.ll.engine.SpecialAttack dwh =

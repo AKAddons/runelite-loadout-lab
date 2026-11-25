@@ -25,11 +25,11 @@ class SpecMultiTest {
 		data = new DataService().load();
 	}
 
-	private static SpecialAttack spec(String lname) {
-		Gear item = data.getGearItems().stream().filter(g -> g.getLname().equals(lname))
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + lname));
+	private static SpecialAttack spec(String norm) {
+		Gear item = data.getGearItems().stream().filter(g -> g.getNorm().equals(norm))
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + norm));
 		SpecialAttack spec = SpecialAttack.match(item);
-		assertNotNull(spec, lname + " has no special attack on record");
+		assertNotNull(spec, norm + " has no special attack on record");
 		return spec;
 	}
 

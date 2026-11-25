@@ -27,13 +27,13 @@ class RequirementsBackfillTest {
 		data = new DataService().load();
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)) {
+			if (item.getNorm().equals(norm)) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
 	private static RequirementProfile freshAccount() {

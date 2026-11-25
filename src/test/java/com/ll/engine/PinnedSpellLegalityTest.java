@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.HashMap;
 import java.util.List;
@@ -35,14 +35,14 @@ public class PinnedSpellLegalityTest {
 			.findFirst().orElseThrow(AssertionError::new);
 	}
 
-	private static void own(Map<Integer, Integer> owned, String lname) {
+	private static void own(Map<Integer, Integer> owned, String norm) {
 		Gear item = data().getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear())
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + lname));
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear())
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + norm));
 		owned.put(item.getId(), 1);
 	}
 
-	private static Req ownedMagicRequest(Monster mob, Map<Integer, Integer> owned) {
+	private static Req ownedMagicRequest(Mob mob, Map<Integer, Integer> owned) {
 		return new Req(
 			mob, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
@@ -52,15 +52,15 @@ public class PinnedSpellLegalityTest {
 
 	@Test
 	public void aPinnedBarrageNeverRidesAPoweredStaff() {
-		Monster thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
+		Mob thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		own(owned, "trident of the seas");
 		own(owned, "ancient staff");
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data(),
+		List<Result> results = new LoadoutOptimizer().optimize(data(),
 			ownedMagicRequest(thermy, owned).withSpell(spell("Blood Barrage")));
 		Assert.assertFalse("an ancient staff is owned - the pin must field it", results.isEmpty());
-		String weapon = results.get(0).getLoadout().get(Slot.WEAPON).labelLower();
+		String weapon = results.get(0).getKit().get(Slot.WEAPON).labelLower();
 		Assert.assertFalse("a powered staff cannot cast a pinned spell: " + weapon,
 			weapon.contains("trident"));
 		Assert.assertTrue("the ancient-capable staff carries the pin: " + weapon,
@@ -69,14 +69,14 @@ public class PinnedSpellLegalityTest {
 
 	@Test
 	public void noAutocastCapableWeaponMeansNoResultNotAnIllegalPair() {
-		Monster thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
+		Mob thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		own(owned, "trident of the seas");
 		// Harmonised autocasts the standard book only - it must not
 		// carry an ancient pin either.
 		own(owned, "harmonised nightmare staff");
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data(),
+		List<Result> results = new LoadoutOptimizer().optimize(data(),
 			ownedMagicRequest(thermy, owned).withSpell(spell("Blood Barrage")));
 		Assert.assertTrue("no owned weapon can autocast the pin - honest empty beats an illegal pair",
 			results.isEmpty());
@@ -84,11 +84,11 @@ public class PinnedSpellLegalityTest {
 
 	@Test
 	public void aStandardPinStillPricesNormally() {
-		Monster thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
+		Mob thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		own(owned, "kodai wand");
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data(),
+		List<Result> results = new LoadoutOptimizer().optimize(data(),
 			ownedMagicRequest(thermy, owned).withSpell(spell("Fire Surge")));
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.get(0).getMaxHit() > 0);

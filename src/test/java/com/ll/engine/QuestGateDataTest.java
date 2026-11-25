@@ -5,7 +5,7 @@ import com.ll.data.Gear;
 import com.ll.data.GearRequirements;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.RequiredGear;
 import java.util.List;
 import java.util.Set;
@@ -35,7 +35,7 @@ class QuestGateDataTest {
 	 * trimmed bodies and crested shields are variants of their base). */
 	private static Gear item(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name))
+			.filter(g -> g.getNorm().equals(name))
 			.min(java.util.Comparator.comparing(g -> data.isVariant(g.getId())))
 			.orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
@@ -85,16 +85,16 @@ class QuestGateDataTest {
 	void iceGloves() {
 		Set<Integer> gloves = Set.of(item("ice gloves").getId(), item("smiths gloves (i)").getId());
 		for (String boss : List.of("flambeed", "fareed")) {
-			Monster mob = data.searchMonsters(boss, 1).get(0);
+			Mob mob = data.searchMonsters(boss, 1).get(0);
 			RequiredGear.Rule rule = RequiredGear.rulesFor(mob).stream().filter(r -> r.slot == Slot.HANDS)
 				.findFirst().orElseThrow(() -> new AssertionError(boss + " has no hands rule"));
 			assertEquals(gloves, rule.ids(data), boss + " names both gloves");
 			Req request = new Req(mob, Style.MELEE, Levels.MAXED,
 				PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD, true, false,
 				Owned.EMPTY, RequirementProfile.MAXED, 1);
-			List<Dps> best = new LoadoutOptimizer().optimize(data, request);
+			List<Result> best = new LoadoutOptimizer().optimize(data, request);
 			assertFalse(best.isEmpty(), boss + " has a melee set");
-			Gear hands = best.get(0).getLoadout().get(Slot.HANDS);
+			Gear hands = best.get(0).getKit().get(Slot.HANDS);
 			assertTrue(hands != null && gloves.contains(hands.getId()),
 				boss + "'s melee set wears " + (hands == null ? "nothing" : hands.getName()));
 		}

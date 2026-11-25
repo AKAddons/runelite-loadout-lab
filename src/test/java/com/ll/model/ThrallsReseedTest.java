@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ class ThrallsReseedTest {
 		engine.setAssumptionSeeder(() -> new LinkedHashMap<>(seeds));
 	}
 
-	private Monster mob(String name) {
+	private Mob mob(String name) {
 		return data.searchMonsters(name, 1).get(0);
 	}
 
@@ -88,7 +88,7 @@ class ThrallsReseedTest {
 	void whyOnThePage() throws Exception {
 		seeds.put("thralls", false);
 		seeds.put("thrallsWhy", "Book of the Dead not seen in your bank");
-		Monster graardor = mob("general graardor");
+		Mob graardor = mob("general graardor");
 		engine.execute("select", Map.of("id", graardor.getId()));
 		engine.onResults(graardor, Map.of());
 		SwingUtilities.invokeAndWait(() -> {

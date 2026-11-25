@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,8 +29,8 @@ public class FlyingRulesTest {
 
 	@Test
 	public void meleeCannotReachFlyingMonstersExceptHalberds() {
-		Monster kree = data().searchMonsters("kree'arra", 1).get(0);
-		Assert.assertTrue(kree.hasAttribute("flying"));
+		Mob kree = data().searchMonsters("kree'arra", 1).get(0);
+		Assert.assertTrue(kree.is("flying"));
 		Assert.assertFalse(FlyingRules.canReach(kree, Style.MELEE, byName("Abyssal whip")));
 		Assert.assertFalse(FlyingRules.canReach(kree, Style.MELEE, byName("Voidwaker")));
 		Assert.assertTrue(FlyingRules.canReach(kree, Style.MELEE, byName("Crystal halberd")));
@@ -39,8 +39,8 @@ public class FlyingRulesTest {
 
 	@Test
 	public void meleeVsDawnOnlyProducesHalberdSets() {
-		Monster dawn = data().searchMonsters("dawn", 1).get(0);
-		Assert.assertTrue(dawn.hasAttribute("flying"));
+		Mob dawn = data().searchMonsters("dawn", 1).get(0);
+		Assert.assertTrue(dawn.is("flying"));
 
 		// A whip-only owner has no melee answer for Dawn at all.
 		Map<Integer, Integer> owned = new HashMap<>();
@@ -58,9 +58,9 @@ public class FlyingRulesTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		List<Dps> results = new LoadoutOptimizer().optimize(data(), gameRequest);
+		List<Result> results = new LoadoutOptimizer().optimize(data(), gameRequest);
 		Assert.assertFalse(results.isEmpty());
-		String category = results.get(0).getLoadout().getWeapon().getCategory();
+		String category = results.get(0).getKit().weapon().getCategory();
 		Assert.assertTrue("expected halberd/salamander, got " + category,
 			"Polearm".equals(category) || "Salamander".equals(category));
 	}

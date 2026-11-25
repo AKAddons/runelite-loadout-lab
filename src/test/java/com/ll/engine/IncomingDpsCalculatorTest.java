@@ -4,7 +4,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.MonsterDefences;
 import com.ll.data.MonsterOffence;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Stats;
 import java.util.Arrays;
 import java.util.List;
@@ -19,8 +19,8 @@ public class IncomingDpsCalculatorTest {
 			120, 43, 100, 40, 0, 0, 6, styles);
 	}
 
-	private static Monster monster(List<String> styles) {
-		return new Monster(1, "Test Boss", "", 600, 255, 4, 250, 80, 0,
+	private static Mob monster(List<String> styles) {
+		return new Mob(1, "Test Boss", "", 600, 255, 4, 250, 80, 0,
 			MonsterDefences.ZERO, offence(styles),
 			java.util.Collections.emptyList(), false, "", 0);
 	}
@@ -37,11 +37,11 @@ public class IncomingDpsCalculatorTest {
 
 	@Test
 	public void singleStyleMonsterIsFullyBlockedByTheProtectionPrayer() {
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			monster(List.of("Crush")), armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertEquals("Protect from Melee", result.protectPrayer);
 		Assert.assertEquals(0.0, result.tot, 1e-9);
-		Assert.assertTrue(result.unprayedDps > 0);
+		Assert.assertTrue(result.unprayed > 0);
 		Assert.assertTrue(result.fullyModeled);
 		Assert.assertTrue(result.threats.get(0).blocked);
 	}
@@ -53,19 +53,19 @@ public class IncomingDpsCalculatorTest {
 		// Pyrefiend's magical melee is blocked by Protect from MELEE
 		// (field report 2026-08-08, grZ: "this is wrong should be melee
 		// protect"), magical ranged by Protect from MISSILES.
-		Incoming.Result melee = Incoming.calculate(
+		Incoming.Taken melee = Incoming.calculate(
 			monster(List.of("Magical melee")), armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertEquals("Protect from Melee", melee.protectPrayer);
-		Incoming.Result ranged = Incoming.calculate(
+		Incoming.Taken ranged = Incoming.calculate(
 			monster(List.of("Magical ranged")), armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertEquals("Protect from Missiles", ranged.protectPrayer);
 		// The inverse hybrids: ranged magic (Kree'arra, Spinolyps) is a
 		// CAST that rolls vs ranged defence - Protect from Magic blocks
 		// it; ranged melee (dust devils) is melee-blocked.
-		Incoming.Result cast = Incoming.calculate(
+		Incoming.Taken cast = Incoming.calculate(
 			monster(List.of("Ranged magic")), armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertEquals("Protect from Magic", cast.protectPrayer);
-		Incoming.Result swing = Incoming.calculate(
+		Incoming.Taken swing = Incoming.calculate(
 			monster(List.of("Ranged melee")), armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertEquals("Protect from Melee", swing.protectPrayer);
 	}
@@ -78,12 +78,12 @@ public class IncomingDpsCalculatorTest {
 		// Ranged roll 359*164=58876 vs 107*214=22898 -> acc 0.80553,
 		// max (359*104+320)/640=58 -> dps 0.80553*29/3.6 = 6.4890 (worst).
 		// Protect Missiles; chip = crush share 6.1198/2 = 3.0599.
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			monster(Arrays.asList("Crush", "Ranged")), armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertEquals("Protect from Missiles", result.protectPrayer);
 		Assert.assertEquals(3.0599, result.tot, 0.0005);
 		// Unprayed adds the blocked ranged share: 3.0599 + 6.4890/2 = 6.3044.
-		Assert.assertEquals(6.3044, result.unprayedDps, 0.0005);
+		Assert.assertEquals(6.3044, result.unprayed, 0.0005);
 		Assert.assertEquals(60, result.threats.get(0).maxHit);
 	}
 
@@ -92,16 +92,16 @@ public class IncomingDpsCalculatorTest {
 		// The defense-weighted beam scores thousands of candidate sets per
 		// optimize; prepare() hoists the monster-side constants and must
 		// reproduce calculate() bit-for-bit on both model paths.
-		Monster sheet = monster(Arrays.asList("Crush", "Ranged", "Magic", "Dragonfire"));
+		Mob sheet = monster(Arrays.asList("Crush", "Ranged", "Magic", "Dragonfire"));
 		Kit[] armours = {
 			armour(0, 0, 0, 0, 0),
 			armour(200, 180, 210, 40, 150),
 			armour(-20, 300, 5, 120, 60),
 		};
 		Incoming.Prepared prepared = new Incoming.Prepared(sheet, BossIncomingOverrides.overridesFor(sheet), 82, 91, 0);
-		for (Kit loadout : armours) {
-			Incoming.Result full = Incoming.calculate(sheet, loadout, 82, 91, 0);
-			Assert.assertEquals(full.tot, prepared.tot(loadout), 0.0);
+		for (Kit kit : armours) {
+			Incoming.Taken full = Incoming.calculate(sheet, kit, 82, 91, 0);
+			Assert.assertEquals(full.tot, prepared.tot(kit), 0.0);
 		}
 	}
 
@@ -109,12 +109,12 @@ public class IncomingDpsCalculatorTest {
 	public void aPreparedCalculatorMatchesOnCuratedOverrideBosses() {
 		com.ll.data.Tables data = new com.ll.data.DataService().load();
 		for (String name : new String[]{"Callisto", "Zulrah", "Corporeal Beast"}) {
-			Monster boss = data.searchMonsters(name, 1).get(0);
+			Mob boss = data.searchMonsters(name, 1).get(0);
 			Incoming.Prepared prepared = new Incoming.Prepared(boss, BossIncomingOverrides.overridesFor(boss), 85, 89, 0);
-			for (Kit loadout : new Kit[]{
+			for (Kit kit : new Kit[]{
 				armour(0, 0, 0, 0, 0), armour(220, 240, 230, 80, 200)}) {
-				Incoming.Result full = Incoming.calculate(boss, loadout, 85, 89, 0);
-				Assert.assertEquals(full.tot, prepared.tot(loadout), 0.0);
+				Incoming.Taken full = Incoming.calculate(boss, kit, 85, 89, 0);
+				Assert.assertEquals(full.tot, prepared.tot(kit), 0.0);
 			}
 		}
 	}
@@ -126,12 +126,12 @@ public class IncomingDpsCalculatorTest {
 		// agree with the display path on every monster we ship.
 		com.ll.data.Tables data = new com.ll.data.DataService().load();
 		Kit[] armours = {armour(0, 0, 0, 0, 0), armour(220, 240, 230, 80, 200)};
-		for (Monster mob : data.getMonsters()) {
+		for (Mob mob : data.getMonsters()) {
 			Incoming.Prepared prepared = new Incoming.Prepared(mob, BossIncomingOverrides.overridesFor(mob), 85, 89, 0);
-			for (Kit loadout : armours) {
-				Incoming.Result full = Incoming.calculate(mob, loadout, 85, 89, 0);
+			for (Kit kit : armours) {
+				Incoming.Taken full = Incoming.calculate(mob, kit, 85, 89, 0);
 				Assert.assertEquals(mob.getName() + " " + mob.getVersion(),
-					full.tot, prepared.tot(loadout), 0.0);
+					full.tot, prepared.tot(kit), 0.0);
 			}
 		}
 	}
@@ -147,7 +147,7 @@ public class IncomingDpsCalculatorTest {
 
 	@Test
 	public void magicDefenceUsesMagicLevelAndMagicDefBonus() {
-		Monster mage = monster(List.of("Magic", "Ranged"));
+		Mob mage = monster(List.of("Magic", "Ranged"));
 		double lowMagic = Incoming.calculate(mage, armour(0, 0, 0, 0, 0), 99, 1, 0).tot;
 		double highMagic = Incoming.calculate(mage, armour(0, 0, 0, 0, 0), 99, 99, 0).tot;
 		Assert.assertTrue(highMagic <= lowMagic);
@@ -157,7 +157,7 @@ public class IncomingDpsCalculatorTest {
 
 	@Test
 	public void unmodeledStylesAreSurfacedNotSilentlyDropped() {
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			monster(Arrays.asList("Typeless")), armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertFalse(result.fullyModeled);
 		Assert.assertNull(result.protectPrayer);

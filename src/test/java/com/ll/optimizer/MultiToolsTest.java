@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
 import com.ll.engine.MultiTool;
@@ -52,7 +52,7 @@ class MultiToolsTest {
 	}
 
 	private static Map<Style, Service.Pick> compute(String query, Map<Integer, Integer> owned, boolean multiView, int stack) throws Exception {
-		Monster mob = data.searchMonsters(query, 1).get(0);
+		Mob mob = data.searchMonsters(query, 1).get(0);
 		Service service = new Service(data);
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
@@ -74,7 +74,7 @@ class MultiToolsTest {
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (String name : new String[]{"rune scimitar", "rune full helm", "rune platebody", "rune platelegs",
 			"ancient staff", "mystic robe top", "mystic robe bottom", "magic shortbow", "black d'hide body", "black d'hide chaps"}) {
-			data.getGearItems().stream().filter(g -> g.getLname().equals(name) && g.isStandardGear())
+			data.getGearItems().stream().filter(g -> g.getNorm().equals(name) && g.isStandardGear())
 				.findFirst().ifPresent(g -> owned.put(g.getId(), 1));
 		}
 		if (chins) {
@@ -109,12 +109,12 @@ class MultiToolsTest {
 		Map<String, Service.Pick> tools = tools(compute("greater nechryael", kit(true, true, true), true));
 		assertNotNull(tools, "the multi tools ride the results");
 		assertEquals(4, tools.size(), "barrage, chins, venator and Hallowfell (ISS-01M5TPEWE9AQM3B55ZH02PHGE4)");
-		assertEquals(MultiTool.HALLOWFELL_SWORD, tools.get(MultiTool.HALLOWFELL.key).overallBest.getLoadout().get(Slot.WEAPON).getId(), "the ceiling wields Hallowfell");
+		assertEquals(MultiTool.HALLOWFELL_SWORD, tools.get(MultiTool.HALLOWFELL.key).overallBest.getKit().get(Slot.WEAPON).getId(), "the ceiling wields Hallowfell");
 		Service.Pick barrage = tools.get(MultiTool.BARRAGE.key);
 		assertEquals("Ice Barrage", barrage.owned.get(0).getSpellName(), "a maxed mage barrages");
-		assertEquals(BLACK_CHIN, tools.get(MultiTool.CHINS.key).owned.get(0).getLoadout().get(Slot.WEAPON).getId());
-		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).owned.get(0).getLoadout().get(Slot.WEAPON).getId());
-		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).overallBest.getLoadout().get(Slot.WEAPON).getId(), "the ceiling wears it too");
+		assertEquals(BLACK_CHIN, tools.get(MultiTool.CHINS.key).owned.get(0).getKit().get(Slot.WEAPON).getId());
+		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).owned.get(0).getKit().get(Slot.WEAPON).getId());
+		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).overallBest.getKit().get(Slot.WEAPON).getId(), "the ceiling wears it too");
 	}
 
 	@Test

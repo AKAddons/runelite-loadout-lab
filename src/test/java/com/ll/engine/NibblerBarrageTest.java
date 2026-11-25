@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class NibblerBarrageTest {
 	private static Tables data;
-	private static Monster nibbler;
+	private static Mob nibbler;
 
 	@BeforeAll
 	static void load() {
@@ -37,7 +37,7 @@ class NibblerBarrageTest {
 	@Test
 	@DisplayName("the magic autocast is locked to the barrages")
 	void magicLockedToBarrages() {
-		List<Dps> out = new LoadoutOptimizer().optimize(data, req(Style.MAGIC));
+		List<Result> out = new LoadoutOptimizer().optimize(data, req(Style.MAGIC));
 		assertFalse(out.isEmpty());
 		String spell = out.get(0).getSpellName();
 		assertNotNull(spell);
@@ -48,8 +48,8 @@ class NibblerBarrageTest {
 	@Test
 	@DisplayName("the trio multiplier makes the barrage the row's best answer")
 	void barrageWinsTheRow() {
-		Dps magic = new LoadoutOptimizer().optimize(data, req(Style.MAGIC)).get(0);
-		Dps ranged = new LoadoutOptimizer().optimize(data, req(Style.RANGED)).get(0);
+		Result magic = new LoadoutOptimizer().optimize(data, req(Style.MAGIC)).get(0);
+		Result ranged = new LoadoutOptimizer().optimize(data, req(Style.RANGED)).get(0);
 		assertTrue(magic.getDps() > ranged.getDps(),
 			"one cast hits all three - the barrage must out-rank single-target ranged: "
 				+ magic.getDps() + " vs " + ranged.getDps());

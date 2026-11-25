@@ -3,7 +3,7 @@ package com.ll.engine;
 import static java.lang.Math.*;
 import java.util.function.IntUnaryOperator;
 
-// A set's damage per attack as a pmf (index = damage, 0 holds the miss),
+// A set's damage per attack as a dist (index = damage, 0 holds the miss),
 // built beside Calc's expected-hit maths for the shown card's
 // kill time (ISS-01M655THWG41VPTM1ZTRA5B3YE). Null in, null out: the
 // optimizer's trials never ask and pay nothing. Each helper mirrors one
@@ -14,14 +14,14 @@ static double[] rolled(double accuracy, int lo, int hi, IntUnaryOperator damage)
     if (hi < lo || accuracy <= 0) return new double[]{1};
     int top = 0;
     for (int k = lo; k <= hi; k++) top = max(top, damage.applyAsInt(k));
-    double[] pmf = new double[top + 1];
-    pmf[0] = 1 - accuracy;
+    double[] dist = new double[top + 1];
+    dist[0] = 1 - accuracy;
     double p = accuracy / (hi - lo + 1);
-    for (int k = lo; k <= hi; k++) pmf[max(0, damage.applyAsInt(k))] += p;
-    return pmf;
+    for (int k = lo; k <= hi; k++) dist[max(0, damage.applyAsInt(k))] += p;
+    return dist;
 }
 
-// RollMath.expectedHitWithFlatArmour's roll: positive armour clamps each
+// RollMath.flatArmourHit's roll: positive armour clamps each
 // roll, a landed 0 counts as 1, negative armour is a flat bonus.
 static double[] armoured(double accuracy, int lo, int hi, int armour) {
     int from = max(0, min(lo, hi));
@@ -52,15 +52,15 @@ static double[] chained(double[] first, double accuracy, double[] second) {
 // RollMath.bestOfExpected's roll: the best of n rolls on one landed hit.
 static double[] bestOf(double accuracy, int maxHit, int rolls, int armour) {
     if (maxHit <= 0 || accuracy <= 0) return new double[]{1};
-    double[] pmf = new double[maxHit + 1 + max(0, -armour)];
-    pmf[0] = 1 - accuracy;
+    double[] dist = new double[maxHit + 1 + max(0, -armour)];
+    dist[0] = 1 - accuracy;
     double below = 0;
     for (int v = 0; v <= maxHit; v++) {
         double atMost = pow((v + 1.0) / (maxHit + 1.0), rolls);
-        pmf[max(0, armour > 0 ? v - armour : max(1, v) - armour)] += accuracy * (atMost - below);
+        dist[max(0, armour > 0 ? v - armour : max(1, v) - armour)] += accuracy * (atMost - below);
         below = atMost;
     }
-    return pmf;
+    return dist;
 }
 
 // With the chance, the attack is b instead of a.
@@ -73,50 +73,50 @@ static double[] mix(double[] a, double chance, double[] b) {
 }
 
 // Every outcome's damage remapped; the miss stays at 0.
-static double[] mapped(double[] pmf, double miss, IntUnaryOperator damage) {
-    if (pmf == null) return null;
+static double[] mapped(double[] dist, double miss, IntUnaryOperator damage) {
+    if (dist == null) return null;
     int top = 0;
-    for (int d = 1; d < pmf.length; d++) if (pmf[d] > 0) top = max(top, damage.applyAsInt(d));
-    double[] out = new double[max(pmf.length, top + 1)];
+    for (int d = 1; d < dist.length; d++) if (dist[d] > 0) top = max(top, damage.applyAsInt(d));
+    double[] out = new double[max(dist.length, top + 1)];
     out[0] = miss;
-    double zeros = pmf[0] - miss;
+    double zeros = dist[0] - miss;
     if (zeros > 0) out[max(0, damage.applyAsInt(0))] += zeros;
-    for (int d = 1; d < pmf.length; d++) out[max(0, damage.applyAsInt(d))] += pmf[d];
+    for (int d = 1; d < dist.length; d++) out[max(0, damage.applyAsInt(d))] += dist[d];
     return out;
 }
 
 // Every damage scaled, the fraction split between its two neighbours so
 // the mean scales exactly.
-static double[] scaled(double[] pmf, double factor) {
-    if (pmf == null) return null;
-    double[] out = new double[(int) ceil((pmf.length - 1) * factor) + 2];
-    for (int d = 0; d < pmf.length; d++) {
+static double[] scaled(double[] dist, double factor) {
+    if (dist == null) return null;
+    double[] out = new double[(int) ceil((dist.length - 1) * factor) + 2];
+    for (int d = 0; d < dist.length; d++) {
         double v = d * factor;
         int lo = (int) v;
-        out[lo] += pmf[d] * (1 - (v - lo));
-        out[lo + 1] += pmf[d] * (v - lo);
+        out[lo] += dist[d] * (1 - (v - lo));
+        out[lo + 1] += dist[d] * (v - lo);
     }
     return out;
 }
 
 // Every roll lands (the tormented demons).
-static double[] sure(double[] pmf, double accuracy) {
-    if (pmf == null || accuracy <= 0) return pmf;
-    double[] out = new double[pmf.length];
-    for (int d = 0; d < pmf.length; d++) out[d] = pmf[d] / accuracy;
+static double[] sure(double[] dist, double accuracy) {
+    if (dist == null || accuracy <= 0) return dist;
+    double[] out = new double[dist.length];
+    for (int d = 0; d < dist.length; d++) out[d] = dist[d] / accuracy;
     out[0] -= (1 - accuracy) / accuracy;
     return out;
 }
 
-public static double mean(double[] pmf) {
+public static double mean(double[] dist) {
     double m = 0;
-    for (int d = 1; d < pmf.length; d++) m += d * pmf[d];
+    for (int d = 1; d < dist.length; d++) m += d * dist[d];
     return m;
 }
 
-static int top(double[] pmf) {
-    int last = pmf.length - 1;
-    while (last > 0 && pmf[last] <= 0) last--;
+static int top(double[] dist) {
+    int last = dist.length - 1;
+    while (last > 0 && dist[last] <= 0) last--;
     return last;
 }
 }

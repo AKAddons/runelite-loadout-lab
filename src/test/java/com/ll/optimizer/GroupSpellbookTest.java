@@ -3,10 +3,10 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
@@ -43,7 +43,7 @@ class GroupSpellbookTest {
 	private static Tables data;
 	private static Service service;
 	/** Akkha "Magic only" and Elidinis' Warden "P2 (magic only)": both can only be maged. */
-	private static List<Monster> magicOnlyPair;
+	private static List<Mob> magicOnlyPair;
 
 	@BeforeAll
 	static void load() {
@@ -52,8 +52,8 @@ class GroupSpellbookTest {
 		MonsterGroups.MonsterGroup toa = MonsterGroups.load(data).stream()
 			.filter(g -> g.getName().equals("Tombs of Amascut")).findFirst()
 			.orElseThrow(() -> new AssertionError("no Tombs of Amascut group"));
-		Monster akkha = member(toa, "Akkha", "Magic only");
-		Monster warden = member(toa, "Elidinis' Warden", "P2 (magic only)");
+		Mob akkha = member(toa, "Akkha", "Magic only");
+		Mob warden = member(toa, "Elidinis' Warden", "P2 (magic only)");
 		magicOnlyPair = List.of(akkha, warden);
 	}
 
@@ -62,7 +62,7 @@ class GroupSpellbookTest {
 		service.shutdown();
 	}
 
-	private static Monster member(MonsterGroups.MonsterGroup group, String name, String label) {
+	private static Mob member(MonsterGroups.MonsterGroup group, String name, String label) {
 		return group.getMobs().stream()
 			.filter(m -> m.getName().equals(name) && m.label().contains(label)).findFirst()
 			.orElseThrow(() -> new AssertionError("no " + name + " " + label + " in " + group.getName()));
@@ -72,7 +72,7 @@ class GroupSpellbookTest {
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (String name : names) {
 			int id = data.getGearItems().stream()
-				.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+				.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 				.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name)).getId();
 			owned.put(id, 1);
 		}
@@ -118,7 +118,7 @@ class GroupSpellbookTest {
 		return out.get();
 	}
 
-	private static Dps magicOf(Service.RosterResult roster, int mob) {
+	private static Result magicOf(Service.RosterResult roster, int mob) {
 		Service.Pick magic = roster.pm.get(mob).get(Style.MAGIC);
 		assertNotNull(magic, "mob " + mob + " has a magic result");
 		assertTrue(!magic.owned.isEmpty(), "mob " + mob + " has an owned magic set");
@@ -137,7 +137,7 @@ class GroupSpellbookTest {
 		assertEquals("standard", roster.groupBook, roster.bookReason);
 		assertTrue(roster.bookReason.contains("Warden"), "the reason names the demanding mob: " + roster.bookReason);
 		for (int i = 0; i < 2; i++) {
-			Dps set = magicOf(roster, i);
+			Result set = magicOf(roster, i);
 			assertNotNull(set.getSpellName(), "mob " + i + " autocasts");
 			assertEquals("standard", bookOf(set.getSpellName()), "mob " + i + " casts " + set.getSpellName());
 		}
@@ -145,13 +145,13 @@ class GroupSpellbookTest {
 
 	/** Akkha "Magic only" and Ba-Ba: neither has an elemental weakness, and a
 	 * mage-only kit makes magic Ba-Ba's only usable style. */
-	private static List<Monster> weaknessFreePair() {
+	private static List<Mob> weaknessFreePair() {
 		MonsterGroups.MonsterGroup toa = MonsterGroups.load(data).stream()
 			.filter(g -> g.getName().equals("Tombs of Amascut")).findFirst().orElseThrow();
 		return List.of(member(toa, "Akkha", "Magic only"), member(toa, "Ba-Ba", ""));
 	}
 
-	private static Service.RosterResult run(List<Monster> mobs, Map<Integer, Integer> owned,
+	private static Service.RosterResult run(List<Mob> mobs, Map<Integer, Integer> owned,
 		boolean thralls, int deathCharge, String lock) throws InterruptedException {
 		ComputeParams p = new ComputeParams();
 		p.thralls = thralls;
@@ -175,9 +175,9 @@ class GroupSpellbookTest {
 		Service.RosterResult roster = run(weaknessFreePair(), kit(with("trident of the seas", "ancient staff")), true, 0, "");
 		assertEquals("arceuus", roster.groupBook, roster.bookReason);
 		for (int i = 0; i < 2; i++) {
-			Dps set = magicOf(roster, i);
+			Result set = magicOf(roster, i);
 			assertNull(set.getSpellName(), "mob " + i + " casts from the trident: " + roster.bookReason);
-			assertTrue(set.getLoadout().getWeapon().getLname().contains("trident"), set.getLoadout().getWeapon().getName());
+			assertTrue(set.getKit().weapon().getNorm().contains("trident"), set.getKit().weapon().getName());
 		}
 	}
 
@@ -234,7 +234,7 @@ class GroupSpellbookTest {
 		Service.RosterResult roster = run(kit(with(AUTOCAST_STAVES)), true, 1, "ancient");
 		assertEquals("ancient", roster.groupBook);
 		for (int i = 0; i < 2; i++) {
-			Dps set = magicOf(roster, i);
+			Result set = magicOf(roster, i);
 			assertNotNull(set.getSpellName(), "mob " + i + " autocasts");
 			assertEquals("ancient", bookOf(set.getSpellName()), "mob " + i + " casts " + set.getSpellName());
 		}

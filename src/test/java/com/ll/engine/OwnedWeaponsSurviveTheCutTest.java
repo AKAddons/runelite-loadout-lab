@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,12 +41,12 @@ class OwnedWeaponsSurviveTheCutTest {
 	@DisplayName("with sixteen staves in the bank every distinct owned magic weapon is in the pool - both smoke staves included")
 	void ownedWeaponsStayInThePool() {
 		Tables data = new DataService().load();
-		Monster giant = data.searchMonsters("fire giant", 1).get(0);
+		Mob giant = data.searchMonsters("fire giant", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		List<Gear> staves = new ArrayList<>();
 		for (String name : STAVES) {
 			Gear staff = data.getGearItems(Slot.WEAPON).stream()
-				.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+				.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 				.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 			owned.put(staff.getId(), 1);
 			staves.add(staff);
@@ -61,7 +61,7 @@ class OwnedWeaponsSurviveTheCutTest {
 		Set<Integer> pool = new LoadoutOptimizer().preparePools(data, request).weapons.stream()
 			.map(Gear::getId).collect(Collectors.toSet());
 		List<String> missing = staves.stream()
-			.filter(s -> !STAT_TWINS.contains(s.getLname()) && !pool.contains(s.getId()))
+			.filter(s -> !STAT_TWINS.contains(s.getNorm()) && !pool.contains(s.getId()))
 			.map(Gear::getName).collect(Collectors.toList());
 		assertTrue(missing.isEmpty(), "owned weapons cut from the pool: " + missing);
 	}

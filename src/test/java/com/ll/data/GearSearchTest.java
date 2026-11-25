@@ -21,7 +21,7 @@ class GearSearchTest {
 	void exactNameFirst() {
 		List<Gear> results = GearSearchTestSupport.searchGear(data, "abyssal whip", 10);
 		assertFalse(results.isEmpty());
-		assertEquals("abyssal whip", results.get(0).getLname());
+		assertEquals("abyssal whip", results.get(0).getNorm());
 	}
 
 	@Test
@@ -61,6 +61,6 @@ class GearSearchTest {
 		assertFalse(lower.isEmpty());
 		assertEquals(lower.get(0).getId(), upper.get(0).getId());
 		assertEquals("dragon dagger",
-			lower.get(0).getLname().toLowerCase(Locale.ROOT));
+			lower.get(0).getNorm().toLowerCase(Locale.ROOT));
 	}
 }

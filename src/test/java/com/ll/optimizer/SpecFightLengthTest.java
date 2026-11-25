@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import java.util.Collections;
 import java.util.HashMap;
@@ -44,7 +44,7 @@ class SpecFightLengthTest {
 	}
 
 	private static Service.Pick melee(String mobName, int pinnedSpec) throws Exception {
-		Monster mob = data.searchMonsters(mobName, 1).get(0);
+		Mob mob = data.searchMonsters(mobName, 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(WHIP, 1);
 		owned.put(DRAGON_CLAWS, 1);
@@ -55,7 +55,7 @@ class SpecFightLengthTest {
 			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true),
 			owned.hashCode() + 31 * pinnedSpec + mobName.hashCode(),
 			false, false, "", Collections.emptyMap(), -1,
-			Req.DEFAULT_RISK_BUDGET_GP, false, false, Collections.emptySet(), 0,
+			Req.RISK_GP, false, false, Collections.emptySet(), 0,
 			Collections.emptyMap(), null, pinnedSpec, Collections.emptySet(),
 			results -> { out.set(results); done.countDown(); });
 		assertTrue(done.await(120, TimeUnit.SECONDS));
@@ -104,7 +104,7 @@ class SpecFightLengthTest {
 	void freshBarAddsOneHundred() {
 		assertEquals(Service.specEnergyOverKill(60, false, 0, false) + 100,
 			Service.specEnergyOverKill(60, false, 0, true), 1e-9);
-		assertTrue(MonsterMechanics.startsWithFullBar(data.searchMonsters("hespori", 1).get(0)));
-		assertFalse(MonsterMechanics.startsWithFullBar(data.searchMonsters("abyssal demon", 1).get(0)));
+		assertTrue(Mechanics.startsWithFullBar(data.searchMonsters("hespori", 1).get(0)));
+		assertFalse(Mechanics.startsWithFullBar(data.searchMonsters("abyssal demon", 1).get(0)));
 	}
 }

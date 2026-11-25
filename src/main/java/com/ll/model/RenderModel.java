@@ -32,7 +32,7 @@ static Map map(Object... kv) { return Json.map(kv); }
 
 // The side a card shows: the game-wide best, or the first owned set
 // (null for none, or for no result).
-static Dps shown(Pick result, boolean bis) {
+static Result shown(Pick result, boolean bis) {
     return result == null ? null : bis ? result.overallBest
         : result.owned == null || result.owned.isEmpty() ? null : result.owned.get(0);
 }
@@ -43,7 +43,7 @@ static Map page(List<Map> entries) {
 
 // One result entry: its mobs and, per mob, the per-style cards.
 // Single-mob pages are the one-mob case of the same shape.
-public static Map entry(List<Monster> mobs, List<Map<Style, Pick>> pm) {
+public static Map entry(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     return entry(mobs, pm, -1, null, Set.of(), null);
 }
 
@@ -54,7 +54,7 @@ public static Map entry(List<Monster> mobs, List<Map<Style, Pick>> pm) {
 // (gold owned-BiS / green assumed / grey).
 static final ThreadLocal<IntFunction<String>> LOCATION = new ThreadLocal<>();
 
-public static Map entry(List<Monster> mobs,
+public static Map entry(List<Mob> mobs,
     List<Map<Style, Pick>> pm, int rks, IntPredicate owned, Set<Integer> simmed,
     IntFunction<String> lo) {
     LOCATION.set(lo);
@@ -65,7 +65,7 @@ public static Map entry(List<Monster> mobs,
     }
 }
 
-static Map buildEntry(List<Monster> mobs,
+static Map buildEntry(List<Mob> mobs,
     List<Map<Style, Pick>> pm, int rks, IntPredicate owned, Set<Integer> simmed) {
     List<Object> mn = new ArrayList<>();
     for (int i = 0; i < mobs.size(); i++) {
@@ -99,13 +99,13 @@ static Map buildEntry(List<Monster> mobs,
 // and its hitpoints, for the card's kill time.
 static final ThreadLocal<Integer> MOB = new ThreadLocal<>();
 static final ThreadLocal<Integer> HP = new ThreadLocal<>();
-static final ThreadLocal<Monster> MOB_STATS = new ThreadLocal<>();
+static final ThreadLocal<Mob> MOB_STATS = new ThreadLocal<>();
 
 // The trip's kill time (Andrew 2026-10-29: "TTK for moons of peril,
 // barrows should be the combined kill time of all 3 bosses"): each
 // member's table in the set its row recommends, convolved; the member
 // that never dies named. Null with fewer than two members answered.
-static Map trip(List<Monster> mobs, List<Map<Style, Pick>> pm, boolean bis) {
+static Map trip(List<Mob> mobs, List<Map<Style, Pick>> pm, boolean bis) {
     List<Kill> times = new ArrayList<>();
     List<Object> members = new ArrayList<>();
     String never = null;
@@ -119,7 +119,7 @@ static Map trip(List<Monster> mobs, List<Map<Style, Pick>> pm, boolean bis) {
         Map member = killNode(k, 0, mobs.get(i));
         member.put("name", mobs.get(i).label());
         members.add(member);
-        Result in = bis ? r.gameIncoming : r.incoming;
+        Taken in = bis ? r.gameIncoming : r.incoming;
         if (in != null && !Double.isInfinite(k.p95)) {
             low += in.tot * k.p05;
             high += in.tot * k.p95;
@@ -139,10 +139,10 @@ static Map trip(List<Monster> mobs, List<Map<Style, Pick>> pm, boolean bis) {
 // (Andrew 2026-10-30: the Titans' near and out-of-reach versions clear
 // one hp bar, "anything with duplicated mobs"), and no add marked
 // "trip": false.
-static List<Integer> tripMembers(List<Monster> mobs) {
+static List<Integer> tripMembers(List<Mob> mobs) {
     List<Integer> out = new ArrayList<>();
     Set<String> seen = new HashSet<>();
-    for (int i = 0; i < mobs.size(); i++) if (!mobs.get(i).hasAttribute("no_trip") && seen.add(mobs.get(i).name)) out.add(i);
+    for (int i = 0; i < mobs.size(); i++) if (!mobs.get(i).is("no_trip") && seen.add(mobs.get(i).name)) out.add(i);
     return out;
 }
 
@@ -152,7 +152,7 @@ static Pick bestOf(Map<Style, Pick> results, boolean bis) {
     Pick best = null;
     double bd = -1;
     for (Pick r : results.values()) {
-        Dps shown = r == null ? null : shown(r, bis);
+        Result shown = r == null ? null : shown(r, bis);
         if (shown == null || !(bis ? r.gkb : r.okb)) continue;
         double d = shown.net + (bis ? r.gsda : r.sda);
         if (d > bd) {
@@ -164,42 +164,42 @@ static Pick bestOf(Map<Style, Pick> results, boolean bis) {
 }
 
 static double healOf(Pick r, boolean bis) {
-    Result incoming = bis ? r.gameIncoming : r.incoming;
+    Taken incoming = bis ? r.gameIncoming : r.incoming;
     return incoming == null ? 0 : incoming.healDps;
 }
 
 // The set's kill-time table vs this mob: the card's hit model, the
 // boss's heal off the set and the sustained spec (Kill).
-static Kill killTime(Pick r, Dps shown, int hp, boolean bis) {
+static Kill killTime(Pick r, Result shown, int hp, boolean bis) {
     double[] dist = bis ? r.gameHitDist : r.hd;
     double spec = bis ? r.gsda : r.sda;
     Kill k = dist != null ? Kill.table(hp, dist, shown.attackSpeed * 0.6, shown.dps, healOf(r, bis), spec, false)
         : Kill.table(hp, shown.accuracy, shown.maxHit, shown.attackSpeed, shown.dps, healOf(r, bis), spec);
     // The boss's own downtime stretches the kill (its special phases) or
     // adds to it (Hespori's flower rounds).
-    Monster mob = MOB_STATS.get();
+    Mob mob = MOB_STATS.get();
     if (mob == null) return k;
     var o = BossIncomingOverrides.of(mob);
     return k.stretched(o.uptime).delayed(o.downtime);
 }
 
-static Map killNode(Kill k, double heal, Monster mob) {
+static Map killNode(Kill k, double heal, Mob mob) {
     Map node = map("p05", k.p05, "p50", k.p50, "p95", k.p95, "perfect", k.perfect, "approximate", k.approximate, "healDps", heal, "uptime", k.uptime);
     var o = BossIncomingOverrides.of(mob);
     if (o.downtime > 0) node.putAll(map("downtime", o.downtime, "downtimeNote", o.downtimeNote));
     return node;
 }
 
-static Map mob(Monster mob) {
+static Map mob(Mob mob) {
     return map("id", mob.id, "profileId", mob.profileId(), "name", mob.name,
         "version", mob.version, "label", mob.label(), "hp", mob.hitpoints,
-        "level", mob.combatLevel, "invocationScaled", MonsterMechanics.toaScaled(mob),
+        "level", mob.combatLevel, "invocationScaled", Mechanics.toaScaled(mob),
         "breathesFire", DragonfireRules.breathesFire(mob), "wilderness", WildernessMonsters.isWilderness(mob),
         "naval", NavalCombat.nav(mob.name), "raid", RaidBoosts.raidKey(mob),
         "taskOnly", SlayerLockedMonsters.isTaskOnly(mob), "fightBook", MonsterSpellbooks.bookFor(mob),
         "fightBookReason", MonsterSpellbooks.reasonFor(mob), "slayerMonster", mob.slayerMonster,
         "multiAble", MultiMobs.isMultiAble(mob), "multiLocations", MultiMobs.locations(mob),
-        "wildernessExclusive", WildernessMonsters.isExclusive(mob), "demon", mob.hasAttribute("demon"));
+        "wildernessExclusive", WildernessMonsters.isExclusive(mob), "demon", mob.is("demon"));
 }
 
 static Map styles(Map<Style, Pick> results,
@@ -238,7 +238,7 @@ static Map multi(Map<Style, Pick> results,
 
 static Map styleNode(Style style, Pick result,
     int rks, IntPredicate owned, Set<Integer> simmed) {
-    Dps os = shown(result, false);
+    Result os = shown(result, false);
     // Tab facts after the sides: the sprite and each side's SHOWN dps
     // (set + spec) so a renderer can label the strip without re-deriving.
     return map("yours", card(result, false, rks, owned, simmed), "bis", card(result, true, rks, owned, simmed),
@@ -259,8 +259,8 @@ public static Map ladderNode(Ladder ladder) { return ladderNode(ladder, MOB.get(
 // figure beside them (Andrew 2026-10-24: "3.97 but in the card it is
 // showing 5.54 which is a confusing mismatch").
 public static Map ladderNode(Ladder ladder, Integer mob) {
-    boolean own = ladder.basePerMob != null && mob != null && mob < ladder.basePerMob.length;
-    double base = own ? ladder.basePerMob[mob] : ladder.bdps;
+    boolean own = ladder.perMob != null && mob != null && mob < ladder.perMob.length;
+    double base = own ? ladder.perMob[mob] : ladder.bdps;
     Map node = map("base", ladder.mode == OptimizeMode.TANKY
         ? format("%.2f taken/s", ladder.baseDtps) : format("%.2f DPS", base));
     if (own) node.put("groupBase", format("group %.2f DPS", ladder.bdps));
@@ -313,9 +313,9 @@ static List<Object> rungs(Ladder ladder, List<Step> rungs, Integer mob) {
         // A group step reads this mob's own change; the group's ranks it.
         boolean own = mob != null && rung.pm != null && mob < rung.pm.length;
         double dps = own ? rung.pm[mob] : rung.dps;
-        double base = own ? ladder.basePerMob[mob] : ladder.bdps;
+        double base = own ? ladder.perMob[mob] : ladder.bdps;
         Map node = map("id", rung.item.id, "name", rung.item.name,
-            "owned", rung.owned, "price", rung.item.getPriceOrZero(),
+            "owned", rung.owned, "price", rung.item.cost(),
             "delta", own ? format("%+.2f DPS", dps - base) : ladderDelta(ladder, rung));
         if (own) node.put("groupDelta", format("group %+.2f DPS", rung.dps - ladder.bdps));
         if (ladder.mode == OptimizeMode.BALANCED) node.put("delta2", format("%+.2f taken/s", rung.dtps - ladder.baseDtps));
@@ -345,7 +345,7 @@ static String ladderDelta(Ladder ladder, Step rung) {
 
 // One side's card: the shown set and everything rendered around it.
 static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integer> simmed) {
-    Dps shown = shown(result, bis);
+    Result shown = shown(result, bis);
     if (shown == null) return null;
     Map card = map("dps", shown.dps, "maxHit", shown.maxHit, "accuracy", shown.accuracy);
     // The blowpipe's loaded dart rides the attackType STRING
@@ -365,9 +365,9 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
         "purchaseCost", shown.purchaseCost, "antifireAssumed", shown.antifireAssumed,
         "counted", new ArrayList<>(shown.countedBonuses)));
     Map gear = new LinkedHashMap<>();
-    Dps bs = result.overallBest;
+    Result bs = result.overallBest;
     for (Slot slot : Slot.values()) {
-        Gear item = shown.loadout.get(slot);
+        Gear item = shown.kit.get(slot);
         if (item != null) {
             Map node = item(item);
             if (owned != null) {
@@ -377,7 +377,7 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
                 // Yours side); everything else stays quiet grey.
                 boolean owns = owned.test(item.id);
                 boolean isSimmed = !owns && simmed.contains(item.id);
-                Gear bi = bis || bs == null ? null : bs.loadout.get(slot);
+                Gear bi = bis || bs == null ? null : bs.kit.get(slot);
                 node.putAll(map("owned", owns, "assumed", isSimmed || (!bis && !owns),
                     "bisMatch", owns && bi != null && !result.beaten.contains(slot)
                         && (bi.id == item.id || statEquivalent(bi, item))));
@@ -394,7 +394,7 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
             gear.put(slot.name().toLowerCase(), node);
         }
     }
-    card.putAll(map("gear", gear, "quiverAmmo", item(shown.loadout.quiverAmmo),
+    card.putAll(map("gear", gear, "quiverAmmo", item(shown.kit.quiverAmmo),
         "spec", spec(result, bis), "incoming", incoming(bis ? result.gameIncoming : result.incoming)));
     // How long this set takes to kill (ISS-01M6415DTE84ZZ45C4YD3MZRBJ).
     Integer hp = HP.get();
@@ -413,18 +413,18 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
     // A swap picked by kind says why it rides (Hespori's fast ranged weapon).
     Map swapNotes = new LinkedHashMap<>();
     (bis ? result.gameSwapNotes : result.swapNotes).forEach((id, why) -> swapNotes.put(String.valueOf(id), why));
-    Gear rw = shown.loadout.getWeapon();
-    Gear rs = shown.loadout.get(Slot.SHIELD);
-    Stats bonuses = shown.loadout.bonuses;
+    Gear rw = shown.kit.weapon();
+    Gear rs = shown.kit.get(Slot.SHIELD);
+    Stats bonuses = shown.kit.bonuses;
     card.putAll(map("bench", items(bis ? result.gameBench : result.bench), "protection", protection, "swapNotes", swapNotes,
-        "runes", SpellRunes.costFor(shown.getSpellName(), rw == null ? null : rw.lname,
-            rs == null ? null : rs.lname), "kitBacked", bis ? result.gkb : result.okb,
-        "stats", map("offensive", statBlock(shown.loadout.offensive),
-            "defensive", statBlock(shown.loadout.defensive),
+        "runes", SpellRunes.costFor(shown.getSpellName(), rw == null ? null : rw.norm,
+            rs == null ? null : rs.norm), "kitBacked", bis ? result.gkb : result.okb,
+        "stats", map("offensive", statBlock(shown.kit.offensive),
+            "defensive", statBlock(shown.kit.defensive),
             "strength", bonuses.strength, "rangedStrength", bonuses.rangedStrength,
             "magicDamage", bonuses.magicDamage, "prayer", bonuses.prayer)));
     if (rks >= 0) {
-        Assessment risk = PvpRisk.assess( shown.loadout, bis ? result.gameSpecWeapon : result.specWeapon, rks);
+        Assessment risk = PvpRisk.assess( shown.kit, bis ? result.gameSpecWeapon : result.specWeapon, rks);
         card.put("risk", map("riskGp", risk.riskGp, "kept", labels(risk.kept), "lost", labels(risk.lost)));
         // Per-cell fate (the classic risk dots): kept / dropped.
         for (Object sn : gear.values()) {
@@ -504,17 +504,17 @@ static Map spec(Pick result, boolean bis) {
         "expectedDamage", bis ? result.gameSpecExpectedDamage : result.specExpectedDamage);
 }
 
-static Map incoming(Result incoming) {
+static Map incoming(Taken incoming) {
     if (incoming == null) return null;
     List<Object> threats = new ArrayList<>();
     for (StyleThreat threat : incoming.threats) {
         threats.add(map("style", threat.style, "dps", threat.dps, "maxHit", threat.maxHit,
             "modeled", threat.modeled, "blocked", threat.blocked, "prayerFactor", threat.prayerFactor));
     }
-    return map("dps", incoming.tot, "unprayedDps", incoming.unprayedDps,
+    return map("dps", incoming.tot, "unprayedDps", incoming.unprayed,
         "protectSprite", incoming.protectPrayer == null ? -1 : prayerSprite(String.valueOf(incoming.protectPrayer)),
         "protectPrayer", incoming.protectPrayer, "fullyModeled", incoming.fullyModeled,
-        "coverage", incoming.coverage, "unmodeled", new ArrayList<>(incoming.unmodeled),
+        "coverage", incoming.coverage, "unmodeled", new ArrayList<>(incoming.gaps),
         "overrideNote", incoming.overrideNote, "threats", threats);
 }
 
@@ -527,8 +527,8 @@ static List<Object> items(List<Gear> items) {
 static Map item(Gear item) {
     if (item == null) return null;
     Map node = map("id", item.id, "name", item.label());
-    if (Degradable.matches(item.lname)) node.put("degrades", true);
-    node.put("price", item.getPriceOrZero());
+    if (Degradable.matches(item.norm)) node.put("degrades", true);
+    node.put("price", item.cost());
     return node;
 }
 }

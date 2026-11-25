@@ -3,7 +3,7 @@ package com.ll.profile;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.ComputeParams;
 import java.util.List;
 import com.ll.engine.Style;
@@ -144,7 +144,7 @@ public final class QueryBenchmark {
 		for (com.ll.engine.Style style : com.ll.engine.Style.concreteValues()) {
 			pins.put(style, java.util.Map.of(com.ll.data.Slot.NECK, salve.getId()));
 		}
-		Monster monster = data.searchMonsters("revenant demon", 1).get(0);
+		Mob monster = data.searchMonsters("revenant demon", 1).get(0);
 		CountDownLatch done = new CountDownLatch(1);
 		long start = System.nanoTime();
 		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, profile.realLevels, profile.boostedLevels,
@@ -152,7 +152,7 @@ public final class QueryBenchmark {
 			new com.ll.engine.Owned(owned, true),
 			fingerprint[0]++, false, false, "",
 			Collections.emptySet(), 3,
-			com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP, false,
+			com.ll.engine.Req.RISK_GP, false,
 			Collections.emptySet(), 0,
 			pins, null,
 			(Map<Style, Service.Pick> results) -> done.countDown());
@@ -165,7 +165,7 @@ public final class QueryBenchmark {
 	// One group search on the fixture account, maxSwaps 3, under a mode.
 	private static long runGroup(Service service, Tables data, PlayerProfile profile,
 		String group, String mode, int[] fingerprint) throws Exception {
-		List<Monster> mobs = MonsterGroups.load(data).stream().filter(g -> group.equals(g.getName()))
+		List<Mob> mobs = MonsterGroups.load(data).stream().filter(g -> group.equals(g.getName()))
 			.findFirst().orElseThrow(() -> new IllegalStateException(group)).getMobs();
 		ComputeParams p = new ComputeParams();
 		p.maxSwaps = 3;
@@ -185,7 +185,7 @@ public final class QueryBenchmark {
 	private static long runOnce(Service service, Tables data,
 		PlayerProfile profile, String monsterName,
 		int lowRisk, int[] fingerprint) throws Exception {
-		Monster monster = data.searchMonsters(monsterName, 1).get(0);
+		Mob monster = data.searchMonsters(monsterName, 1).get(0);
 		CountDownLatch done = new CountDownLatch(1);
 		long start = System.nanoTime();
 		// A fresh fingerprint per run defeats the result cache, so every
@@ -194,7 +194,7 @@ public final class QueryBenchmark {
 			profile.prayerUnlocks, profile.requirements, profile.oi(),
 			fingerprint[0]++, false, false, "",
 			Collections.emptySet(), lowRisk,
-			com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP, false,
+			com.ll.engine.Req.RISK_GP, false,
 			Collections.emptySet(), 0,
 			(Map<Style, Service.Pick> results) -> done.countDown());
 		if (!done.await(600, TimeUnit.SECONDS)) {

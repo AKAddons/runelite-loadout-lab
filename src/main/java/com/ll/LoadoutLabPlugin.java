@@ -295,7 +295,7 @@ protected void startUp() {
     }
     if (client.getGameState() == GameState.LOGGED_IN) {
         loadAllScopes();
-        requestDwmsStorages();
+        askDwms();
         dirtySources.addAll(EnumSet.allOf(Source.class));
     }
 
@@ -672,7 +672,7 @@ void resetForIdentityChange() {
         // The live snapshot belongs to the PREVIOUS identity; drop it and
         // re-ask. DWMS re-answers for whoever is logged in now.
         dl.reset();
-        requestDwmsStorages();
+        askDwms();
     }
     if (!PlayerProfile.snapshotSurvives(snapshotAccount, client.getAccountHash())) {
         // A different character: their levels must not price this one's
@@ -701,7 +701,7 @@ void resetForIdentityChange() {
 public void onGameStateChanged(GameStateChanged event) {
     if (event.getGameState() == GameState.LOGGED_IN) {
         loadAllScopes();
-        requestDwmsStorages();
+        askDwms();
         dirtySources.add(EQUIPMENT);
         dirtySources.add(INVENTORY);
         // New login = possibly a different account/levels: re-snapshot lazily.
@@ -990,7 +990,7 @@ static String dwmsFamilyLabel(String family) {
 // has left the corpus (a data refresh) is no pin: the optimizer
 // ignores it, and a roster member's shown set is refused over a pin
 // it cannot wear (calcR), so it must not travel.
-Map<Style, Map<Slot, Integer>> pinnedByStyle(Monster mob, int mi, boolean ot) {
+Map<Style, Map<Slot, Integer>> pinnedByStyle(Mob mob, int mi, boolean ot) {
     EnumMap<Style, Map<Slot, Integer>> bs = new EnumMap<>(Style.class);
     for (Style style : Style.values()) {
         Map<Slot, Integer> pins = new EnumMap<>(Slot.class);
@@ -1047,9 +1047,9 @@ Map<Style, Set<Integer>> excludedByStyle(int mi) {
 // answer never wears it). Global exclusions ride the style map; each
 // mob's own exclusions ride this per-profileId map, so synthetic
 // phase variants (TD shields) inherit their real monster's profile.
-Map<Integer, Map<Style, Set<Integer>>> perMobExclusions( List<Monster> mobs) {
+Map<Integer, Map<Style, Set<Integer>>> perMobExclusions( List<Mob> mobs) {
     Map<Integer, Map<Style, Set<Integer>>> bm = new HashMap<>();
-    for (Monster mob : mobs) {
+    for (Mob mob : mobs) {
         var bs = new EnumMap<Style, Set<Integer>>(Style.class);
         for (Style style : Style.concreteValues()) {
             Set<Integer> per = mp.exclusionsFor(mob.profileId(), style.name());
@@ -1071,7 +1071,7 @@ Set<Integer> withMaxCape(ComputeParams p, Set<Integer> sims) {
     return out;
 }
 
-Set<Integer> dreamsWithMobSims(Monster monster) {
+Set<Integer> dreamsWithMobSims(Mob monster) {
     Set<Integer> global = dreams.snapshot();
     Set<Integer> local = mp == null ? Set.of() : mp.simsFor(monster.profileId());
     if (local.isEmpty()) return global;
@@ -1081,10 +1081,10 @@ Set<Integer> dreamsWithMobSims(Monster monster) {
 }
 
 // Per-mob sims for a roster, keyed by profileId.
-Map<Integer, Set<Integer>> perMobSims(List<Monster> mobs) {
+Map<Integer, Set<Integer>> perMobSims(List<Mob> mobs) {
     Map<Integer, Set<Integer>> bm = new HashMap<>();
     if (mp == null) return bm;
-    for (Monster mob : mobs) {
+    for (Mob mob : mobs) {
         Set<Integer> sims = mp.simsFor(mob.profileId());
         if (!sims.isEmpty()) bm.put(mob.profileId(), sims);
     }
@@ -1118,7 +1118,7 @@ ItemPicker itemSearchView() {
 // Nothing is posted when the plugin is absent or disabled; a missing
 // reply (a DWMS predating 2.11.5) just means its storages do not
 // count until it updates.
-void requestDwmsStorages() {
+void askDwms() {
     if (!config.useDwmsData() || !pluginEnabled(DWMS_PLUGIN_NAME)) return;
     eventBus.post(new PluginMessage( DwmsLink.DWMS_NAMESPACE, DwmsLink.REQUEST_NAME, DwmsLink.request()));
 }
@@ -1338,7 +1338,7 @@ class Staging {
 
     Staging(ComputeParams p) {
         if (client.getGameState() == GameState.LOGGED_IN) snapshotProfileIfNeeded();
-        if (config.useDwmsData()) requestDwmsStorages();
+        if (config.useDwmsData()) askDwms();
         RequirementProfile known = rp != null ? rp : RequirementProfile.MAXED;
         Levels mine = realLevels != null ? realLevels : MAXED;
         // The stat sim (ISS-01M5QY13K6YHTYDW1CCYD30CSY): simmed levels stand
@@ -1364,15 +1364,15 @@ class Staging {
     }
 }
 
-void computeRoster(List<Monster> mobs, ComputeParams p, Runnable od) {
+void computeRoster(List<Mob> mobs, ComputeParams p, Runnable od) {
     clientThread.invokeLater(() -> {
         var s = new Staging(p);
         Map<Integer, Map<Style, Map<Slot, Integer>>> pbm = new HashMap<>();
         Map<Integer, Spell> spellOf = new HashMap<>();
         Map<Integer, Integer> sbm = new HashMap<>();
-        for (Monster mob : mobs) {
+        for (Mob mob : mobs) {
             int id = mob.profileId();
-            pbm.put(id, pinnedByStyle(mob, id, p.onSlayerTask));
+            pbm.put(id, pinnedByStyle(mob, id, p.onTask));
             spellOf.put(id, resolvedPinnedSpell(id));
             sbm.put(id, mp.pinnedSpec(id));
         }
@@ -1393,7 +1393,7 @@ void computeRoster(List<Monster> mobs, ComputeParams p, Runnable od) {
     });
 }
 
-void compute(Monster monster, ComputeParams p, Runnable od) {
+void compute(Mob monster, ComputeParams p, Runnable od) {
     clientThread.invokeLater(() -> {
         // DWMS saves on its own cadence (ConfigSync/shutdown); the staging
         // re-read keeps imported storages as fresh as they can be (its
@@ -1402,7 +1402,7 @@ void compute(Monster monster, ComputeParams p, Runnable od) {
         exportProfile(new PlayerProfile( s.real, s.live, s.unl, s.profile, s.mergedOwned, ledger.bankKnown(), ownedBySources()));
         optimizerService.bestPerStyle(monster, s.real, s.live, s.unl, s.profile, s.owned, s.fingerprint, p,
             excludedByStyle(monster.id), withMaxCape(p, dreamsWithMobSims(monster)),
-            pinnedByStyle(monster, monster.id, p.onSlayerTask), resolvedPinnedSpell(monster.id),
+            pinnedByStyle(monster, monster.id, p.onTask), resolvedPinnedSpell(monster.id),
             mp.pinnedSpec(monster.id), protectOnly.snapshot(), results -> invokeLater(() -> {
                 CommandEngine engine = cmd;
                 if (engine != null) {

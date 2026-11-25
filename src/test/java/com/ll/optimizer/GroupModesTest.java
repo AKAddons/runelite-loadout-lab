@@ -4,11 +4,11 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
 import com.ll.engine.Calc;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Kit;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -54,7 +54,7 @@ class GroupModesTest {
 
 	private static Tables data;
 	private static Owned owned;
-	private static List<Monster> moons;
+	private static List<Mob> moons;
 	private static final Map<OptimizeMode, Service.RosterResult> runs = new EnumMap<>(OptimizeMode.class);
 
 	@BeforeAll
@@ -66,7 +66,7 @@ class GroupModesTest {
 		Map<Integer, Integer> bank = new HashMap<>();
 		for (Slot slot : Slot.values()) {
 			for (Gear g : data.getGearItems(slot)) {
-				if (BANK.contains(g.lname)) bank.put(g.id, 1);
+				if (BANK.contains(g.norm)) bank.put(g.id, 1);
 			}
 		}
 		owned = new Owned(bank, true);
@@ -106,7 +106,7 @@ class GroupModesTest {
 	}
 
 	private static Set<Integer> ids(Pick card) {
-		return card.owned.get(0).getLoadout().ids();
+		return card.owned.get(0).getKit().ids();
 	}
 
 	// Since kill time (ISS-01M6415DTE84ZZ45C4YD3MZRBJ) Max DPS already wears
@@ -182,7 +182,7 @@ class GroupModesTest {
 	}
 
 	/** A Tanky search's context and a moon's melee request on the probe bank. */
-	private static Service.ComputeContext tanky(Service service) {
+	private static Service.Context tanky(Service service) {
 		ComputeParams p = new ComputeParams();
 		p.optimizeMode = TANKY.name();
 		return service.buildContext(LV, LV, Prayers.ALL, RequirementProfile.MAXED, owned, 1, p,
@@ -190,7 +190,7 @@ class GroupModesTest {
 			Collections.emptyMap(), Collections.<Integer>emptySet());
 	}
 
-	private static Req melee(Service service, Service.ComputeContext ctx, Monster moon) {
+	private static Req melee(Service service, Service.Context ctx, Mob moon) {
 		return service.ownedRequestFor(ctx, moon, Style.MELEE,
 			Service.stylePlan(ctx, Style.MELEE, null).levels, null);
 	}
@@ -198,7 +198,7 @@ class GroupModesTest {
 	private static Gear item(String name) {
 		for (Slot slot : Slot.values()) {
 			for (Gear g : data.getGearItems(slot)) {
-				if (g.lname.equals(name)) return g;
+				if (g.norm.equals(name)) return g;
 			}
 		}
 		throw new AssertionError("no " + name);
@@ -213,12 +213,12 @@ class GroupModesTest {
 		return new Kit(gear);
 	}
 
-	private static Dps wearing(Service service, Req req, List<String> names) {
+	private static Result wearing(Service service, Req req, List<String> names) {
 		return service.calcR(new Calc(), req, set(names));
 	}
 
-	private static double dtps(Service.ComputeContext ctx, Monster moon, Dps r) {
-		return Service.inc(moon, r.getLoadout(), ctx, Style.MELEE).tot;
+	private static double dtps(Service.Context ctx, Mob moon, Result r) {
+		return Service.inc(moon, r.getKit(), ctx, Style.MELEE).tot;
 	}
 
 	private static final List<String> ARMOUR = List.of("blood moon helm", "fire cape", "amulet of torture",
@@ -245,21 +245,21 @@ class GroupModesTest {
 	void reWearWearsOnlyWhatItIsGiven() {
 		Service service = new Service(data);
 		try {
-			Service.ComputeContext ctx = tanky(service);
-			Monster moon = moons.get(0);
+			Service.Context ctx = tanky(service);
+			Mob moon = moons.get(0);
 			Req req = melee(service, ctx, moon);
 			Calc calc = new Calc();
-			Dps shown = wearing(service, req, with("abyssal tentacle"));
+			Result shown = wearing(service, req, with("abyssal tentacle"));
 			assertSame(shown, service.modeWear(calc, ctx, req, moon, shown, List.of(), null));
 			List<Gear> carried = List.of(item("bandos chestplate"), item("bandos tassets"), item("dragon defender"),
 				item("amulet of fury"));
-			Dps worn = service.modeWear(calc, ctx, req, moon, shown, carried, null);
-			Set<Integer> given = new HashSet<>(shown.getLoadout().ids());
+			Result worn = service.modeWear(calc, ctx, req, moon, shown, carried, null);
+			Set<Integer> given = new HashSet<>(shown.getKit().ids());
 			carried.forEach(g -> given.add(g.id));
-			assertTrue(given.containsAll(worn.getLoadout().ids()), "nothing it was not given");
+			assertTrue(given.containsAll(worn.getKit().ids()), "nothing it was not given");
 			assertTrue(dtps(ctx, moon, worn) < dtps(ctx, moon, shown) - 0.01,
 				"Tanky cut the damage taken: " + dtps(ctx, moon, worn) + " vs " + dtps(ctx, moon, shown));
-			assertTrue(worn.getLoadout().ids().contains(item("dragon defender").id), "the defender is worn");
+			assertTrue(worn.getKit().ids().contains(item("dragon defender").id), "the defender is worn");
 		} finally {
 			service.shutdown();
 		}
@@ -270,18 +270,18 @@ class GroupModesTest {
 	void reWearTakesTheCoveredPick() {
 		Service service = new Service(data);
 		try {
-			Service.ComputeContext ctx = tanky(service);
-			Monster moon = moons.get(1);
+			Service.Context ctx = tanky(service);
+			Mob moon = moons.get(1);
 			Req req = melee(service, ctx, moon);
 			Calc calc = new Calc();
-			Dps shown = wearing(service, req, with("dual macuahuitl"));
-			Dps pick = wearing(service, req, with("abyssal tentacle", "dragon defender"));
+			Result shown = wearing(service, req, with("dual macuahuitl"));
+			Result pick = wearing(service, req, with("abyssal tentacle", "dragon defender"));
 			assertTrue(dtps(ctx, moon, pick) < dtps(ctx, moon, shown) - 0.01, "the pick is the safer set");
-			Dps covered = service.modeWear(calc, ctx, req, moon, shown,
+			Result covered = service.modeWear(calc, ctx, req, moon, shown,
 				List.of(item("abyssal tentacle"), item("dragon defender")), pick);
-			assertEquals(pick.getLoadout().ids(), covered.getLoadout().ids());
-			Dps uncovered = service.modeWear(calc, ctx, req, moon, shown, List.of(item("abyssal tentacle")), pick);
-			assertFalse(uncovered.getLoadout().ids().contains(item("dragon defender").id), "the defender was not carried");
+			assertEquals(pick.getKit().ids(), covered.getKit().ids());
+			Result uncovered = service.modeWear(calc, ctx, req, moon, shown, List.of(item("abyssal tentacle")), pick);
+			assertFalse(uncovered.getKit().ids().contains(item("dragon defender").id), "the defender was not carried");
 		} finally {
 			service.shutdown();
 		}

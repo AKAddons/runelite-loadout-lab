@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +24,7 @@ class NavalMarkerTest {
 		data = new DataService().load();
 	}
 
-	private static Monster byName(String name) {
+	private static Mob byName(String name) {
 		return data.searchMonsters(name, 1).get(0);
 	}
 

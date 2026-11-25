@@ -6,7 +6,7 @@ import com.ll.data.DataService;
 import com.ll.data.Degradable;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -35,7 +35,7 @@ class DegradableChipTest {
 	@DisplayName("skipping degradable gear drops blood moon tassets for dragon platelegs on the gemstone crab; allowing brings the tassets back")
 	void chip() throws Exception {
 		Tables data = new DataService().load();
-		Monster crab = data.searchMonsters("Gemstone Crab", 1).get(0);
+		Mob crab = data.searchMonsters("Gemstone Crab", 1).get(0);
 		MonsterProfileStore store = new MonsterProfileStore(InMemoryConfigManager.create(), new Gson());
 		store.setDegradableIds(Degradable.ids(data));
 		Map<Integer, Integer> owned = new HashMap<>();
@@ -54,18 +54,18 @@ class DegradableChipTest {
 		}
 	}
 
-	private static int legs(Service service, Monster monster, Map<Integer, Integer> owned,
+	private static int legs(Service service, Mob monster, Map<Integer, Integer> owned,
 		Set<Integer> excluded) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
 			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, "",
-			excluded, -1, Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+			excluded, -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 			results -> {
 				out.set(results);
 				done.countDown();
 			});
 		assertTrue(done.await(120, TimeUnit.SECONDS));
-		return out.get().get(Style.MELEE).owned.get(0).getLoadout().get(Slot.LEGS).getId();
+		return out.get().get(Style.MELEE).owned.get(0).getKit().get(Slot.LEGS).getId();
 	}
 }

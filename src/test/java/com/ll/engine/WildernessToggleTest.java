@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class WildernessToggleTest {
 	private static Tables data;
-	private static Monster hellhound;
-	private static Monster revDemon;
+	private static Mob hellhound;
+	private static Mob revDemon;
 
 	@BeforeAll
 	static void load() {
@@ -33,7 +33,7 @@ class WildernessToggleTest {
 		revDemon = data.searchMonsters("revenant demon", 1).get(0);
 	}
 
-	private static Req request(Monster monster) {
+	private static Req request(Mob monster) {
 		return new Req(monster, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 			null, 0, CandidateMode.ALL_STANDARD, true, false,
@@ -42,7 +42,7 @@ class WildernessToggleTest {
 
 	private static Kit ursine() {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals("ursine chainmace")
+			if (item.getNorm().equals("ursine chainmace")
 				&& "charged".equals(item.getVer())) {
 				EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 				gear.put(Slot.WEAPON, item);
@@ -56,10 +56,10 @@ class WildernessToggleTest {
 	@DisplayName("a hellhound is not the Wilderness by default - the toggle opts in")
 	void sharedNameMonstersNeedTheToggle() {
 		Req atHellhound = request(hellhound);
-		assertFalse(atHellhound.isInWilderness(), "hellhounds also live in the Catacombs");
+		assertFalse(atHellhound.isWild(), "hellhounds also live in the Catacombs");
 		assertFalse(Calc.revWeaponBuff(atHellhound, ursine(), "ursine chainmace"));
 
-		Req inWildy = atHellhound.withInWilderness(true);
+		Req inWildy = atHellhound.withWild(true);
 		assertTrue(Calc.revWeaponBuff(inWildy, ursine(), "ursine chainmace"),
 			"the same fight WITH the toggle gets the +50%");
 	}
@@ -67,16 +67,16 @@ class WildernessToggleTest {
 	@Test
 	@DisplayName("wilderness-exclusive monsters default the flag on")
 	void exclusiveMonstersDefaultOn() {
-		assertTrue(request(revDemon).isInWilderness());
+		assertTrue(request(revDemon).isWild());
 		assertTrue(Calc.revWeaponBuff(request(revDemon), ursine(), "ursine chainmace"));
 	}
 
 	@Test
 	@DisplayName("the optimizer no longer hands Catacombs hellhound tasks an Ursine chainmace")
 	void hellhoundMeleeIsNotUrsine() {
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request(hellhound));
+		List<Result> results = new LoadoutOptimizer().optimize(data, request(hellhound));
 		assertFalse(results.isEmpty());
 		assertNotEquals("ursine chainmace",
-			results.get(0).getLoadout().getWeapon().getLname());
+			results.get(0).getKit().weapon().getNorm());
 	}
 }

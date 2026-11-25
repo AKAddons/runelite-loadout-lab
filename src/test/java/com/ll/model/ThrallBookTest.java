@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.NavalCombat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,7 +40,7 @@ class ThrallBookTest {
 		}
 	}
 
-	private List<Integer> utilityIds(Monster mob, boolean thralls) {
+	private List<Integer> utilityIds(Mob mob, boolean thralls) {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
 		CommandEngine engine = new CommandEngine(data, state,
@@ -69,7 +69,7 @@ class ThrallBookTest {
 		return ids;
 	}
 
-	private static Monster land() {
+	private static Mob land() {
 		return data.searchMonsters("general graardor", 1).get(0);
 	}
 
@@ -90,7 +90,7 @@ class ThrallBookTest {
 	@Test
 	@DisplayName("a sea mob never carries the book - thralls cannot be cast on a boat")
 	void noBookAtSea() {
-		Monster sea = data.getMonsters().stream()
+		Mob sea = data.getMonsters().stream()
 			.filter(m -> NavalCombat.nav(m.getName())).findFirst().orElseThrow(AssertionError::new);
 		assertFalse(utilityIds(sea, true).contains(BOOK_OF_THE_DEAD));
 	}

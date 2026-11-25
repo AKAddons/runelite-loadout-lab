@@ -27,7 +27,7 @@ import java.util.*;
 @Getter
 public class Req implements Cloneable {
 @With
-public Monster monster;
+public Mob monster;
 @With
 public Style style;
 Levels levels;
@@ -41,7 +41,7 @@ Spell spell;
 int budget;
 public CandidateMode candidateMode;
 boolean includeUntradeables;
-boolean onSlayerTask;
+boolean onTask;
 public Owned oi;
 public RequirementProfile rp;
 int resultLimit;
@@ -56,10 +56,10 @@ String spellbookLock = "";
 @With
 int maxTr = -1;
 // Wilderness risk budget in gp for THIS request (see
-// DEFAULT_RISK_BUDGET_GP for the semantics); only consulted when
+// RISK_GP for the semantics); only consulted when
 // risk-constrained.
 @With
-int riskBudgetGp = DEFAULT_RISK_BUDGET_GP;
+int riskBudgetGp = RISK_GP;
 // The defensive modes' frontier weight (ISS-01M5G5CZC9SK46499FACRSJ8ZT):
 // the beam scores dps - defenseWeight * incoming dps; 0 = pure offence.
 @With
@@ -107,10 +107,10 @@ Set<String> waivers = Set.of();
 // else (revs, the boss ring); shared-name monsters (Catacombs
 // hellhounds...) take the user's panel toggle via the wither.
 @With
-boolean inWilderness;
+boolean wild;
 
-public Req( Monster monster, Style style, Levels levels, PrayerBonuses prayers,
-    Spell spell, int budget, CandidateMode candidateMode, boolean includeUntradeables, boolean onSlayerTask,
+public Req( Mob monster, Style style, Levels levels, PrayerBonuses prayers,
+    Spell spell, int budget, CandidateMode candidateMode, boolean includeUntradeables, boolean onTask,
     Owned oi, RequirementProfile rp, int resultLimit) {
     this.monster = monster;
     this.style = style;
@@ -120,8 +120,8 @@ public Req( Monster monster, Style style, Levels levels, PrayerBonuses prayers,
     this.budget = max(0, budget);
     this.candidateMode = candidateMode == null ? CandidateMode.BUDGET : candidateMode;
     this.includeUntradeables = includeUntradeables;
-    this.onSlayerTask = onSlayerTask;
-    inWilderness = WildernessMonsters.isExclusive(monster);
+    this.onTask = onTask;
+    wild = WildernessMonsters.isExclusive(monster);
     this.oi = oi == null ? Owned.EMPTY : oi;
     this.rp = rp == null ? RequirementProfile.MAXED : rp;
     this.resultLimit = max(1, min(50, resultLimit));
@@ -180,7 +180,7 @@ public boolean risky() { return maxTr >= 0; }
 // to at most this. Not per item: one 70k amulet plus a 60k body
 // blows the budget together. A 0 budget means nothing droppable and
 // no fees at all: kept-slot items plus free untradeables only.
-public static final int DEFAULT_RISK_BUDGET_GP = 75_000;
+public static final int RISK_GP = 75_000;
 
 public Req withWaivers(Set<String> waivers) {
     Req c = copy();
@@ -209,9 +209,9 @@ public Req withPinnedItems(Map<Slot, Integer> pinnedItems) {
 
 public boolean isAutoSpell() { return spell == null; }
 
-Req withSlayerTask(boolean onSlayerTask) {
+Req withSlayerTask(boolean onTask) {
     Req c = copy();
-    c.onSlayerTask = onSlayerTask;
+    c.onTask = onTask;
     return c;
 }
 }

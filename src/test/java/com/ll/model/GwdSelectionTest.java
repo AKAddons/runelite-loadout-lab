@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,7 +36,7 @@ class GwdSelectionTest {
 			(mob, p, onDone) -> {
 			},
 			link);
-		Monster mob = data.searchMonsters(name, 1).get(0);
+		Mob mob = data.searchMonsters(name, 1).get(0);
 		assertTrue(engine.execute("select", Map.of("id", mob.getId())));
 		return new Object[]{state, engine, link, mob};
 	}

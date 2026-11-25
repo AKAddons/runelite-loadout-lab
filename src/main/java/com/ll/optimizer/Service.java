@@ -9,12 +9,12 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.*;
 import java.util.regex.*;
-import com.ll.engine.Incoming.Result;
+import com.ll.engine.Incoming.Taken;
 import com.ll.engine.LoadoutOptimizer.*;
 import static com.ll.data.Slot.*;
 import static com.ll.engine.Style.*;
-import static com.ll.engine.Dps.*;
-import static com.ll.engine.MonsterMechanics.*;
+import static com.ll.engine.Result.*;
+import static com.ll.engine.Mechanics.*;
 import static com.ll.engine.MultiTool.*;
 import static com.ll.engine.PrayerBonuses.*;
 import static com.ll.engine.Prayers.*;
@@ -89,7 +89,7 @@ public static class Step {
     public double[] pm;
     // The swapped set behind a solo step: what the card adopts when an
     // owned step outranks the worn item (ISS-01M5PKSQBAP823XNC13QBW8830).
-    Dps set;
+    Result set;
 }
 
 // A slot's ladder (ISS-01M5GE9EJSX6YWCKMSYEWKZ132): the steps just above
@@ -115,7 +115,7 @@ public static class Ladder {
     // group's shared kit (ISS-01M5JAGFEJ5QHXE37B37XM8HJJ).
     public boolean group;
     // The worn item's dps per member on a group ladder (null solo).
-    public double[] basePerMob;
+    public double[] perMob;
     // The weapon slot only: every step the strip could show, best first,
     // for the "All weapons" list (ISS-01M5PE4TZXTGJAQA1YXNRKPEDW).
     public List<Step> all;
@@ -158,8 +158,8 @@ public static class Pick {
     // The carried spec weapon's swaps, ranked by DPS added; null when
     // no spec is carried (ISS-01M5HCS725N7XVVBC7CMK6Y43A).
     public Ladder specLadder;
-    public final List<Dps> owned;
-    public final Dps overallBest;
+    public final List<Result> owned;
+    public final Result overallBest;
     public final SpecialAttack spec;
     public final Gear specWeapon;
     public final double specExpectedDamage;
@@ -174,9 +174,9 @@ public static class Pick {
     public final String gbl;
     // What the boss does back to you in the shown owned set (nullable);
     // a group's mode re-wear resets it (modeCard).
-    public Result incoming;
+    public Taken incoming;
     // Same, in the game-best set - the BiS side's DTPS (nullable).
-    public final Result gameIncoming;
+    public final Taken gameIncoming;
     // The INVENTORY vs this mob on the Yours side: the trip plan's
     // items not currently worn (spec weapon first).
     public List<Gear> bench;
@@ -203,9 +203,9 @@ public static class Pick {
     // switch is on and the mob is fought in multi; null otherwise.
     public Map<String, Pick> multiTools;
 
-    Pick(List<Dps> owned, Dps overallBest,
+    Pick(List<Result> owned, Result overallBest,
         Spec spec, Spec gameSpec, String boostLabel, String gbl,
-        Result incoming, Result gameIncoming, List<Gear> bench, List<Gear> gameBench,
+        Taken incoming, Taken gameIncoming, List<Gear> bench, List<Gear> gameBench,
         boolean okb, boolean gkb) {
         this.okb = okb;
         this.gkb = gkb;
@@ -220,11 +220,11 @@ public static class Pick {
         this.spec = spec == null ? null : spec.spec;
         specWeapon = spec == null ? null : spec.weapon;
         specExpectedDamage = spec == null ? 0 : spec.expectedDamage;
-        sda = spec == null ? 0 : spec.dpsAdded;
+        sda = spec == null ? 0 : spec.gain;
         this.gameSpec = gameSpec == null ? null : gameSpec.spec;
         gameSpecWeapon = gameSpec == null ? null : gameSpec.weapon;
         gameSpecExpectedDamage = gameSpec == null ? 0 : gameSpec.expectedDamage;
-        gsda = gameSpec == null ? 0 : gameSpec.dpsAdded;
+        gsda = gameSpec == null ? 0 : gameSpec.gain;
     }
 }
 
@@ -245,11 +245,11 @@ Pick verified(Pick result, Tables dataset, Req own, Req game) {
 // The shown set's damage per attack at the card's spell
 // (ISS-01M655THWG41VPTM1ZTRA5B3YE); null unless it reproduces the card's
 // expected hit.
-static double[] hd(Tables data, Req request, Dps shown) {
+static double[] hd(Tables data, Req request, Result shown) {
     String spell = shown.getSpellName();
     if (spell != null) for (Spell s : data.spells) if (s.name.equals(spell)) request = request.withSpell(s);
     var calc = new Calc();
-    double[] dist = calc.hd(request, shown.loadout);
+    double[] dist = calc.hd(request, shown.kit);
     return dist != null && Math.abs(Dist.mean(dist) - shown.eh) <= 1e-6 * Math.max(1, shown.eh) ? dist : null;
 }
 
@@ -305,7 +305,7 @@ public Service(Tables data) { this.data = data; }
 // Compute, per melee/ranged/magic: the best OWNED set and the game-wide
 // best set against a monster. Cached; the callback runs on the worker
 // thread on a miss and synchronously on a hit.
-public void bestPerStyle( Monster monster, Levels rl, Levels boostedLevels,
+public void bestPerStyle( Mob monster, Levels rl, Levels boostedLevels,
     Prayers pu, RequirementProfile requirements, Owned owned, int collectionFingerprint,
     ComputeParams p, Map<Style, Set<Integer>> ebs, Set<Integer> di,
     Map<Style, Map<Slot, Integer>> pinnedByStyle, Spell pinnedSpell, int pinnedSpec,
@@ -320,7 +320,7 @@ public void bestPerStyle( Monster monster, Levels rl, Levels boostedLevels,
 // The single-mob compute on a built context: a synchronous answer when
 // every style is cached, else one worker job. A one-mob roster takes
 // this road too, its member's own exclusions and sims on the context.
-public void bestPerStyle(Monster monster, ComputeContext ctx, Consumer<Map<Style, Pick>> callback) {
+public void bestPerStyle(Mob monster, Context ctx, Consumer<Map<Style, Pick>> callback) {
     String bk = baseKeyFor(monster, ctx);
     Map<Style, Pick> ac = new EnumMap<>(Style.class);
     synchronized (cache) {
@@ -363,7 +363,7 @@ public void bestPerStyle(Monster monster, ComputeContext ctx, Consumer<Map<Style
 
 // Every query-wide value the per-style compute needs, gathered once so
 // the roster path can run computeAllStyles for each mob.
-static class ComputeContext {
+static class Context {
     // The page's compute settings as handed in; the fields below are
     // the ones the context derives or normalises from them.
     ComputeParams p;
@@ -416,7 +416,7 @@ static class ComputeContext {
 // style read as "the pin doesn't take" when viewing another card
 // (field report 2026-08-09). A card the weapon cannot serve shows the
 // pinned spec at its honest ~0 (keepZero), never a different auto pick.
-static Set<Integer> restrictSpec(ComputeContext ctx, Style style, Monster mob) {
+static Set<Integer> restrictSpec(Context ctx, Style style, Mob mob) {
     int id = ctx.specOf.getOrDefault(mob.profileId(), 0);
     if (id == 0) return null;
     Gear pinned = ctx.dataset.getGear(id);
@@ -427,7 +427,7 @@ static Set<Integer> restrictSpec(ComputeContext ctx, Style style, Monster mob) {
 // only the styles its weapon fights with (ISS-01M5TH7V74GYQKRN231XRCM6BE,
 // Andrew 2026-10-25: a trident pinned on the Enraged Warden left "only
 // ... a magic set" though the bowfa was "a more applicaable range set").
-static Map<Slot, Integer> pinsFor(ComputeContext ctx, Style style, Monster mob) {
+static Map<Slot, Integer> pinsFor(Context ctx, Style style, Mob mob) {
     Map<Style, Map<Slot, Integer>> byStyle = ctx.pinsByMob.get(mob.profileId());
     Map<Slot, Integer> pins = byStyle == null ? Map.of() : byStyle.getOrDefault(style, Map.of());
     Integer weapon = pins.get(Slot.WEAPON);
@@ -438,13 +438,13 @@ static Map<Slot, Integer> pinsFor(ComputeContext ctx, Style style, Monster mob) 
     return out;
 }
 
-static Spell spellFor(ComputeContext ctx, Monster mob) {
+static Spell spellFor(Context ctx, Mob mob) {
     return ctx.spellOf.get(mob.profileId());
 }
 
 // The per-style pin state that shapes a cached answer: the mob's pins
 // and, on magic, its pinned spell.
-static String pinKey(ComputeContext ctx, Style style, Monster mob) {
+static String pinKey(Context ctx, Style style, Mob mob) {
     Spell spell = spellFor(ctx, mob);
     return pinsFor(ctx, style, mob).hashCode() + "|" + (style == MAGIC && spell != null ? spell.name : "");
 }
@@ -452,11 +452,11 @@ static String pinKey(ComputeContext ctx, Style style, Monster mob) {
 // Per-(mob, style, side) optimize results for the roster path, LRU.
 // Keyed WITHOUT mode/inventory (they do not shape an optimize), so a
 // chip tweak recomputes only the kit - not the ~2x3xN optimizes.
-final Map<String, List<Dps>> optimizeCache = new LinkedHashMap<String, List<Dps>>(256, 0.75f, true) {
-        protected boolean removeEldestEntry(Map.Entry<String, List<Dps>> eldest) { return size() > 1024; }
+final Map<String, List<Result>> optimizeCache = new LinkedHashMap<String, List<Result>>(256, 0.75f, true) {
+        protected boolean removeEldestEntry(Map.Entry<String, List<Result>> eldest) { return size() > 1024; }
     };
 
-static String optimizeKey(Monster mob, Style style, boolean game, ComputeContext ctx) {
+static String optimizeKey(Mob mob, Style style, boolean game, Context ctx) {
     // getId() ALONE collides: a boss's versions share one id (Maggot
     // King's Far/Nearby/Roaring, field report 2026-08-20 - Nearby's
     // cached melee answer was served for the melee-IMMUNE Far row).
@@ -468,11 +468,11 @@ static String optimizeKey(Monster mob, Style style, boolean game, ComputeContext
 
 // The query-wide ctx fields every cache key shares (keys only need
 // equality, so the two key builders reuse one middle).
-static String ctxKey(ComputeContext ctx) {
-    return ctx.collectionFingerprint + "|" + Objects.hashCode(ctx.eff.ah) + "|" + ctx.p.f2pOnly + "|" + ctx.p.onSlayerTask
+static String ctxKey(Context ctx) {
+    return ctx.collectionFingerprint + "|" + Objects.hashCode(ctx.eff.ah) + "|" + ctx.p.f2pOnly + "|" + ctx.p.onTask
         + "|" + ctx.lock + "|" + ctx.unl.key() + "|" + ctx.p.maxTr
         + "|" + ctx.riskBudget + "|" + ctx.p.antifirePotion + "|" + ctx.p.afire + "|" + ctx.p.setRules + "|" + ctx.p.sunfireRunes + "|" + ctx.p.multiView + "|" + ctx.p.multiStack + "|" + ctx.p.deathCharge
-        + "|" + ctx.p.specWeapon + "|" + ctx.p.inWilderness + "|" + ctx.boostPicks + "|" + ctx.prayerPicks
+        + "|" + ctx.p.specWeapon + "|" + ctx.p.wild + "|" + ctx.boostPicks + "|" + ctx.prayerPicks
         + "|" + ctx.p.upgradeBudgetGp + "|" + ctx.protectOnly.hashCode()
         // Levels participate in the key so a boost/level-up invalidates.
         + "|" + ctx.real + "|" + ctx.boostedLevels + "|" + ctx.p.kourendElite;
@@ -480,16 +480,16 @@ static String ctxKey(ComputeContext ctx) {
 
 // One roster optimize (a pool task): LRU-cached; a hit hands out a
 // fresh list copy so downstream mutation never poisons the cache.
-List<Dps> optimizeCached(Monster mob, Style style, boolean game,
-    ComputeContext ctx, Req req, long ticket) {
+List<Result> optimizeCached(Mob mob, Style style, boolean game,
+    Context ctx, Req req, long ticket) {
     String key = optimizeKey(mob, style, game, ctx);
     synchronized (optimizeCache) {
-        List<Dps> cached = optimizeCache.get(key);
+        List<Result> cached = optimizeCache.get(key);
         if (cached != null) return new ArrayList<>(cached);
     }
     if (requestSeq.get() != ticket) return null; // superseded - stop burning cores
     var local = new LoadoutOptimizer();
-    List<Dps> best = local.optimize(ctx.dataset, req);
+    List<Result> best = local.optimize(ctx.dataset, req);
     polish(local, ctx.dataset, req, best);
     synchronized (optimizeCache) { optimizeCache.put(key, new ArrayList<>(best)); }
     return best;
@@ -498,8 +498,8 @@ List<Dps> optimizeCached(Monster mob, Style style, boolean game,
 // One side's polished optimize for a card: a style card's through the
 // optimize cache (mode and bench are not in its key, so a flip of either
 // reuses it), a multi tool's direct - as is a miss the ticket abandoned.
-List<Dps> sideBest(boolean game, ComputeContext ctx, Req req, ToolPick tool) {
-    List<Dps> best = tool == null ? optimizeCached(req.monster, req.style, game, ctx, req, ctx.ticket) : null;
+List<Result> sideBest(boolean game, Context ctx, Req req, ToolPick tool) {
+    List<Result> best = tool == null ? optimizeCached(req.monster, req.style, game, ctx, req, ctx.ticket) : null;
     if (best == null) {
         best = optimizer.optimize(ctx.dataset, req);
         polish(optimizer, ctx.dataset, req, best);
@@ -509,7 +509,7 @@ List<Dps> sideBest(boolean game, ComputeContext ctx, Req req, ToolPick tool) {
 
 // The displayed set's finish, shared by every optimize site: top up
 // DPS-neutral empty slots and required utility (verified DPS-neutral).
-static void polish(LoadoutOptimizer opt, Tables dataset, Req req, List<Dps> best) {
+static void polish(LoadoutOptimizer opt, Tables dataset, Req req, List<Result> best) {
     if (!best.isEmpty()) {
         best.set(0, opt.fillDpsNeutralSlots(dataset, req, best.get(0)));
         best.set(0, opt.ensureRequiredUtility(dataset, req, best.get(0)));
@@ -520,12 +520,12 @@ static void polish(LoadoutOptimizer opt, Tables dataset, Req req, List<Dps> best
 // 2026-08-09): the Dizana's quiver relocation and the mandatory-recoil
 // swap (a Zulrah roster recommended sets with no recoil gear). Runs on
 // the phase-1 sets and again on whatever the kit merge shows.
-Dps postPass(ComputeContext ctx, Req req, Dps shown) {
+Result postPass(Context ctx, Req req, Result shown) {
     return optimizer.ensureRequiredUtility(ctx.dataset, req, optimizer.relocateQuiverAmmo(ctx.dataset, req, shown));
 }
 
 // The dream items for ONE mob: global sims plus that mob's own.
-static Set<Integer> dreamsFor(ComputeContext ctx, Monster mob) {
+static Set<Integer> dreamsFor(Context ctx, Mob mob) {
     Set<Integer> local = ctx.dreamsByMob.get(mob.profileId());
     if (local == null || local.isEmpty()) return ctx.dreams;
     Set<Integer> merged = new HashSet<>(ctx.dreams);
@@ -534,7 +534,7 @@ static Set<Integer> dreamsFor(ComputeContext ctx, Monster mob) {
 }
 
 // The style's exclusions for ONE mob: global plus that mob's own.
-static Set<Integer> excludedFor(ComputeContext ctx, Style style, Monster mob) {
+static Set<Integer> excludedFor(Context ctx, Style style, Mob mob) {
     Set<Integer> global = ctx.excluded.getOrDefault(style, Set.of());
     Map<Style, Set<Integer>> bm = ctx.excludedByMob.get(mob.profileId());
     Set<Integer> per = bm == null ? null : bm.get(style);
@@ -549,7 +549,7 @@ static Set<Integer> excludedFor(ComputeContext ctx, Style style, Monster mob) {
 // ceiling black), VENATOR the charged bow. Yours only when the player
 // owns the tool and, for the spell, its runes. Null when the account
 // cannot cast any burst.
-Pick multiToolResult(Monster monster, ComputeContext ctx, MultiTool tool) {
+Pick multiToolResult(Mob monster, Context ctx, MultiTool tool) {
     var pick = new ToolPick();
     boolean ownedSide;
     if (tool == BARRAGE) {
@@ -581,7 +581,7 @@ Pick multiToolResult(Monster monster, ComputeContext ctx, MultiTool tool) {
 // One style's answer: both sides, spec, incoming, bench. The multi
 // tools run through it with their pins; ownedSide false skips Yours
 // (a tool the player does not own).
-Pick styleResultFor(Monster monster, ComputeContext ctx, Style style, ToolPick tool, boolean ownedSide) {
+Pick styleResultFor(Mob monster, Context ctx, Style style, ToolPick tool, boolean ownedSide) {
         BoostProfile supplied = suppliedBoost(monster);
         StylePlan plan = stylePlan(ctx, style, supplied);
         Levels sl = plan.levels;
@@ -594,7 +594,7 @@ Pick styleResultFor(Monster monster, ComputeContext ctx, Style style, ToolPick t
         Req ownedRequest = ownedRequestFor(ctx, monster, style, sl, tool);
         // The displayed set: top up DPS-neutral empty slots with
         // prayer/defensive gear (verified not to change the DPS).
-        List<Dps> ob = ownedSide ? sideBest(false, ctx, ownedRequest, tool) : new ArrayList<>();
+        List<Result> ob = ownedSide ? sideBest(false, ctx, ownedRequest, tool) : new ArrayList<>();
         // A defensive mode swaps the shown set for its frontier pick
         // BEFORE spec, incoming and bench, so every downstream number
         // describes the set the card shows. Style cards only - a
@@ -626,7 +626,7 @@ Pick styleResultFor(Monster monster, ComputeContext ctx, Style style, ToolPick t
         // the game-best card shows YOUR god d'hide coif, not an
         // arbitrary god's, and the BiS border matches by id.
         Req gr = gameRequestFor(ctx, monster, style, gameLevels, tool);
-        List<Dps> gb = sideBest(true, ctx, gr, tool);
+        List<Result> gb = sideBest(true, ctx, gr, tool);
         // GWD protection (ISS-01M5G9KPDQWBR014Z10F79B29T): the route's
         // gods worn when free, the rest carried - and carried protection
         // takes its Inventory slots before the spec weapon does.
@@ -648,8 +648,8 @@ Pick styleResultFor(Monster monster, ComputeContext ctx, Style style, ToolPick t
             ? seat(arbitrateLightbearer(ctx.dataset, gr, gb, null, specPin), gss) : null;
         // The defensive story of the shown set: what the boss does back
         // to you, at your REAL levels under the style's prayer (protection up).
-        Result incoming = inc(monster, ob.isEmpty() ? null : ob.get(0).loadout, ctx, style);
-        Result gameIncoming = inc(monster, gb.isEmpty() ? null : gb.get(0).loadout, ctx, style);
+        Taken incoming = inc(monster, ob.isEmpty() ? null : ob.get(0).kit, ctx, style);
+        Taken gameIncoming = inc(monster, gb.isEmpty() ? null : gb.get(0).kit, ctx, style);
         List<Gear> bench = specBenchOf(spec, ob);
         bench.addAll(protection);
         bench.addAll(swaps);
@@ -690,7 +690,7 @@ Pick styleResultFor(Monster monster, ComputeContext ctx, Style style, ToolPick t
 // The query-wide cache key for one monster (per-style state layered on
 // top by styleKey). Centralised so the fast path and computeAllStyles
 // can never drift into split/colliding cache buckets.
-static String baseKeyFor(Monster monster, ComputeContext ctx) {
+static String baseKeyFor(Mob monster, Context ctx) {
     // The invocation level scales the monster's defence but not its id
     // (found 2026-08-09: optimizeKey carried it, this key did not, so
     // flipping the Invocation chip served the previous level's cache).
@@ -701,7 +701,7 @@ static String baseKeyFor(Monster monster, ComputeContext ctx) {
         + "|" + ctx.specOf.getOrDefault(monster.profileId(), 0) + "|" + ctx.mode.name() + "|" + ctx.p.gods;
 }
 
-Map<Style, Pick> computeAllStyles( Monster monster, ComputeContext ctx, long ticket) {
+Map<Style, Pick> computeAllStyles( Mob monster, Context ctx, long ticket) {
     ctx.ticket = ticket;
     String bk = baseKeyFor(monster, ctx);
     // The styles' owned and BiS optimizes side by side on the pool, a
@@ -754,17 +754,17 @@ Map<Style, Pick> computeAllStyles( Monster monster, ComputeContext ctx, long tic
 // monster (full or curated) - a partial number would steer the pick by
 // the attacks it leaves out. A group's sweep task passes its own
 // optimizer (the shared one's calculator is stateful).
-ModeTrade applyMode(ComputeContext ctx, Req ownedRequest,
-    List<Dps> ob, Monster monster, long ticket, LoadoutOptimizer opt) {
+ModeTrade applyMode(Context ctx, Req ownedRequest,
+    List<Result> ob, Mob monster, long ticket, LoadoutOptimizer opt) {
     OptimizeMode mode = ctx.mode;
-    Dps md2 = ob.get(0);
-    Result base = inc(monster, md2.loadout, ctx, ownedRequest.style);
+    Result md2 = ob.get(0);
+    Taken base = inc(monster, md2.kit, ctx, ownedRequest.style);
     if (Incoming.NONE.equals(base.coverage)) return new ModeTrade(mode, 0, 0, "no damage data");
     if (Incoming.PARTIAL.equals(base.coverage)) return new ModeTrade(mode, 0, 0, "partial damage data");
     double d0 = md2.dps;
     double i0 = base.tot;
     if (d0 <= 0 || i0 <= 0.05) return new ModeTrade(mode, 0, 0, "takes ~0 damage");
-    List<Dps> frontier = new ArrayList<>();
+    List<Result> frontier = new ArrayList<>();
     frontier.add(md2);
     // Candidate pools depend on weight > 0, not its size: build once.
     CandidatePools pools = null;
@@ -772,7 +772,7 @@ ModeTrade applyMode(ComputeContext ctx, Req ownedRequest,
         if (requestSeq.get() != ticket) return null; // superseded mid-sweep
         Req weighted = ownedRequest.withDefenseWeight(alpha * d0 / i0);
         if (pools == null) pools = opt.preparePools(ctx.dataset, weighted);
-        List<Dps> out = opt.optimize(ctx.dataset, weighted, pools);
+        List<Result> out = opt.optimize(ctx.dataset, weighted, pools);
         if (!out.isEmpty()) {
             polish(opt, ctx.dataset, weighted, out);
             frontier.add(out.get(0));
@@ -780,9 +780,9 @@ ModeTrade applyMode(ComputeContext ctx, Req ownedRequest,
     }
     // Scored as rungs: the mode's own ranking (compareRungs - Tanky the
     // least DTPS, Balanced the least DTPS/DPS, ties to the higher DPS).
-    Dps picked = md2;
+    Result picked = md2;
     var pr = new Step(null, d0, i0, false, null);
-    for (Dps candidate : frontier) {
+    for (Result candidate : frontier) {
         var rung = rungOf(ctx, monster, ownedRequest.style, candidate);
         if (compareRungs(mode, rung, pr) > 0) {
             picked = candidate;
@@ -799,29 +799,29 @@ ModeTrade applyMode(ComputeContext ctx, Req ownedRequest,
 static final String NO_SAFER = "no safer set";
 
 // A set scored for the mode's ranking: its DPS and its damage taken.
-static Step rungOf(ComputeContext ctx, Monster mob, Style style, Dps r) {
-    return new Step(null, r.net, inc(mob, r.loadout, ctx, style).tot, false, null);
+static Step rungOf(Context ctx, Mob mob, Style style, Result r) {
+    return new Step(null, r.net, inc(mob, r.kit, ctx, style).tot, false, null);
 }
 
 // Every worn slot's ladder for the shown Yours set: each swap scored by
 // the active mode (Andrew 2026-10-21: "same objective as the active
 // mode"), two steps up from any item, two down from owned ones.
-Map<Slot, Ladder> ladderFor(ComputeContext ctx, Req request, Dps shown, Monster monster) {
+Map<Slot, Ladder> ladderFor(Context ctx, Req request, Result shown, Mob monster) {
     Map<Slot, Ladder> lads = new EnumMap<>(Slot.class);
     boolean scoresDamage = ctx.mode != MAX_DPS;
-    double baseDtps = inc(monster, shown.loadout, ctx, request.style).tot;
+    double baseDtps = inc(monster, shown.kit, ctx, request.style).tot;
     Set<Integer> dreams = dreamsFor(ctx, monster);
     for (Slot slot : Slot.values()) {
-        if (shown.loadout.get(slot) == null) continue;
-        var base = new Step(shown.loadout.get(slot), shown.net, baseDtps, true, null);
+        if (shown.kit.get(slot) == null) continue;
+        var base = new Step(shown.kit.get(slot), shown.net, baseDtps, true, null);
         List<Step> candidates = new ArrayList<>();
         boolean weapon = slot == WEAPON;
-        for (Dps swap : optimizer.slotSwaps(ctx.dataset, request, shown, slot)) {
-            Gear item = swap.loadout.get(slot);
-            double dtps = scoresDamage ? inc(monster, swap.loadout, ctx, request.style).tot : baseDtps;
+        for (Result swap : optimizer.slotSwaps(ctx.dataset, request, shown, slot)) {
+            Gear item = swap.kit.get(slot);
+            double dtps = scoresDamage ? inc(monster, swap.kit, ctx, request.style).tot : baseDtps;
             var rung = new Step(item, swap.net, dtps, ctx.eff.owns(item.id) || dreams.contains(item.id),
-                weapon ? brought(swap.loadout, shown.loadout, AMMO) : null);
-            rung.offhand = weapon ? brought(swap.loadout, shown.loadout, SHIELD) : null;
+                weapon ? brought(swap.kit, shown.kit, AMMO) : null);
+            rung.offhand = weapon ? brought(swap.kit, shown.kit, SHIELD) : null;
             rung.set = swap;
             candidates.add(rung);
         }
@@ -844,23 +844,23 @@ Map<Slot, Ladder> ladderFor(ComputeContext ctx, Req request, Dps shown, Monster 
 // with that ring on, less what it adds now, so the stat-less Lightbearer
 // (doubled regen) stands against the dps rings and a worn Lightbearer's
 // rivals show what they would cost. Each step hovers "with the spec".
-void ringLadderWithSpec(ComputeContext ctx, Req request, Dps shown, Spec spec,
-    Monster monster, Set<Integer> rt, Map<Slot, Ladder> lads) {
-    if (request.pinnedFor(RING) != null || shown.loadout.get(RING) == null) return;
+void ringLadderWithSpec(Context ctx, Req request, Result shown, Spec spec,
+    Mob monster, Set<Integer> rt, Map<Slot, Ladder> lads) {
+    if (request.pinnedFor(RING) != null || shown.kit.get(RING) == null) return;
     boolean scoresDamage = ctx.mode != MAX_DPS;
-    double baseDtps = inc(monster, shown.loadout, ctx, request.style).tot;
+    double baseDtps = inc(monster, shown.kit, ctx, request.style).tot;
     Set<Integer> dreams = dreamsFor(ctx, monster);
-    var base = new Step(shown.loadout.get(RING), shown.net, baseDtps, true, null);
-    List<Dps> steps = new ArrayList<>(optimizer.slotSwaps(ctx.dataset, request, shown, RING));
-    Kit lb = lightbearerSwap(ctx.dataset, shown.loadout, singletonList(request), ctx.eff);
-    Dps lbSet = lb == null ? null : new Calc().calculate(request, lb);
+    var base = new Step(shown.kit.get(RING), shown.net, baseDtps, true, null);
+    List<Result> steps = new ArrayList<>(optimizer.slotSwaps(ctx.dataset, request, shown, RING));
+    Kit lb = lightbearerSwap(ctx.dataset, shown.kit, singletonList(request), ctx.eff);
+    Result lbSet = lb == null ? null : new Calc().calculate(request, lb);
     if (lbSet != null) steps.add(lbSet);
     List<Step> candidates = new ArrayList<>();
-    for (Dps swap : steps) {
+    for (Result swap : steps) {
         Spec sp = bestSpec(ctx.dataset, request, swap, ctx.eff, rt, rt != null);
-        Gear item = swap.loadout.get(RING);
-        double dtps = scoresDamage ? inc(monster, swap.loadout, ctx, request.style).tot : baseDtps;
-        var rung = new Step(item, swap.net + (sp == null ? 0 : sp.dpsAdded) - spec.dpsAdded, dtps,
+        Gear item = swap.kit.get(RING);
+        double dtps = scoresDamage ? inc(monster, swap.kit, ctx, request.style).tot : baseDtps;
+        var rung = new Step(item, swap.net + (sp == null ? 0 : sp.gain) - spec.gain, dtps,
             ctx.eff.owns(item.id) || dreams.contains(item.id), null);
         rung.set = swap;
         candidates.add(rung);
@@ -879,8 +879,8 @@ void ringLadderWithSpec(ComputeContext ctx, Req request, Dps shown, Spec spec,
 // strip rates above the worn item under the mode is yours - owned or
 // simmed - the shown set becomes that step's set and the lads are
 // rebuilt from it, a few rounds at most.
-Map<Slot, Ladder> adoptOwnedSteps(ComputeContext ctx, Req request,
-    List<Dps> ob, Monster monster) {
+Map<Slot, Ladder> adoptOwnedSteps(Context ctx, Req request,
+    List<Result> ob, Mob monster) {
     Map<Slot, Ladder> lads = ladderFor(ctx, request, ob.get(0), monster);
     // An adopted step obeys the Wilderness risk cap (field report
     // 2026-10-26: a 75k cap showed a 14.3m set). A task's set rules are
@@ -890,12 +890,12 @@ Map<Slot, Ladder> adoptOwnedSteps(ComputeContext ctx, Req request,
         Step best = null;
         for (var entry : lads.entrySet()) {
             Ladder ladder = entry.getValue();
-            Gear pinned = ob.get(0).loadout.get(entry.getKey());
+            Gear pinned = ob.get(0).kit.get(entry.getKey());
             if (pinned != null && request.isPinned(pinned.id)) continue; // the player's own word for the slot: the strip may rate it, never replace it
             var worn = new Step(null, ladder.bdps, ladder.baseDtps, true, null);
             for (Step rung : ladder.up) {
                 if (rung.owned && rung.set != null && compareRungs(ctx.mode, rung, worn) > 0
-                    && (risk == null || !risk.vetoes(rung.set.loadout, null))
+                    && (risk == null || !risk.vetoes(rung.set.kit, null))
                     && (best == null || compareRungs(ctx.mode, rung, best) > 0)) {
                     best = rung;
                 }
@@ -914,27 +914,27 @@ Map<Slot, Ladder> adoptOwnedSteps(ComputeContext ctx, Req request,
 // inventory. since they ahve the same stats and the god item attribution
 // is not relevant") - never where the god is the point (a GWD route), and
 // only when the swap passes the request's own rules at no dps cost.
-void preferAtHand(ComputeContext ctx, Req request, List<Dps> ob, Monster monster) {
+void preferAtHand(Context ctx, Req request, List<Result> ob, Mob monster) {
     if (ctx.eff.ah == null || !ctx.p.gods.isEmpty()) return;
-    Dps shown = ob.get(0);
-    Kit loadout = shown.loadout;
+    Result shown = ob.get(0);
+    Kit kit = shown.kit;
     RiskGuard risk = RiskGuard.of(ctx.dataset, request);
     for (Slot slot : Slot.values()) {
-        Gear worn = loadout.get(slot);
+        Gear worn = kit.get(slot);
         if (worn == null || !ctx.eff.owns(worn.id) || ctx.eff.ah(worn.id)
             || request.isPinned(worn.id)) continue;
         for (Gear twin : ctx.dataset.getGearItems(slot)) {
             if (twin.id == worn.id || !ctx.eff.ah(twin.id) || !sameStats(twin, worn)
                 || !eligible(ctx.dataset, request, twin)) continue;
-            Kit trial = loadout.with(slot, twin);
+            Kit trial = kit.with(slot, twin);
             if (risk != null && risk.vetoes(trial, null)) continue;
             if (request.setRules != null && !request.setRules.holds(trial)) continue;
-            loadout = trial;
+            kit = trial;
             break;
         }
     }
-    if (loadout == shown.loadout) return;
-    Dps swapped = new Calc().calculate(request, loadout);
+    if (kit == shown.kit) return;
+    Result swapped = new Calc().calculate(request, kit);
     if (swapped != null && swapped.net >= shown.net - EPS) ob.set(0, swapped.withPurchaseCost(shown.purchaseCost));
 }
 
@@ -967,7 +967,7 @@ static void splitByKind(Ladder ladder, OptimizeMode mode, Style style, Step worn
 static Ladder kindOf(Ladder parent, Ladder kind) {
     if (kind != null) {
         kind.group = parent.group;
-        kind.basePerMob = parent.basePerMob;
+        kind.perMob = parent.perMob;
         kind.all = parent.all;
     }
     return kind;
@@ -1003,11 +1003,11 @@ static String baseOf(String name) {
 // beside its base.
 static List<Step> foldStaffFamilies(List<Step> rungs, Gear worn) {
     Map<String, Step> byName = new HashMap<>();
-    for (Step rung : rungs) byName.put(rung.item.lname, rung);
-    String wn = worn == null ? "" : worn.lname;
+    for (Step rung : rungs) byName.put(rung.item.norm, rung);
+    String wn = worn == null ? "" : worn.norm;
     List<Step> kept = new ArrayList<>(rungs.size());
     for (Step rung : rungs) {
-        String name = rung.item.lname;
+        String name = rung.item.norm;
         String twin = twinOf(name);
         String base = baseOf(name);
         Step tr = twin == null ? null : byName.get(twin);
@@ -1030,20 +1030,20 @@ static List<Step> foldStaffFamilies(List<Step> rungs, Gear worn) {
 static final double STYLE_BAND = 0.95;
 static final double OTHER_STYLE_SHARE = 0.001;
 
-static double[] styleUseWeights(List<Monster> mobs, Style style, Map<Style, List<List<Dps>>> bbs) {
+static double[] styleUseWeights(List<Mob> mobs, Style style, Map<Style, List<List<Result>>> bbs) {
     int n = mobs.size();
     double[] weights = new double[n];
     for (int j = 0; j < n; j++) {
         double own = dpsOf(bbs.get(style), j);
         double top = 0;
-        for (List<List<Dps>> bests : bbs.values()) top = max(top, dpsOf(bests, j));
+        for (List<List<Result>> bests : bbs.values()) top = max(top, dpsOf(bests, j));
         boolean fought = own > 0 && own >= STYLE_BAND * top;
         weights[j] = kitWeight(mobs.get(j)) * (fought ? 1 : OTHER_STYLE_SHARE);
     }
     return weights;
 }
 
-static double dpsOf(List<List<Dps>> bests, int j) {
+static double dpsOf(List<List<Result>> bests, int j) {
     return bests == null || j >= bests.size() || emptyBest(bests.get(j)) ? 0 : bests.get(j).get(0).net;
 }
 
@@ -1053,10 +1053,10 @@ static double dpsOf(List<List<Dps>> bests, int j) {
 // would be much better"): the trip carries ONE spec weapon, so a primary
 // weighs the meleed titans' chally against the out-of-reach pair's dark
 // bow, not just its own side's list.
-static List<Spec[]> tripSpecOptions(Map<Style, SharedSide> sides, List<Monster> mobs) {
+static List<Spec[]> tripSpecOptions(Map<Style, Side> sides, List<Mob> mobs) {
     double[] weights = hpWeights(mobs);
     List<Spec[]> all = new ArrayList<>();
-    for (SharedSide side : sides.values()) all.addAll(side.specOptions);
+    for (Side side : sides.values()) all.addAll(side.specOptions);
     all.sort(Comparator.comparingDouble((Spec[] option) -> tripValue(option, weights)).reversed());
     return all;
 }
@@ -1070,14 +1070,14 @@ static final double KILL_CAP = 600;
 // kill time, hp / net dps capped at KILL_CAP, so the higher sum still
 // wins. The weight already carries its hp (kitWeight, specWeight), so
 // the term is weight / net: the trip's seconds times the group weight.
-static double worth(double net, double weight, Monster mob) {
+static double worth(double net, double weight, Mob mob) {
     double cap = KILL_CAP / max(1, mob.hitpoints);
     return -weight * (net <= EPS ? cap : min(1 / net, cap));
 }
 
 // Every member's spec weight: the trip's spec currency - a spec-only
 // member (the Warden's Core) counts in full here and nowhere else.
-static double[] hpWeights(List<Monster> mobs) {
+static double[] hpWeights(List<Mob> mobs) {
     double[] weights = new double[mobs.size()];
     for (int j = 0; j < weights.length; j++) weights[j] = specWeight(mobs.get(j));
     return weights;
@@ -1125,7 +1125,7 @@ static Ladder rankSteps(OptimizeMode mode, Style style, Step base, List<Step> ca
     // Closest first. Up keeps one step per result - its best-stats
     // item; down is your own gear, so equal results stand side by
     // side and only stat-identical twins fold (owned, then cheaper).
-    Comparator<Step> tb = Comparator.comparing((Step r) -> !r.owned) .thenComparingInt(r -> r.item.getPriceOrZero());
+    Comparator<Step> tb = Comparator.comparing((Step r) -> !r.owned) .thenComparingInt(r -> r.item.cost());
     above.sort(order.thenComparing(stats.reversed()).thenComparing(tb));
     below.sort(full.reversed().thenComparing(tb));
     List<Step> up = closest(above, order);
@@ -1147,17 +1147,17 @@ static Ladder rankSteps(OptimizeMode mode, Style style, Step base, List<Step> ca
 // for every member, the DPS averaged by the weights that picked the kit
 // (side.weights). The strip's worn item is the one most members wear in
 // the slot. One strip for the group.
-Map<Slot, Ladder> groupLadderFor(ComputeContext ctx, SharedSide side, List<Monster> mobs,
+Map<Slot, Ladder> groupLadderFor(Context ctx, Side side, List<Mob> mobs,
     List<Map<Style, Pick>> pm, Style style) {
     Map<Slot, Ladder> lads = new EnumMap<>(Slot.class);
     if (side == null || side.shared == null) return lads;
     int n = side.rq.size();
     double[] weight = new double[n];
-    Dps[] base = new Dps[n];
+    Result[] base = new Result[n];
     double total = 0;
     double bdps = 0;
     Set<Integer> dreams = new HashSet<>();
-    double[] basePerMob = new double[n];
+    double[] perMob = new double[n];
     for (int j = 0; j < n; j++) {
         Pick shown = pm.get(j).get(style);
         base[j] = shown == null || shown.owned.isEmpty() ? null : shown.owned.get(0);
@@ -1166,7 +1166,7 @@ Map<Slot, Ladder> groupLadderFor(ComputeContext ctx, SharedSide side, List<Monst
         if (base[j] != null) {
             total += weight[j];
             bdps += base[j].net * weight[j];
-            basePerMob[j] = base[j].net;
+            perMob[j] = base[j].net;
         }
     }
     if (total <= 0) return lads;
@@ -1181,8 +1181,8 @@ Map<Slot, Ladder> groupLadderFor(ComputeContext ctx, SharedSide side, List<Monst
         for (int j = 0; j < n; j++) {
             if (base[j] == null) continue;
             Set<Integer> offered = new HashSet<>();
-            for (Dps swap : optimizer.slotSwaps(ctx.dataset, side.rq.get(j), base[j], slot)) {
-                Gear item = swap.loadout.get(slot);
+            for (Result swap : optimizer.slotSwaps(ctx.dataset, side.rq.get(j), base[j], slot)) {
+                Gear item = swap.kit.get(slot);
                 if (item == null) continue; // a swap with nothing in the slot is no step (never again a lost roster)
                 offered.add(item.id);
                 if (item.id == worn.id) continue; // the strip's worn item: a member wearing another reads its own card
@@ -1193,7 +1193,7 @@ Map<Slot, Ladder> groupLadderFor(ComputeContext ctx, SharedSide side, List<Monst
                 pmd.computeIfAbsent(item.id, k -> new double[n])[j] = swap.net;
             }
             // slotSwaps skips a member's own item: wearing it is no refusal.
-            Gear own = base[j].loadout.get(slot);
+            Gear own = base[j].kit.get(slot);
             if (own != null) offered.add(own.id);
             if (side.rq.get(j).setRules != null) takeable.add(offered);
         }
@@ -1209,12 +1209,12 @@ Map<Slot, Ladder> groupLadderFor(ComputeContext ctx, SharedSide side, List<Monst
             candidates.add(rung);
         }
         var wr2 = new Step(worn, bdps, 0, true, null);
-        wr2.pm = basePerMob;
+        wr2.pm = perMob;
         if (slot == WEAPON) candidates = foldStaffFamilies(candidates, worn);
         Ladder ladder = rankSteps(MAX_DPS, style, wr2, candidates, bdps, 0);
         if (ladder != null) {
             ladder.group = true;
-            ladder.basePerMob = basePerMob;
+            ladder.perMob = perMob;
             if (slot == WEAPON) {
                 ladder.all = allRanked(MAX_DPS, style, candidates);
                 splitByKind(ladder, MAX_DPS, style, wr2, candidates, bdps, 0);
@@ -1226,12 +1226,12 @@ Map<Slot, Ladder> groupLadderFor(ComputeContext ctx, SharedSide side, List<Monst
 }
 
 // The item most members wear in a slot; null when none does.
-static Gear mostWorn(Dps[] base, Slot slot) {
+static Gear mostWorn(Result[] base, Slot slot) {
     Map<Integer, int[]> counts = new HashMap<>();
     Gear best = null;
     int most = 0;
-    for (Dps result : base) {
-        Gear item = result == null ? null : result.loadout.get(slot);
+    for (Result result : base) {
+        Gear item = result == null ? null : result.kit.get(slot);
         if (item != null && ++counts.computeIfAbsent(item.id, k -> new int[1])[0] > most) {
             most = counts.get(item.id)[0];
             best = item;
@@ -1245,7 +1245,7 @@ static Gear mostWorn(Dps[] base, Slot slot) {
 // every spec weapon scored alone by the card's own pick - the DPS it
 // adds over just attacking - any item above the carried one, your own
 // below, five columns by the slots' fill rule.
-Ladder specLadderFor(ComputeContext ctx, Req request, Dps main, Gear carried) {
+Ladder specLadderFor(Context ctx, Req request, Result main, Gear carried) {
     Spec worn = bestSpec(ctx.dataset, request, main, null, Set.of(carried.id), true);
     if (worn == null) return null;
     Set<Integer> dreams = dreamsFor(ctx, request.monster);
@@ -1257,11 +1257,11 @@ Ladder specLadderFor(ComputeContext ctx, Req request, Dps main, Gear carried) {
         }
         Spec pick = bestSpec(ctx.dataset, request, main, null, Set.of(item.id), true);
         if (pick != null) {
-            candidates.add(new Step(item, pick.dpsAdded, 0,
+            candidates.add(new Step(item, pick.gain, 0,
                 ctx.eff.owns(item.id) || dreams.contains(item.id), null));
         }
     }
-    return rankSteps(MAX_DPS, null, new Step(carried, worn.dpsAdded, 0, true, null), candidates, worn.dpsAdded, 0);
+    return rankSteps(MAX_DPS, null, new Step(carried, worn.gain, 0, true, null), candidates, worn.gain, 0);
 }
 
 // The first SPOTS + MORE distinct steps of an already-sorted list
@@ -1306,40 +1306,40 @@ static int compareRungs(OptimizeMode mode, Step a, Step b) {
 // what must be carried (empty when the monster is not on a GWD route).
 // Under a defensive mode "free" also means no more damage taken - a
 // DPS-neutral god item must not undo the set Tanky/Balanced picked.
-List<Gear> protect(ComputeContext ctx, Req request,
-    List<Dps> best, List<String> gods, Monster monster, boolean defensive) {
+List<Gear> protect(Context ctx, Req request,
+    List<Result> best, List<String> gods, Mob monster, boolean defensive) {
     if (gods.isEmpty() || best.isEmpty()) return new ArrayList<>();
-    Dps worn = optimizer.wearGodItems(ctx.dataset, request, best.get(0), gods);
-    if (!defensive || inc(monster, worn.loadout, ctx, request.style).tot
-        <= inc(monster, best.get(0).loadout, ctx, request.style).tot + EPS) {
+    Result worn = optimizer.wearGodItems(ctx.dataset, request, best.get(0), gods);
+    if (!defensive || inc(monster, worn.kit, ctx, request.style).tot
+        <= inc(monster, best.get(0).kit, ctx, request.style).tot + EPS) {
         best.set(0, worn);
     }
-    return new ArrayList<>(optimizer.carriedGodItems(ctx.dataset, request, best.get(0).loadout, gods));
+    return new ArrayList<>(optimizer.carriedGodItems(ctx.dataset, request, best.get(0).kit, gods));
 }
 
 // What the boss does back to you in this worn set, at REAL levels under
 // the style's prayer (protection up) - null loadout answers null. Twin
 // owned/game call sites in both compute paths share it.
-static Result inc(Monster mob, Kit worn, ComputeContext ctx, Style style) {
+static Taken inc(Mob mob, Kit worn, Context ctx, Style style) {
     int[] dm = defending(style, prayerLabelFor(ctx, style, ctx.real, ctx.unl), ctx.real.defence, ctx.real.magic);
     return worn == null ? null : Incoming.calculate(mob, worn, dm[0], dm[1], ctx.p.afire);
 }
 
 // The fight's swap gear beside the set: on Yours the first one you own or sim,
 // on the ceiling the first; never one the set already wears.
-static List<Gear> fightSwaps(ComputeContext ctx, Req request, Monster mob, List<Dps> best,
+static List<Gear> fightSwaps(Context ctx, Req request, Mob mob, List<Result> best,
     boolean owned, Map<Integer, String> notes) {
     List<Gear> out = new ArrayList<>();
     if (best.isEmpty()) return out;
     for (int id : swapIds(mob)) {
         Gear item = ctx.dataset.getGear(id);
-        Gear worn = item == null ? null : best.get(0).loadout.get(item.slot);
+        Gear worn = item == null ? null : best.get(0).kit.get(item.slot);
         if (item != null && out.isEmpty() && (!owned || ctx.eff.owns(id) || dreamsFor(ctx, mob).contains(id)) && (worn == null || worn.id != id)) out.add(item);
     }
     for (RequiredGear.Carried rule : RequiredGear.swaps(mob)) {
         if (!"fastRanged".equals(rule.category)) continue;
         Gear w = fastRanged(ctx, request, mob, owned);
-        Gear worn = best.get(0).loadout.getWeapon();
+        Gear worn = best.get(0).kit.weapon();
         if (w != null && (worn == null || worn.id != w.id) && out.stream().noneMatch(g -> g.id == w.id)) {
             out.add(w);
             notes.put(w.id, rule.note);
@@ -1359,7 +1359,7 @@ static Map<Integer, String> avasNotes(List<Gear> bench) {
 // blowpipe) for a fight's adds (ISS-01M65N6WS5N2V9TQC0MJ03NKY8, field report:
 // Hespori's sprouts) - owned (or simmed) on the Yours side, any in the
 // game for BiS, ranked by its dps against the mob alone.
-static Gear fastRanged(ComputeContext ctx, Req request, Monster mob, boolean owned) {
+static Gear fastRanged(Context ctx, Req request, Mob mob, boolean owned) {
     Req rr = request.withStyle(RANGED);
     var calc = new Calc();
     Gear best = null;
@@ -1367,7 +1367,7 @@ static Gear fastRanged(ComputeContext ctx, Req request, Monster mob, boolean own
     for (Gear w : ctx.dataset.getGearItems(Slot.WEAPON)) {
         if (!w.standardGear || w.speed != 3 || !w.isWeaponFor(RANGED) || !rr.getRp().canWear(w)) continue;
         if (owned && !ctx.eff.owns(w.id) && !dreamsFor(ctx, mob).contains(w.id)) continue;
-        Dps r = calc.calculate(rr, new Kit(Map.of(Slot.WEAPON, w)));
+        Result r = calc.calculate(rr, new Kit(Map.of(Slot.WEAPON, w)));
         if (r != null && r.dps > bd) {
             bd = r.dps;
             best = w;
@@ -1378,10 +1378,10 @@ static Gear fastRanged(ComputeContext ctx, Req request, Monster mob, boolean own
 
 // One side's bench for the single-mob path: the spec weapon when the
 // shown set does not already wear it.
-static List<Gear> specBenchOf(Spec spec, List<Dps> best) {
+static List<Gear> specBenchOf(Spec spec, List<Result> best) {
     List<Gear> bench = new ArrayList<>();
-    if (spec != null && spec.weapon != null && !best.isEmpty() && (best.get(0).loadout.getWeapon() == null
-            || best.get(0).loadout.getWeapon().id != spec.weapon.id)) {
+    if (spec != null && spec.weapon != null && !best.isEmpty() && (best.get(0).kit.weapon() == null
+            || best.get(0).kit.weapon().id != spec.weapon.id)) {
         bench.add(spec.weapon);
         if (spec.offhand != null) bench.add(spec.offhand);
     }
@@ -1391,12 +1391,12 @@ static List<Gear> specBenchOf(Spec spec, List<Dps> best) {
 // Gather the query-wide state one compute needs. Shared by the single-
 // mob (bestPerStyle) and roster (bestPerStyleAcross) entry points so the
 // two can never disagree on levels, cache keys, or candidate eligibility.
-ComputeContext buildContext( Levels rl, Levels boostedLevels, Prayers pu,
+Context buildContext( Levels rl, Levels boostedLevels, Prayers pu,
     RequirementProfile requirements, Owned owned, int collectionFingerprint,
     ComputeParams p, Map<Style, Set<Integer>> ebs, Set<Integer> di,
     Map<Integer, Map<Style, Map<Slot, Integer>>> pinsByMob,
     Map<Integer, Spell> spellOf, Map<Integer, Integer> specOf, Set<Integer> poi) {
-    var ctx = new ComputeContext();
+    var ctx = new Context();
     ctx.p = p;
     // Here, not on the single-mob road only: a group runs the modes too
     // (ISS-01M64GNB852CBYVVWE29A9HJK4), its raid book recompute as well.
@@ -1415,7 +1415,7 @@ ComputeContext buildContext( Levels rl, Levels boostedLevels, Prayers pu,
     ctx.unl = p.f2pOnly ? F2P : pu == null ? ALL : pu;
     // The budget only matters when risk-constrained; pin it otherwise so
     // flipping the dropdown with the cap off cannot split the cache.
-    ctx.riskBudget = p.maxTr >= 0 ? p.riskBudgetGp : Req.DEFAULT_RISK_BUDGET_GP;
+    ctx.riskBudget = p.maxTr >= 0 ? p.riskBudgetGp : Req.RISK_GP;
     ctx.dataset = p.f2pOnly ? f2pView() : data;
     // Owned ornament/locked variants count as their base item.
     ctx.eff = new Owned( ctx.dataset.canonicalizeOwned(owned.quantities), owned.bankScanned,
@@ -1433,7 +1433,7 @@ ComputeContext buildContext( Levels rl, Levels boostedLevels, Prayers pu,
 // display bundle for that set (index-aligned with the mob list).
 @AllArgsConstructor
 public static class RosterResult {
-    public final List<Monster> mobs;
+    public final List<Mob> mobs;
     public final List<Map<Style, Pick>> pm;
     // The one book the whole group computed under ("" = none pinned)
     // and why - the plates and the stand-down read it
@@ -1456,7 +1456,7 @@ static class GroupBook {
     final boolean recompute;
 }
 
-GroupBook groupBook(List<Monster> mobs, List<Map<Style, Pick>> pm, ComputeContext ctx) {
+GroupBook groupBook(List<Mob> mobs, List<Map<Style, Pick>> pm, Context ctx) {
     if (!ctx.lock.isEmpty()) return new GroupBook(ctx.lock, "", false);
     // Per demanded book: the mob carrying the most of its magic, and its spell.
     Map<String, String> who = new LinkedHashMap<>();
@@ -1468,7 +1468,7 @@ GroupBook groupBook(List<Monster> mobs, List<Map<Style, Pick>> pm, ComputeContex
     // down by the summons.
     boolean pd = false;
     for (int j = 0; j < mobs.size(); j++) {
-        Dps magic = ownedMagic(pm.get(j));
+        Result magic = ownedMagic(pm.get(j));
         String spell = magic == null ? null : magic.getSpellName();
         if (spell == null) continue; // no magic set, or a powered staff: casts on any book
         autocast = true;
@@ -1479,7 +1479,7 @@ GroupBook groupBook(List<Monster> mobs, List<Map<Style, Pick>> pm, ComputeContex
         double weight = kitWeight(mobs.get(j)) * magic.net;
         if (weight > heaviest.getOrDefault(book, -1.0)) {
             heaviest.put(book, weight);
-            Monster mob = mobs.get(j);
+            Mob mob = mobs.get(j);
             who.put(book, mob.name + (mob.version.isEmpty() ? "" : " (" + mob.version + ")"));
             what.put(book, spell);
         }
@@ -1530,7 +1530,7 @@ GroupBook groupBook(List<Monster> mobs, List<Map<Style, Pick>> pm, ComputeContex
     }
     boolean recompute = false;
     for (Map<Style, Pick> results : pm) {
-        Dps magic = ownedMagic(results);
+        Result magic = ownedMagic(results);
         if (magic != null && magic.getSpellName() != null && !best.equals(bookOf(ctx.dataset, magic.getSpellName()))) recompute = true;
     }
     var others = new StringBuilder();
@@ -1556,22 +1556,22 @@ static String arceuusIfNotBeaten(double at2, double at3, String summons, String 
 // an Arceuus autocast (the Grasp line); 0 when it owns nothing that
 // casts there. A pinned spell is dropped: the question is what the
 // player would cast on Arceuus.
-double arceuusMagicDps(ComputeContext ctx, List<Monster> mobs, int j) {
+double arceuusMagicDps(Context ctx, List<Mob> mobs, int j) {
     StylePlan plan = stylePlan(ctx, MAGIC, suppliedAcross(mobs));
     Req request = ownedRequestFor(ctx, mobs.get(j), MAGIC, plan.levels, null)
         .withSpell(null).withSpellbookLock("arceuus");
-    List<Dps> out = optimizer.optimize(ctx.dataset, request, optimizer.preparePools(ctx.dataset, request));
+    List<Result> out = optimizer.optimize(ctx.dataset, request, optimizer.preparePools(ctx.dataset, request));
     return out.isEmpty() ? 0 : out.get(0).net;
 }
 
 // The mob's shown owned magic set, or null.
-static Dps ownedMagic(Map<Style, Pick> results) {
+static Result ownedMagic(Map<Style, Pick> results) {
     Pick magic = results.get(MAGIC);
     return magic == null || magic.owned.isEmpty() ? null : magic.owned.get(0);
 }
 
 // Magic is how this mob gets fought: nothing else owned beats it.
-static boolean usesMagic(Map<Style, Pick> results, Dps magic) {
+static boolean usesMagic(Map<Style, Pick> results, Result magic) {
     for (var entry : results.entrySet()) if (entry.getKey() != MAGIC && !entry.getValue().owned.isEmpty() && entry.getValue().owned.get(0).net > magic.net) return false;
     return true;
 }
@@ -1583,20 +1583,20 @@ static String bookOf(Tables dataset, String spell) {
 
 // This mob's first-pass magic set re-cast under `book`: its own dps on
 // its own book, 0 when its staff can cast nothing from the other one.
-double magicDpsUnder(ComputeContext ctx, List<Monster> mobs, int j, Map<Style, Pick> results, String book) {
-    Dps magic = ownedMagic(results);
+double magicDpsUnder(Context ctx, List<Mob> mobs, int j, Map<Style, Pick> results, String book) {
+    Result magic = ownedMagic(results);
     if (book.equals(bookOf(ctx.dataset, magic.getSpellName()))) return magic.net;
     StylePlan plan = stylePlan(ctx, MAGIC, suppliedAcross(mobs));
     Req request = ownedRequestFor(ctx, mobs.get(j), MAGIC, plan.levels, null) .withSpellbookLock(book);
-    Dps cast = optimizer.bestSpellFor(ctx.dataset, request, magic.loadout, new Calc());
+    Result cast = optimizer.bestSpellFor(ctx.dataset, request, magic.kit, new Calc());
     return cast == null ? 0 : cast.net;
 }
 
 // The raid's own boost when EVERY mob is inside the same raid (CoX
 // overload+, ToA salts), else null.
-static BoostProfile suppliedAcross(List<Monster> mobs) {
+static BoostProfile suppliedAcross(List<Mob> mobs) {
     BoostProfile supplied = suppliedBoost(mobs.get(0));
-    for (Monster mob : mobs) if (suppliedBoost(mob) != supplied) return null;
+    for (Mob mob : mobs) if (suppliedBoost(mob) != supplied) return null;
     return supplied;
 }
 
@@ -1606,17 +1606,17 @@ static BoostProfile suppliedAcross(List<Monster> mobs) {
 // combination of base + carried) until the bench is full or nothing
 // gains. Small scale by construction: candidates <= mobs x slots.
 // True when a per-mob optimize answer has nothing usable in front.
-static boolean emptyBest(List<Dps> best) {
+static boolean emptyBest(List<Result> best) {
     return best == null || best.isEmpty() || best.get(0) == null;
 }
 
 // The same-style swap candidate pool: every per-mob free-best item
 // that differs from the base in its slot.
-static Collection<Gear> swapCandidates(Kit base, List<List<Dps>> fb2) {
+static Collection<Gear> swapCandidates(Kit base, List<List<Result>> fb2) {
     LinkedHashMap<Integer, Gear> candidates = new LinkedHashMap<>();
-    for (List<Dps> best : fb2) {
+    for (List<Result> best : fb2) {
         if (emptyBest(best)) continue;
-        for (Gear item : best.get(0).loadout.items()) {
+        for (Gear item : best.get(0).kit.items()) {
             Gear bi = base.get(item.slot);
             if (bi == null || bi.id != item.id) candidates.putIfAbsent(item.id, item);
         }
@@ -1625,7 +1625,7 @@ static Collection<Gear> swapCandidates(Kit base, List<List<Dps>> fb2) {
 }
 
 List<Gear> chooseSwaps(Calc calc, Kit base,
-    List<Req> rq, double[] weights, List<List<Dps>> fb2, int bfs) {
+    List<Req> rq, double[] weights, List<List<Result>> fb2, int bfs) {
     List<Gear> carried = new ArrayList<>();
     if (bfs <= 0) return carried;
     Collection<Gear> candidates = swapCandidates(base, fb2);
@@ -1654,7 +1654,7 @@ double hpWeightedTotal(Calc calc, Kit base,
     List<Gear> carried, List<Req> rq, double[] weights) {
     double sum = 0;
     for (int j = 0; j < rq.size(); j++) {
-        Dps worn = calcR(calc, rq.get(j), bestWorn(calc, rq.get(j), base, carried));
+        Result worn = calcR(calc, rq.get(j), bestWorn(calc, rq.get(j), base, carried));
         sum += worth(worn == null ? 0 : worn.net, weights[j], rq.get(j).monster);
     }
     return sum;
@@ -1668,22 +1668,22 @@ double hpWeightedTotal(Calc calc, Kit base,
 // player does NOT own (field bug 2026-08-14: kit-backed cards showed
 // the WHOLE set's value - calculate() defaults purchaseCost to
 // loadout.cost, and only the beam path was overwriting it).
-static int unownedValue(Kit loadout, Owned owned) {
-    if (loadout == null) return 0;
+static int unownedValue(Kit kit, Owned owned) {
+    if (kit == null) return 0;
     long total = 0;
-    for (Gear item : loadout.items()) if (owned == null || !owned.owns(item.id)) total += item.getPriceOrZero();
+    for (Gear item : kit.items()) if (owned == null || !owned.owns(item.id)) total += item.cost();
     return (int) min(Integer.MAX_VALUE, total);
 }
 
-Dps calcR(Calc calc, Req req, Kit loadout) {
-    if (loadout != null) {
+Result calcR(Calc calc, Req req, Kit kit) {
+    if (kit != null) {
         Set<Integer> excluded = req.excludedItems;
         // A per-mob SIM is pretend-owned for THAT mob only (field bug
         // 2026-07-18: a rapier simmed vs one group member leaked into
         // every mob's shared answer) - on the owned side, a loadout may
         // only wear what this request's bank or dreams grant.
         boolean ownedOnly = req.candidateMode == CandidateMode.OWNED_ONLY;
-        for (Gear item : loadout.items()) {
+        for (Gear item : kit.items()) {
             if (excluded != null && excluded.contains(item.id)) return null;
             if (ownedOnly && !req.oi.owns(item.id) && !req.isDream(item.id)) return null;
         }
@@ -1692,30 +1692,30 @@ Dps calcR(Calc calc, Req req, Kit loadout) {
         // passes are dps-greedy, so without this a second member's
         // pin would never be worn against it.
         for (var pin : req.pinnedItems.entrySet()) {
-            Gear worn = loadout.get(pin.getKey());
+            Gear worn = kit.get(pin.getKey());
             if (worn == null || worn.id != pin.getValue()) return null;
         }
         // So do the set rules and the risk cap: a kit-built set (one style's
         // weapon in another's armour) is a set the search never vetted (field
         // report 2026-10-27: Maggot King melee wore 4 prayer under prayer >= 10).
-        if (req.setRules != null && !req.setRules.holds(loadout)) return null;
+        if (req.setRules != null && !req.setRules.holds(kit)) return null;
         RiskGuard risk = RiskGuard.of(data, req);
-        if (risk != null && risk.vetoes(loadout, null)) return null;
+        if (risk != null && risk.vetoes(kit, null)) return null;
     }
     // An auto-spell magic request scores its best autocast, the pick the
     // single-mob optimizer makes (ISS-01M5K9KFJH7EZ0GMAKNGZ4K2JG).
     // Autocasting weapons only (staves, wands): a melee weapon's hand-cast
     // spell must not make magic look viable and reshape the kit.
-    if (loadout != null && req.style == MAGIC && req.isAutoSpell()
-        && loadout.getWeapon() != null && (loadout.getWeapon().categoryLower.contains("staff")
-            || loadout.getWeapon().categoryLower.contains("wand"))) {
-        Dps cast = optimizer.bestSpellFor(data, req, loadout, calc);
+    if (kit != null && req.style == MAGIC && req.isAutoSpell()
+        && kit.weapon() != null && (kit.weapon().categoryLower.contains("staff")
+            || kit.weapon().categoryLower.contains("wand"))) {
+        Result cast = optimizer.bestSpellFor(data, req, kit, calc);
         // No legal autocast (a melee weapon on a magic card): keep the
         // plain score the roster has always read - a null here reads as
         // "cannot fight this way" and reshapes the whole kit.
         if (cast != null) return cast;
     }
-    return calc.calculate(req, loadout);
+    return calc.calculate(req, kit);
 }
 
 // The trip inventory while fighting ONE mob: the roster PLAN (the
@@ -1739,7 +1739,7 @@ static List<Gear> inventoryFor(Collection<Gear> plan, Gear specC, Kit worn) {
 // gear". Cost = bench slots consumed; a weapon the bench already
 // carries as the spec weapon costs nothing extra.
 @AllArgsConstructor
-static class SwapBundle {
+static class Bundle {
     final Style style;
     final List<Gear> items;
     final int cost;
@@ -1748,7 +1748,7 @@ static class SwapBundle {
 // The chosen kit: same-style single swaps + cross-style bundles.
 static class KitAnswer {
     final List<Gear> singles = new ArrayList<>();
-    final List<SwapBundle> bundles = new ArrayList<>();
+    final List<Bundle> bundles = new ArrayList<>();
     double total;
 }
 
@@ -1756,53 +1756,53 @@ static class KitAnswer {
 // every worn item present in the base or carried. This is what makes
 // a BIG bench an EASY problem (field insight 2026-07-17): at the
 // limit every mob simply wears its own best owned set, exactly.
-static Dps coverableBest(List<Dps> fb, Kit base, List<Gear> carried) {
+static Result coverableBest(List<Result> fb, Kit base, List<Gear> carried) {
     if (emptyBest(fb)) return null;
     Set<Integer> have = base.ids();
     for (Gear item : carried) have.add(item.id);
-    for (Gear item : fb.get(0).loadout.items()) if (!have.contains(item.id)) return null;
+    for (Gear item : fb.get(0).kit.items()) if (!have.contains(item.id)) return null;
     return fb.get(0);
 }
 
 // Wear a bundle into the base set; null when it cannot be worn
 // honestly (shield under a 2h, projectile weapon with no ammo).
-static Kit applyBundle(Kit base, SwapBundle bundle) {
+static Kit applyBundle(Kit base, Bundle bundle) {
     Kit out = base;
     for (Gear item : bundle.items) {
         Kit next = withSwap(out, item);
         if (next == null) return null;
         out = next;
     }
-    Gear weapon = out.getWeapon();
+    Gear weapon = out.weapon();
     Gear ammo = out.get(AMMO);
     if (weapon != null && ammo != null && !compatible(ammo, weapon)) {
         // The base set's quiver does not fit the swapped weapon -
         // strip it rather than let its bonuses feed a false roll.
         out = out.with(AMMO, null);
     }
-    if (!compatible(out.get(AMMO), out.getWeapon())) return null; // a projectile weapon carried without its ammo
+    if (!compatible(out.get(AMMO), out.weapon())) return null; // a projectile weapon carried without its ammo
     return out;
 }
 
 // Cross-style bundle candidates for a primary base: the other styles'
 // shared and per-mob free-best weapons, each offered bare and (when the
 // source set wears ammo) with its ammo.
-static List<SwapBundle> bundleCandidates(Style primary, Kit base,
-    Gear specC, Map<Style, SharedSide> sides) {
-    List<SwapBundle> out = new ArrayList<>();
+static List<Bundle> bundleCandidates(Style primary, Kit base,
+    Gear specC, Map<Style, Side> sides) {
+    List<Bundle> out = new ArrayList<>();
     Set<Long> seen = new HashSet<>();
     for (var entry : sides.entrySet()) {
         Style style = entry.getKey();
         if (style == primary) continue;
         List<Kit> sources = new ArrayList<>();
         sources.add(entry.getValue().shared);
-        for (List<Dps> best : entry.getValue().bests) if (!emptyBest(best)) sources.add(best.get(0).loadout);
+        for (List<Result> best : entry.getValue().bests) if (!emptyBest(best)) sources.add(best.get(0).kit);
         for (Kit source : sources) {
-            Gear weapon = source.getWeapon();
-            if (weapon == null || (base.getWeapon() != null && base.getWeapon().id == weapon.id)) continue;
+            Gear weapon = source.weapon();
+            if (weapon == null || (base.weapon() != null && base.weapon().id == weapon.id)) continue;
             Gear ammo = brought(source, base, AMMO);
             int sf = specC != null && specC.id == weapon.id ? 1 : 0;
-            if (seen.add(weapon.id * 2L)) out.add(new SwapBundle(style, singletonList(weapon), max(0, 1 - sf)));
+            if (seen.add(weapon.id * 2L)) out.add(new Bundle(style, singletonList(weapon), max(0, 1 - sf)));
             if (ammo != null && seen.add(weapon.id * 2L + 1)) {
                 List<Gear> items = new ArrayList<>();
                 items.add(weapon);
@@ -1813,7 +1813,7 @@ static List<SwapBundle> bundleCandidates(Style primary, Kit base,
                 // swap items are added").
                 Gear cape = source.get(CAPE);
                 if (RangedAmmo.retrievable(ammo) && RangedAmmo.avasDevice(cape) && !RangedAmmo.avasDevice(base.get(CAPE))) items.add(cape);
-                out.add(new SwapBundle(style, items, max(0, items.size() - sf)));
+                out.add(new Bundle(style, items, max(0, items.size() - sf)));
             }
         }
     }
@@ -1824,9 +1824,9 @@ static List<SwapBundle> bundleCandidates(Style primary, Kit base,
 // challenged by every carried bundle rolled under its own style, and
 // by any style's FREE BEST the kit can fully assemble - the best of
 // every style's shownFor (only its dps is read).
-Dps kitBest(Calc calc, Kit base, Style primary,
-    List<Gear> singles, List<SwapBundle> bundles, List<Gear> carried, Map<Style, SharedSide> sides, int mi) {
-    Dps best = null;
+Result kitBest(Calc calc, Kit base, Style primary,
+    List<Gear> singles, List<Bundle> bundles, List<Gear> carried, Map<Style, Side> sides, int mi) {
+    Result best = null;
     for (Style s : sides.keySet()) best = better(best, shownFor(calc, base, primary, singles, bundles, carried, sides, mi, s));
     return best;
 }
@@ -1836,13 +1836,13 @@ Dps kitBest(Calc calc, Kit base, Style primary,
 // any style whose free best the kit can fully assemble shows it exactly
 // (the best of the three, the earlier on ties); null when the style has
 // no answer on this kit.
-Dps shownFor(Calc calc, Kit base, Style primary,
-    List<Gear> singles, List<SwapBundle> bundles, List<Gear> carried,
-    Map<Style, SharedSide> sides, int mi, Style s) {
-    SharedSide side = sides.get(s);
+Result shownFor(Calc calc, Kit base, Style primary,
+    List<Gear> singles, List<Bundle> bundles, List<Gear> carried,
+    Map<Style, Side> sides, int mi, Style s) {
+    Side side = sides.get(s);
     Req req = side.rq.get(mi);
-    Dps result = s == primary ? calcR(calc, req, bestWorn(calc, req, base, singles)) : null;
-    for (SwapBundle bundle : bundles) {
+    Result result = s == primary ? calcR(calc, req, bestWorn(calc, req, base, singles)) : null;
+    for (Bundle bundle : bundles) {
         Kit seeded = bundle.style == s ? applyBundle(base, bundle) : null;
         if (seeded != null) result = better(result, calcR(calc, req, bestWorn(calc, req, seeded, singles)));
     }
@@ -1856,7 +1856,7 @@ Dps shownFor(Calc calc, Kit base, Style primary,
 // testing a candidate against the roster re-evaluates only the mobs
 // it could matter to, and repeat evaluations are table lookups.
 double evalMobDps(Calc calc, Kit base, Style primary,
-    List<Gear> singles, List<SwapBundle> bundles, String bundlesKey, Map<Style, SharedSide> sides,
+    List<Gear> singles, List<Bundle> bundles, String bundlesKey, Map<Style, Side> sides,
     Set<Integer> relevant, int mi, Map<String, Double> memo) {
     List<Gear> rs = new ArrayList<>();
     List<Integer> ids = new ArrayList<>();
@@ -1870,15 +1870,15 @@ double evalMobDps(Calc calc, Kit base, Style primary,
     String key = mi + "|" + bundlesKey + "|" + ids;
     Double hit = memo.get(key);
     if (hit != null) return hit;
-    Dps shown = kitBest(calc, base, primary, rs, bundles, carriedOf(rs, bundles), sides, mi);
+    Result shown = kitBest(calc, base, primary, rs, bundles, carriedOf(rs, bundles), sides, mi);
     double dps = shown == null ? 0 : shown.net;
     memo.put(key, dps);
     return dps;
 }
 
-static String bundlesKeyOf(List<SwapBundle> bundles) {
+static String bundlesKeyOf(List<Bundle> bundles) {
     List<String> parts = new ArrayList<>();
-    for (SwapBundle bundle : bundles) {
+    for (Bundle bundle : bundles) {
         var part = new StringBuilder().append(bundle.style.ordinal()).append(':');
         for (Gear item : bundle.items) part.append(item.id).append(',');
         parts.add(part.toString());
@@ -1893,7 +1893,7 @@ static String bundlesKeyOf(List<SwapBundle> bundles) {
 // candidate list, so a generous budget can assemble the other style's
 // FULL set, not just its weapon. The other styles' weapons are excluded
 // because a weapon swap is a bundle, not a single.
-static List<Gear> crossStylePool(Kit base, Style primary, Map<Style, SharedSide> sides) {
+static List<Gear> crossStylePool(Kit base, Style primary, Map<Style, Side> sides) {
     List<Gear> pool = new ArrayList<>(swapCandidates(base, sides.get(primary).bests));
     for (Style s : sides.keySet()) {
         if (s == primary) continue;
@@ -1912,16 +1912,16 @@ static List<Gear> crossStylePool(Kit base, Style primary, Map<Style, SharedSide>
 // with cost-0 bundles (the spec weapon doubling as the other style's
 // weapon) fitting even a full bench.
 KitAnswer chooseKit(Calc calc, Kit base, Style primary,
-    Collection<Gear> singleCandidates, List<SwapBundle> bundleCandidates, Map<Style, SharedSide> sides,
-    List<Monster> mobs, int slots, Map<String, Double> memo) {
+    Collection<Gear> singleCandidates, List<Bundle> bundleCandidates, Map<Style, Side> sides,
+    List<Mob> mobs, int slots, Map<String, Double> memo) {
     List<Gear> allNeeded = new ArrayList<>();
     double idealTotal = 0;
     for (int j = 0; j < mobs.size(); j++) {
         Style answer = answerFor(sides, j);
         if (answer == null) continue;
-        Dps winner = sides.get(answer).bests.get(j).get(0);
+        Result winner = sides.get(answer).bests.get(j).get(0);
         idealTotal += worth(winner.net, kitWeight(mobs.get(j)), mobs.get(j));
-        for (Gear item : winner.loadout.items()) {
+        for (Gear item : winner.kit.items()) {
             Gear bi = base.get(item.slot);
             if ((bi == null || bi.id != item.id)
                 && allNeeded.stream().noneMatch(i -> i.id == item.id)) {
@@ -1947,10 +1947,10 @@ KitAnswer chooseKit(Calc calc, Kit base, Style primary,
     List<Set<Integer>> rbm = new ArrayList<>();
     for (int j = 0; j < n; j++) {
         Set<Integer> relevant = new HashSet<>();
-        for (SharedSide styleSide : sides.values()) {
-            List<Dps> best = styleSide.bests.get(j);
+        for (Side styleSide : sides.values()) {
+            List<Result> best = styleSide.bests.get(j);
             if (emptyBest(best)) continue;
-            for (Gear item : best.get(0).loadout.items()) {
+            for (Gear item : best.get(0).kit.items()) {
                 relevant.add(item.id);
                 mbi.computeIfAbsent(item.id, k -> new HashSet<>()).add(j);
             }
@@ -1970,7 +1970,7 @@ KitAnswer chooseKit(Calc calc, Kit base, Style primary,
     }
     while (true) {
         Gear bestSingle = null;
-        SwapBundle bb = null;
+        Bundle bb = null;
         double bestTotal = current;
         int bc = 0;
         String bundlesKey = bundlesKeyOf(kit.bundles);
@@ -1992,7 +1992,7 @@ KitAnswer chooseKit(Calc calc, Kit base, Style primary,
                 bc = 1;
             }
         }
-        for (SwapBundle candidate : bundleCandidates) {
+        for (Bundle candidate : bundleCandidates) {
             if (used + candidate.cost > slots || kit.bundles.contains(candidate)) continue;
             // A new bundle opens a style path for every mob.
             kit.bundles.add(candidate);
@@ -2030,7 +2030,7 @@ KitAnswer chooseKit(Calc calc, Kit base, Style primary,
 // under a 2h weapon.
 Kit bestWorn(Calc calc, Req req, Kit base, List<Gear> carried) {
     Kit worn = base;
-    Dps wr = calcR(calc, req, worn);
+    Result wr = calcR(calc, req, worn);
     double wd = wr == null ? 0 : wr.net;
     boolean improved = true;
     Set<Integer> applied = new HashSet<>();
@@ -2043,7 +2043,7 @@ Kit bestWorn(Calc calc, Req req, Kit base, List<Gear> carried) {
             if (applied.contains(swap.id)) continue;
             Kit trial = withSwap(worn, swap);
             if (trial == null) continue;
-            Dps r = calcR(calc, req, trial);
+            Result r = calcR(calc, req, trial);
             double dps = r == null ? 0 : r.net;
             if (dps > bd + EPS) {
                 bd = dps;
@@ -2069,7 +2069,7 @@ static Kit withSlot(Kit base, Slot slot, Gear item) {
 
 static Kit withSwap(Kit base, Gear swap) {
     Slot slot = swap.slot;
-    Gear weapon = base.getWeapon();
+    Gear weapon = base.weapon();
     if (slot == SHIELD && weapon != null && weapon.twoh) return null; // no shield under a 2h
     Kit out = withSlot(base, slot, swap);
     return slot == WEAPON && swap.twoh ? withSlot(out, SHIELD, null) : out;
@@ -2083,20 +2083,20 @@ static Kit withSwap(Kit base, Gear swap) {
 // mob drops out of the decision naturally ("unless you can't hit it").
 // Candidate pool = each mob's own best set; a compromise that is
 // nobody's #1 is not considered (heuristic).
-Kit chooseSharedLoadout(Calc calc, List<List<Dps>> bests, List<Req> rq, double[] weights) {
+Kit chooseSharedLoadout(Calc calc, List<List<Result>> bests, List<Req> rq, double[] weights) {
     List<Kit> candidates = new ArrayList<>();
-    for (List<Dps> b : bests) if (!emptyBest(b)) candidates.add(b.get(0).loadout);
+    for (List<Result> b : bests) if (!emptyBest(b)) candidates.add(b.get(0).kit);
     Kit best = null;
     double bs = Double.NEGATIVE_INFINITY;
-    for (Kit loadout : candidates) {
+    for (Kit kit : candidates) {
         double sum = 0;
         for (int j = 0; j < rq.size(); j++) {
-            Dps r = calcR(calc, rq.get(j), loadout);
+            Result r = calcR(calc, rq.get(j), kit);
             sum += worth(r == null ? 0 : r.net, weights[j], rq.get(j).monster);
         }
         if (sum > bs + EPS) {
             bs = sum;
-            best = loadout;
+            best = kit;
         }
     }
     return best;
@@ -2105,7 +2105,7 @@ Kit chooseSharedLoadout(Calc calc, List<List<Dps>> bests, List<Req> rq, double[]
 // Every style's plan, member requests and optimizes (pass A), the
 // optimizes cached; null when superseded or stopped. A single mob
 // runs it too, so its cards read their six optimizes back.
-Map<Style, StyleWork> passA(List<Monster> mobs, ComputeContext ctx, long ticket) {
+Map<Style, StyleWork> passA(List<Mob> mobs, Context ctx, long ticket) {
     int n = mobs.size();
     Map<Style, StyleWork> works = new EnumMap<>(Style.class);
     // PASS A (field fix 2026-07-17: the load-time wall was the 2x3xN
@@ -2121,7 +2121,7 @@ Map<Style, StyleWork> passA(List<Monster> mobs, ComputeContext ctx, long ticket)
         // The roster assumes the raid's own boost when EVERY mob is
         // inside the same raid (CoX overload+, ToA salts).
         BoostProfile supplied = suppliedBoost(mobs.get(0));
-        for (Monster mob : mobs) {
+        for (Mob mob : mobs) {
             if (suppliedBoost(mob) != supplied) {
                 supplied = null;
                 break;
@@ -2130,13 +2130,13 @@ Map<Style, StyleWork> passA(List<Monster> mobs, ComputeContext ctx, long ticket)
         var w = new StyleWork(n);
         works.put(style, w);
         w.plan = stylePlan(ctx, style, supplied);
-        for (Monster mob : mobs) {
+        for (Mob mob : mobs) {
             w.ownedReqs.add(ownedRequestFor(ctx, mob, style, w.plan.levels, null));
             w.greqs.add(gameRequestFor(ctx, mob, style, w.plan.gameLevels, null));
         }
         for (int j = 0; j < n; j++) {
             int index = j;
-            Monster mob = mobs.get(index);
+            Mob mob = mobs.get(index);
             ot.add(() -> w.ownedArr[index] = optimizeCached(mob, style, false, ctx, w.ownedReqs.get(index), ticket));
             ot.add(() -> w.gameArr[index] = optimizeCached(mob, style, true, ctx, w.greqs.get(index), ticket));
         }
@@ -2171,12 +2171,12 @@ boolean fanOut(List<Callable<Object>> tasks, long ticket) {
 // pool (ISS-01M64GNB852CBYVVWE29A9HJK4, Andrew 2026-10-29: "Mode picks
 // feed the kit"): applyMode's pick replaces the member's best before the
 // kit is built, and its verdict waits for the card's trade.
-boolean sweep(List<Monster> mobs, ComputeContext ctx, long ticket, Map<Style, StyleWork> works) {
+boolean sweep(List<Mob> mobs, Context ctx, long ticket, Map<Style, StyleWork> works) {
     List<Callable<Object>> st = new ArrayList<>();
     for (StyleWork w : works.values()) {
         for (int j = 0; j < mobs.size(); j++) {
             int index = j;
-            List<Dps> ob = w.ownedArr[j];
+            List<Result> ob = w.ownedArr[j];
             if (ob == null || ob.isEmpty()) continue;
             st.add(() -> {
                 w.trades[index] = applyMode(ctx, w.ownedReqs.get(index), ob, mobs.get(index), ticket, new LoadoutOptimizer());
@@ -2191,7 +2191,7 @@ boolean sweep(List<Monster> mobs, ComputeContext ctx, long ticket, Map<Style, St
 // (ISS-01M64GNB852CBYVVWE29A9HJK4): Max DPS first, each mode card's trade
 // reads against it, as a single search's reads its own max-DPS set. Pass
 // A's optimizes are cache hits the second time.
-List<Map<Style, Pick>> computeStyleAcross(List<Monster> mobs, ComputeContext ctx, long ticket) {
+List<Map<Style, Pick>> computeStyleAcross(List<Mob> mobs, Context ctx, long ticket) {
     List<Map<Style, Pick>> max = ctx.mode == MAX_DPS ? null : styleAcross(mobs, ctx, ticket, null);
     return ctx.mode != MAX_DPS && max == null ? null : styleAcross(mobs, ctx, ticket, max);
 }
@@ -2203,7 +2203,7 @@ List<Map<Style, Pick>> computeStyleAcross(List<Monster> mobs, ComputeContext ctx
 // and each member re-wears by the mode; without it under a mode this IS
 // that Max DPS answer, and skips the swap strips nobody sees. Returns
 // null if the request was superseded mid-compute.
-List<Map<Style, Pick>> styleAcross(List<Monster> mobs, ComputeContext ctx, long ticket,
+List<Map<Style, Pick>> styleAcross(List<Mob> mobs, Context ctx, long ticket,
     List<Map<Style, Pick>> max) {
     int n = mobs.size();
     List<Map<Style, Pick>> pm = new ArrayList<>();
@@ -2211,18 +2211,18 @@ List<Map<Style, Pick>> styleAcross(List<Monster> mobs, ComputeContext ctx, long 
     var calc = new Calc();
     // Per-style state the cross-style kit passes reuse after the loop -
     // one pass for the Yours side, one for the BiS side.
-    Map<Style, SharedSide> ownedSides = new EnumMap<>(Style.class);
-    Map<Style, SharedSide> gameSides = new EnumMap<>(Style.class);
+    Map<Style, Side> ownedSides = new EnumMap<>(Style.class);
+    Map<Style, Side> gameSides = new EnumMap<>(Style.class);
     Map<Style, StyleWork> works = passA(mobs, ctx, ticket);
     if (works == null || max != null && !sweep(mobs, ctx, ticket, works)) return null;
     // Each side's free bests, every style together: a style's shared kit
     // answers to the members fought with it (styleUseWeights).
-    Map<Style, List<List<Dps>>> obs = new EnumMap<>(Style.class);
-    Map<Style, List<List<Dps>>> gbs = new EnumMap<>(Style.class);
+    Map<Style, List<List<Result>>> obs = new EnumMap<>(Style.class);
+    Map<Style, List<List<Result>>> gbs = new EnumMap<>(Style.class);
     for (Style style : concreteValues()) {
         StyleWork w = works.get(style);
-        List<List<Dps>> ob2 = new ArrayList<>();
-        List<List<Dps>> gb2 = new ArrayList<>();
+        List<List<Result>> ob2 = new ArrayList<>();
+        List<List<Result>> gb2 = new ArrayList<>();
         for (int j = 0; j < n; j++) {
             ob2.add(w.ownedArr[j] == null ? new ArrayList<>() : w.ownedArr[j]);
             gb2.add(w.gameArr[j] == null ? new ArrayList<>() : w.gameArr[j]);
@@ -2234,11 +2234,11 @@ List<Map<Style, Pick>> styleAcross(List<Monster> mobs, ComputeContext ctx, long 
         StyleWork w = works.get(style);
         List<Req> ownedReqs = w.ownedReqs;
         List<Req> greqs = w.greqs;
-        List<List<Dps>> ob2 = obs.get(style);
-        List<List<Dps>> gb2 = gbs.get(style);
-        SharedSide ownedSide = sharedSideFor(calc, ctx, mobs, ownedReqs, ob2, ctx.eff,
+        List<List<Result>> ob2 = obs.get(style);
+        List<List<Result>> gb2 = gbs.get(style);
+        Side ownedSide = sharedSideFor(calc, ctx, mobs, ownedReqs, ob2, ctx.eff,
             styleUseWeights(mobs, style, obs));
-        SharedSide gs = sharedSideFor(calc, ctx, mobs, greqs, gb2, null, styleUseWeights(mobs, style, gbs));
+        Side gs = sharedSideFor(calc, ctx, mobs, greqs, gb2, null, styleUseWeights(mobs, style, gbs));
         Kit sharedOwned = ownedSide.shared;
         Kit sg = gs.shared;
         Spec[] specs = ownedSide.specOptions.isEmpty() ? new Spec[n] : ownedSide.specOptions.get(0);
@@ -2273,26 +2273,26 @@ List<Map<Style, Pick>> styleAcross(List<Monster> mobs, ComputeContext ctx, long 
         // actually wear across the roster - the inventory view shows
         // plan-minus-worn, so displaced pieces no mob uses drop out.
         var plan = new LinkedHashMap<Integer, Gear>();
-        for (Dps shown : ownedSide.shown) if (shown != null) pack(plan, shown.loadout.items());
+        for (Result shown : ownedSide.shown) if (shown != null) pack(plan, shown.kit.items());
         pack(plan, Arrays.asList(carriedSlots[1], carriedSlots[2]));
         for (int j = 0; j < n; j++) {
-            Monster mob = mobs.get(j);
+            Mob mob = mobs.get(j);
             // The single-mob post-passes the roster shown sets never got
             // (field reports 2026-08-09): the Dizana's quiver relocation,
             // and the mandatory-recoil swap (a Zulrah roster recommended
             // sets with no recoil gear).
-            Dps os = postPass(ctx, ownedReqs.get(j), ownedSide.shown[j]);
-            Dps gameShown = postPass(ctx, greqs.get(j), gs.shown[j]);
+            Result os = postPass(ctx, ownedReqs.get(j), ownedSide.shown[j]);
+            Result gameShown = postPass(ctx, greqs.get(j), gs.shown[j]);
             // calculate() returns null vs an immune mob (the TD shield
             // phases) - an honest empty list, never a null element the
             // card would trip over.
-            List<Dps> ol = new ArrayList<>();
+            List<Result> ol = new ArrayList<>();
             if (os != null) ol.add(os);
             Spec spec = specs[j];
             Spec gameSpec = gameSpecs[j];
-            Result incoming = inc(mob, sharedOwned, ctx, style);
-            Result gameIncoming = inc(mob, sg, ctx, style);
-            Kit worn = os == null ? sharedOwned : os.loadout;
+            Taken incoming = inc(mob, sharedOwned, ctx, style);
+            Taken gameIncoming = inc(mob, sg, ctx, style);
+            Kit worn = os == null ? sharedOwned : os.kit;
             List<Gear> bench = sharedOwned == null ? List.of() : inventoryFor(plan.values(), carriedSlots[0], worn);
             List<Gear> gameBench = gameSlots[0] == null ? List.of() : gameSlots[2] == null ? singletonList(gameSlots[0])
                 : Arrays.asList(gameSlots[0], gameSlots[2]);
@@ -2326,7 +2326,7 @@ List<Map<Style, Pick>> styleAcross(List<Monster> mobs, ComputeContext ctx, long 
                 // carried spec drops. BiS keeps its pre-kit answer whole.
                 Half oh = kitHalf(ov, ownedSides, s, j, mobs.get(j), ctx);
                 boolean oka = oh != null;
-                List<Dps> ol = oka ? new ArrayList<>(List.of(oh.r)) : old.owned;
+                List<Result> ol = oka ? new ArrayList<>(List.of(oh.r)) : old.owned;
                 // The single-mob post-passes on whichever shown set won
                 // (base-shared or kit-backed): quiver relocation and the
                 // mandatory-recoil swap - the kit's shownByMob sets bypass
@@ -2369,25 +2369,25 @@ List<Map<Style, Pick>> styleAcross(List<Monster> mobs, ComputeContext ctx, long 
 // it (unless its sweep had no damage to rank by), then its trade reads
 // against its card in the group's Max DPS answer b - kept Max DPS, with
 // the sweep's reason, when the set is the same.
-void modeCard(Calc calc, ComputeContext ctx, Monster mob, Style s, StyleWork w, int j,
+void modeCard(Calc calc, Context ctx, Mob mob, Style s, StyleWork w, int j,
     Pick sr, Pick b) {
     Req req = w.ownedReqs.get(j);
     ModeTrade sweep = w.trades[j];
-    Dps shown = sr.owned.get(0);
+    Result shown = sr.owned.get(0);
     if (sweep != null && (sweep.reason == null || NO_SAFER.equals(sweep.reason))) {
-        Dps worn = modeWear(calc, ctx, req, mob, shown, sr.bench, w.picks[j]);
+        Result worn = modeWear(calc, ctx, req, mob, shown, sr.bench, w.picks[j]);
         if (worn != shown) {
             worn = postPass(ctx, req, worn);
-            sr.bench = rebench(sr.bench, shown.loadout, worn.loadout);
+            sr.bench = rebench(sr.bench, shown.kit, worn.kit);
             sr.owned.set(0, worn);
-            sr.incoming = inc(mob, worn.loadout, ctx, s);
+            sr.incoming = inc(mob, worn.kit, ctx, s);
             verified(sr, ctx.dataset, req, w.greqs.get(j));
             shown = worn;
         }
     }
-    Dps base = b.owned.get(0);
+    Result base = b.owned.get(0);
     double bd = b.incoming == null ? 0 : b.incoming.tot;
-    sr.modeTrade = shown.loadout.ids().equals(base.loadout.ids())
+    sr.modeTrade = shown.kit.ids().equals(base.kit.ids())
         ? new ModeTrade(ctx.mode, 0, 0, sweep != null && sweep.reason != null ? sweep.reason : "no safer set carried")
         : new ModeTrade(ctx.mode, (int) round((1 - shown.dps / base.dps) * 100),
             bd <= 0 || sr.incoming == null ? 0 : (int) round((1 - sr.incoming.tot / bd) * 100), null);
@@ -2397,18 +2397,18 @@ void modeCard(Calc calc, ComputeContext ctx, Monster mob, Style s, StyleWork w, 
 // carries: bestWorn's greedy wear ranked by the mode (compareRungs), or
 // its own sweep pick when the shown set and the carried items cover it
 // and it ranks higher. Shown itself when nothing ranks higher.
-Dps modeWear(Calc calc, ComputeContext ctx, Req req, Monster mob,
-    Dps shown, List<Gear> carried, Dps pick) {
-    Dps worn = shown;
+Result modeWear(Calc calc, Context ctx, Req req, Mob mob,
+    Result shown, List<Gear> carried, Result pick) {
+    Result worn = shown;
     Step wr = rungOf(ctx, mob, req.style, worn);
     Set<Integer> applied = new HashSet<>();
     while (true) {
-        Dps next = null;
+        Result next = null;
         Gear step = null;
         Step nr = wr;
         for (Gear swap : carried) {
-            Kit trial = applied.contains(swap.id) ? null : withSwap(worn.loadout, swap);
-            Dps r = trial == null ? null : calcR(calc, req, trial);
+            Kit trial = applied.contains(swap.id) ? null : withSwap(worn.kit, swap);
+            Result r = trial == null ? null : calcR(calc, req, trial);
             Step rr = r == null ? null : rungOf(ctx, mob, req.style, r);
             if (rr != null && compareRungs(ctx.mode, rr, nr) > 0) {
                 next = r;
@@ -2421,7 +2421,7 @@ Dps modeWear(Calc calc, ComputeContext ctx, Req req, Monster mob,
         wr = nr;
         applied.add(step.id);
     }
-    Dps cover = pick == null ? null : coverableBest(singletonList(pick), shown.loadout, carried);
+    Result cover = pick == null ? null : coverableBest(singletonList(pick), shown.kit, carried);
     return cover != null && compareRungs(ctx.mode, rungOf(ctx, mob, req.style, cover), wr) > 0 ? cover : worn;
 }
 
@@ -2442,18 +2442,18 @@ static class StyleWork {
     StylePlan plan;
     final List<Req> ownedReqs = new ArrayList<>();
     final List<Req> greqs = new ArrayList<>();
-    final List<Dps>[] ownedArr;
-    final List<Dps>[] gameArr;
+    final List<Result>[] ownedArr;
+    final List<Result>[] gameArr;
     Spec[] specs;
     Spec[] gameSpecs;
     final ModeTrade[] trades;
-    final Dps[] picks;
+    final Result[] picks;
 
     StyleWork(int n) {
         ownedArr = new List[n];
         gameArr = new List[n];
         trades = new ModeTrade[n];
-        picks = new Dps[n];
+        picks = new Result[n];
     }
 }
 
@@ -2462,21 +2462,21 @@ static class StyleWork {
 // where calculate() has nothing - the TD shield phases) and the ranked
 // shared-spec options - the kit pass's per-style input.
 @RequiredArgsConstructor
-static class SharedSide {
+static class Side {
     final List<Req> rq;
-    final List<List<Dps>> bests;
+    final List<List<Result>> bests;
     // Each member's say in this style's kit (styleUseWeights).
     final double[] weights;
     Kit shared;
-    Dps[] shown;
+    Result[] shown;
     List<Spec[]> specOptions = List.of();
 }
 
 // The side's shared set re-shown per mob, with its shared spec and the
 // Lightbearer arbitration on top. owned == null is the BiS side.
-SharedSide sharedSideFor(Calc calc, ComputeContext ctx, List<Monster> mobs,
-    List<Req> rq, List<List<Dps>> bests, Owned owned, double[] weights) {
-    var side = new SharedSide(rq, bests, weights);
+Side sharedSideFor(Calc calc, Context ctx, List<Mob> mobs,
+    List<Req> rq, List<List<Result>> bests, Owned owned, double[] weights) {
+    var side = new Side(rq, bests, weights);
     side.shared = chooseSharedLoadout(calc, bests, rq, weights);
     side.shown = shownAcross(calc, rq, side.shared);
     if (ctx.maxSwaps >= 1 && ctx.p.specWeapon) {
@@ -2492,8 +2492,8 @@ SharedSide sharedSideFor(Calc calc, ComputeContext ctx, List<Monster> mobs,
 }
 
 // Each mob's result on the shared set (all null without one).
-Dps[] shownAcross(Calc calc, List<Req> rq, Kit shared) {
-    Dps[] shown = new Dps[rq.size()];
+Result[] shownAcross(Calc calc, List<Req> rq, Kit shared) {
+    Result[] shown = new Result[rq.size()];
     for (int j = 0; shared != null && j < shown.length; j++) shown[j] = calcR(calc, rq.get(j), shared);
     return shown;
 }
@@ -2506,11 +2506,11 @@ Dps[] shownAcross(Calc calc, List<Req> rq, Kit shared) {
 // weighted shared-set dps + top shared-spec value) and adopt the
 // variant on a strict win - the single-mob arbitration's argmax,
 // at the shared-set altitude.
-void adoptLightbearer(Calc calc, ComputeContext ctx, List<Monster> mobs,
-    List<Req> rq, Owned owned, SharedSide side) {
+void adoptLightbearer(Calc calc, Context ctx, List<Mob> mobs,
+    List<Req> rq, Owned owned, Side side) {
     Kit variant = lightbearerVariant(ctx.dataset, side.shared, rq, owned);
     if (variant == null) return;
-    Dps[] shown = shownAcross(calc, rq, variant);
+    Result[] shown = shownAcross(calc, rq, variant);
     double bt = topSpecScore(side.specOptions, side.weights, side.shown, mobs);
     double lt = 0;
     for (int j = 0; j < shown.length; j++) {
@@ -2534,11 +2534,11 @@ static void pack(Map<Integer, Gear> plan, Collection<Gear> items) {
 
 // The style whose free best answers mob j with the most dps (the
 // earlier on ties), or null when no style has an answer.
-static Style answerFor(Map<Style, SharedSide> sides, int j) {
+static Style answerFor(Map<Style, Side> sides, int j) {
     Style answer = null;
-    Dps top = null;
+    Result top = null;
     for (var entry : sides.entrySet()) {
-        List<Dps> best = entry.getValue().bests.get(j);
+        List<Result> best = entry.getValue().bests.get(j);
         if (!emptyBest(best) && (top == null || best.get(0).net > top.net)) {
             top = best.get(0);
             answer = entry.getKey();
@@ -2568,22 +2568,22 @@ static class Primary {
 // One side's kit answer for a style on one mob (the merge above); null when the kit has none.
 @AllArgsConstructor
 static class Half {
-    final Dps r;
+    final Result r;
     public final Spec spec;
-    public final Result incoming;
+    public final Taken incoming;
     public final List<Gear> bench;
 }
 
-Half kitHalf(KitView v, Map<Style, SharedSide> sides, Style s, int j, Monster mob, ComputeContext ctx) {
-    Dps r = v != null && v.styles.contains(s) ? v.shownByMob.get(j).get(s) : null;
+Half kitHalf(KitView v, Map<Style, Side> sides, Style s, int j, Mob mob, Context ctx) {
+    Result r = v != null && v.styles.contains(s) ? v.shownByMob.get(j).get(s) : null;
     if (r == null) return null;
-    r = r.withPurchaseCost(unownedValue(r.loadout, ctx.eff));
+    r = r.withPurchaseCost(unownedValue(r.kit, ctx.eff));
     Spec sp = v.specs != null ? v.specs[j] : null;
-    return new Half(r, sp != null ? sp : pickFor(sides.get(s), j, v.specC), inc(mob, r.loadout, ctx, s),
-        inventoryFor(v.plan.values(), v.specC, r.loadout));
+    return new Half(r, sp != null ? sp : pickFor(sides.get(s), j, v.specC), inc(mob, r.kit, ctx, s),
+        inventoryFor(v.plan.values(), v.specC, r.kit));
 }
 
-static Spec pickFor(SharedSide side, int j, Gear carried) {
+static Spec pickFor(Side side, int j, Gear carried) {
     if (side == null || carried == null) return null;
     for (Spec[] option : side.specOptions) {
         for (Spec pick : option) if (pick != null && pick.weapon.id == carried.id) return option[j];
@@ -2598,7 +2598,7 @@ static class KitView {
     final Gear specC;
     // The kept spec picks, or null when the swaps outbid the spec.
     final Spec[] specs;
-    final List<Map<Style, Dps>> shownByMob;
+    final List<Map<Style, Result>> shownByMob;
     final LinkedHashMap<Integer, Gear> plan;
 }
 
@@ -2609,8 +2609,8 @@ static class KitView {
 // phase), pick the winner by HP-weighted total plus the spec's damage
 // value, and compute every (mob, style) answer plus the trip plan.
 // Returns null only when superseded mid-compute.
-KitView kitPass(Calc calc, List<Monster> mobs,
-    ComputeContext ctx, long ticket, Map<Style, SharedSide> sides, boolean defensive) {
+KitView kitPass(Calc calc, List<Mob> mobs,
+    Context ctx, long ticket, Map<Style, Side> sides, boolean defensive) {
     int n = mobs.size();
     // SLOT UNIFICATION (field insight 2026-07-18: a tribrid answer
     // should not pay one carried slot per near-identical variant):
@@ -2623,14 +2623,14 @@ KitView kitPass(Calc calc, List<Monster> mobs,
     // damage taken either (protect()'s rule), or the sweep's pick
     // would unify away before the kit sees it (ISS-01M64GNB852CBYVVWE29A9HJK4).
     for (var e : sides.entrySet()) {
-        SharedSide us = e.getValue();
+        Side us = e.getValue();
         List<Req> unifyReqs = us.rq;
         for (Slot slot : Slot.values()) {
             Map<Integer, Integer> counts = new HashMap<>();
             Map<Integer, Gear> ibi = new HashMap<>();
-            for (List<Dps> best : us.bests) {
+            for (List<Result> best : us.bests) {
                 if (emptyBest(best)) continue;
-                Gear item = best.get(0).loadout.get(slot);
+                Gear item = best.get(0).kit.get(slot);
                 if (item != null) {
                     counts.merge(item.id, 1, Integer::sum);
                     ibi.put(item.id, item);
@@ -2640,23 +2640,23 @@ KitView kitPass(Calc calc, List<Monster> mobs,
             int ci = max(counts.entrySet(), Map.Entry.comparingByValue()).getKey();
             Gear canonical = ibi.get(ci);
             for (int j = 0; j < n; j++) {
-                List<Dps> best = us.bests.get(j);
+                List<Result> best = us.bests.get(j);
                 if (emptyBest(best)) continue;
-                Gear worn = best.get(0).loadout.get(slot);
+                Gear worn = best.get(0).kit.get(slot);
                 if (worn == null || worn.id == ci) continue;
                 // Slot legality (field report 2026-08-15 x2, the Eclipse
                 // Moon's scythe+defender: THIS was the birthplace) - a
                 // 2h canonical evicts the shield, and a shield canonical
                 // cannot join a 2h wearer.
-                Kit ul2 = best.get(0).loadout;
-                Gear uw = ul2.getWeapon();
+                Kit ul2 = best.get(0).kit;
+                Gear uw = ul2.weapon();
                 if (slot == SHIELD && uw != null && uw.twoh) continue;
                 ul2 = withSlot(ul2, slot, canonical);
                 if (slot == WEAPON && canonical.twoh) ul2 = withSlot(ul2, SHIELD, null);
-                Dps unified = calcR(calc, unifyReqs.get(j), ul2);
+                Result unified = calcR(calc, unifyReqs.get(j), ul2);
                 if (unified != null && unified.net >= best.get(0).net * 0.995 && (!defensive
                     || inc(mobs.get(j), ul2, ctx, e.getKey()).tot
-                        <= inc(mobs.get(j), best.get(0).loadout, ctx, e.getKey()).tot + EPS)) best.set(0, unified);
+                        <= inc(mobs.get(j), best.get(0).kit, ctx, e.getKey()).tot + EPS)) best.set(0, unified);
             }
         }
     }
@@ -2671,10 +2671,10 @@ KitView kitPass(Calc calc, List<Monster> mobs,
     Gear[] nb = new Gear[n];
     for (int j = 0; j < n; j++) {
         Style answer = answerFor(sides, j);
-        Dps top = answer == null ? null : sides.get(answer).bests.get(j).get(0);
-        Gear ammo = top == null ? null : top.loadout.get(AMMO);
+        Result top = answer == null ? null : sides.get(answer).bests.get(j).get(0);
+        Gear ammo = top == null ? null : top.kit.get(AMMO);
         if (ammo == null) continue;
-        Dps without = calcR(calc, sides.get(answer).rq.get(j), withSlot(top.loadout, AMMO, null));
+        Result without = calcR(calc, sides.get(answer).rq.get(j), withSlot(top.kit, AMMO, null));
         if (without == null || without.net < top.net - EPS) {
             nb[j] = ammo;
             rosterAmmo = rosterAmmo == null ? ammo : rosterAmmo;
@@ -2684,17 +2684,17 @@ KitView kitPass(Calc calc, List<Monster> mobs,
         Gear needed = nb[j] != null ? nb[j] : rosterAmmo;
         if (needed == null) continue;
         for (Style s : sides.keySet()) {
-            List<Dps> best = sides.get(s).bests.get(j);
+            List<Result> best = sides.get(s).bests.get(j);
             if (emptyBest(best)) continue;
-            Dps r = best.get(0);
-            Gear ammo = r.loadout.get(AMMO);
+            Result r = best.get(0);
+            Gear ammo = r.kit.get(AMMO);
             if (ammo != null && ammo.id == needed.id) continue;
-            Dps unified = calcR(calc, sides.get(s).rq.get(j), withSlot(r.loadout, AMMO, needed));
+            Result unified = calcR(calc, sides.get(s).rq.get(j), withSlot(r.kit, AMMO, needed));
             if (unified != null && unified.net >= r.net - EPS) best.set(0, unified);
         }
     }
     if (rosterAmmo != null) {
-        for (SharedSide ammoSide : sides.values()) {
+        for (Side ammoSide : sides.values()) {
             Kit b = ammoSide.shared;
             Gear ammo = b.get(AMMO);
             if (ammo != null && ammo.id == rosterAmmo.id) continue;
@@ -2702,8 +2702,8 @@ KitView kitPass(Calc calc, List<Monster> mobs,
             boolean neutral = true;
             List<Req> rq = ammoSide.rq;
             for (int j = 0; j < n && neutral; j++) {
-                Dps before = calcR(calc, rq.get(j), b);
-                Dps after = calcR(calc, rq.get(j), ub);
+                Result before = calcR(calc, rq.get(j), b);
+                Result after = calcR(calc, rq.get(j), ub);
                 neutral = (after == null ? 0 : after.net) >= (before == null ? 0 : before.net) - EPS;
             }
             if (neutral) ammoSide.shared = ub;
@@ -2752,20 +2752,20 @@ KitView kitPass(Calc calc, List<Monster> mobs,
                         bundleCandidates(primary, base, slots[0], sides), sides, mobs, max(0, ctx.maxSwaps - ss), memo);
                 // The seat: the kill is shorter by the spec's damage (its
                 // expected damage once per kill, as a share of the hp); the
-                // score: by its honest dpsAdded. Both in worth's currency, a
+                // score: by its honest gain. Both in worth's currency, a
                 // spec-only member (the Warden's Core) at its spec weight.
                 double specTotal = kitSpec.total;
                 double tv = 0;
                 List<Gear> carriedSpec = carriedOf(kitSpec);
                 for (int j = 0; j < n; j++) {
                     if (option[j] == null) continue;
-                    Dps shown = kitBest(lc, base, primary, kitSpec.singles, kitSpec.bundles, carriedSpec, sides, j);
+                    Result shown = kitBest(lc, base, primary, kitSpec.singles, kitSpec.bundles, carriedSpec, sides, j);
                     if (shown != null && shown.net > 0) {
-                        Monster mob = mobs.get(j);
+                        Mob mob = mobs.get(j);
                         double w = specWeight(mob);
                         double was = worth(shown.net, w, mob);
                         specTotal += worth(shown.net * (1 + option[j].expectedDamage / max(1, mob.hitpoints)), w, mob) - was;
-                        tv += worth(shown.net + option[j].dpsAdded, w, mob) - was;
+                        tv += worth(shown.net + option[j].gain, w, mob) - was;
                     }
                 }
                 if (specPinned || specTotal >= kitFree.total) {
@@ -2773,7 +2773,7 @@ KitView kitPass(Calc calc, List<Monster> mobs,
                     ks = option;
                     kept = slots;
                     // The PRIMARY contest scores what the card SHOWS -
-                    // kit total plus the kept spec's honest dpsAdded
+                    // kit total plus the kept spec's honest gain
                     // value - not the damage-blind seat currency (field
                     // report 2026-08-09: the Muspah roster's magic
                     // primary outbid a spec-kept ranged primary by 0.3%
@@ -2813,20 +2813,20 @@ KitView kitPass(Calc calc, List<Monster> mobs,
     // mob's best worn set. The primary wears the base, a bundled style
     // wears its weapon into the base armor, and ANY style whose free
     // best the kit can fully assemble shows it exactly.
-    List<Map<Style, Dps>> shownByMob = new ArrayList<>();
+    List<Map<Style, Result>> shownByMob = new ArrayList<>();
     var plan = new LinkedHashMap<Integer, Gear>();
     for (int j = 0; j < n; j++) {
-        Map<Style, Dps> shown = new EnumMap<>(Style.class);
-        Dps mb = null;
+        Map<Style, Result> shown = new EnumMap<>(Style.class);
+        Result mb = null;
         for (Style s : sides.keySet()) {
-            Dps result = shownFor(calc, base, winner.style, winner.kit.singles, winner.kit.bundles, carried, sides, j, s);
+            Result result = shownFor(calc, base, winner.style, winner.kit.singles, winner.kit.bundles, carried, sides, j, s);
             if (result != null) {
                 shown.put(s, result);
                 mb = better(mb, result);
             }
         }
         shownByMob.add(shown);
-        if (mb != null) pack(plan, mb.loadout.items());
+        if (mb != null) pack(plan, mb.kit.items());
     }
     pack(plan, Arrays.asList(winner.carried[1], winner.carried[2]));
     return new KitView(EnumSet.copyOf(sides.keySet()), winner.carried[0], winner.specs, shownByMob, plan);
@@ -2835,9 +2835,9 @@ KitView kitPass(Calc calc, List<Monster> mobs,
 static List<Gear> carriedOf(KitAnswer kit) { return carriedOf(kit.singles, kit.bundles); }
 
 // Everything a kit carries, once each: the singles, then the bundles' pieces.
-static List<Gear> carriedOf(List<Gear> singles, List<SwapBundle> bundles) {
+static List<Gear> carriedOf(List<Gear> singles, List<Bundle> bundles) {
     List<Gear> carried = new ArrayList<>(singles);
-    for (SwapBundle bundle : bundles) {
+    for (Bundle bundle : bundles) {
         for (Gear item : bundle.items) if (carried.stream().noneMatch(i -> i.id == item.id)) carried.add(item);
     }
     return carried;
@@ -2850,7 +2850,7 @@ static List<Gear> carriedOf(List<Gear> singles, List<SwapBundle> bundles) {
 // params shared across the roster; exclusions, sims, pins, the pinned
 // spell and the pinned spec are per member, keyed by profileId - the
 // spec seats the FIRST member's).
-public void bestPerStyleAcross( List<Monster> mobs,
+public void bestPerStyleAcross( List<Mob> mobs,
     Levels rl, Levels boostedLevels, Prayers pu,
     RequirementProfile requirements, Owned owned, int collectionFingerprint,
     ComputeParams p, Map<Style, Set<Integer>> ebs, Set<Integer> di,
@@ -2859,7 +2859,7 @@ public void bestPerStyleAcross( List<Monster> mobs,
     Map<Integer, Spell> spellOf, Map<Integer, Integer> specOf, Set<Integer> poi,
     Consumer<RosterResult> callback) {
     if (mobs == null || mobs.isEmpty()) return;
-    ComputeContext ctx = buildContext(rl, boostedLevels, pu,
+    Context ctx = buildContext(rl, boostedLevels, pu,
         requirements, owned, collectionFingerprint, p, ebs, di, pinsByMob, spellOf, specOf, poi);
     ctx.excludedByMob = excludedByMob == null ? Map.of() : excludedByMob;
     ctx.dreamsByMob = dreamsByMob == null ? Map.of() : dreamsByMob;
@@ -2869,7 +2869,7 @@ public void bestPerStyleAcross( List<Monster> mobs,
         bestPerStyle(mobs.get(0), ctx, map -> callback.accept(new RosterResult(mobs, singletonList(map), "", "")));
         return;
     }
-    List<Monster> roster = new ArrayList<>(mobs);
+    List<Mob> roster = new ArrayList<>(mobs);
     submit(ticket -> {
         List<Map<Style, Pick>> pm = computeStyleAcross(roster, ctx, ticket);
         if (pm == null) return null; // superseded mid-flight
@@ -2882,7 +2882,7 @@ public void bestPerStyleAcross( List<Monster> mobs,
             ComputeParams locked = p.copy();
             locked.spellbookLock = book.book;
             if (!"arceuus".equals(book.book) && p.raid) locked.deathCharge = 0;
-            ComputeContext again = buildContext(rl, boostedLevels, pu, requirements, owned,
+            Context again = buildContext(rl, boostedLevels, pu, requirements, owned,
                 collectionFingerprint, locked, ebs, di, pinsByMob, spellOf, specOf, poi);
             again.excludedByMob = ctx.excludedByMob;
             again.dreamsByMob = ctx.dreamsByMob;
@@ -2895,7 +2895,7 @@ public void bestPerStyleAcross( List<Monster> mobs,
 
 // The per-style cache key: the query key minus per-style state, plus
 // this style and the pins/exclusions/pinned-spell that shape ITS answer.
-static String styleKey(String bk, Style style, ComputeContext ctx, Monster mob) {
+static String styleKey(String bk, Style style, Context ctx, Mob mob) {
     return bk + "|" + style.name() + "|" + excludedFor(ctx, style, mob).hashCode() + "|" + pinKey(ctx, style, mob);
 }
 
@@ -2912,7 +2912,7 @@ static class Spec {
     final double expectedDamage;
     // The DPS this spec ADDS to the kill over just attacking - the
     // win-over-replacement value the card shows and the ranking key.
-    final double dpsAdded;
+    final double gain;
     // Non-null when the spec needs its own ammo carried (a dark bow
     // next to a chargebow base needs arrows - an extra slot).
     final Gear ammo;
@@ -2947,8 +2947,8 @@ static Spec seat(Spec pick, int slots) {
 // carried no spec at all). Each entry is one candidate's per-mob
 // SpecPicks (null where it cannot spec); empty list = no candidate has
 // positive trip value.
-List<Spec[]> chooseSharedSpec(ComputeContext ctx, List<Monster> mobs,
-    List<Req> rq, Dps[] shown, Owned owned, double[] weights) {
+List<Spec[]> chooseSharedSpec(Context ctx, List<Mob> mobs,
+    List<Req> rq, Result[] shown, Owned owned, double[] weights) {
     int n = mobs.size();
     var candidates = new LinkedHashSet<Integer>();
     // A pinned spec weapon (serving this style) is the ONLY candidate:
@@ -3016,10 +3016,10 @@ static Kit lightbearerVariant(Tables dataset, Kit shared, List<Req> rq, Owned ow
 // single-mob arbitration prices it).
 static Kit lightbearerSwap(Tables dataset, Kit shared, List<Req> rq, Owned owned) {
     Gear worn = shared.get(RING);
-    if (worn != null && worn.lname.contains("lightbearer")) return null;
+    if (worn != null && worn.norm.contains("lightbearer")) return null;
     Gear ll = null;
     for (Gear item : dataset.getGearItems(RING)) {
-        if (item.lname.equals("lightbearer") && item.standardGear) {
+        if (item.norm.equals("lightbearer") && item.standardGear) {
             ll = item;
             break;
         }
@@ -3037,15 +3037,15 @@ static Kit lightbearerSwap(Tables dataset, Kit shared, List<Req> rq, Owned owned
 }
 
 // The trip time the top-ranked shared-spec option saves on these shown sets.
-static double topSpecScore(List<Spec[]> options, double[] weights, Dps[] shown, List<Monster> mobs) {
+static double topSpecScore(List<Spec[]> options, double[] weights, Result[] shown, List<Mob> mobs) {
     return options.isEmpty() ? 0 : tripValue(options.get(0), weights, shown, mobs);
 }
 
 // The trip time a spec option saves (worth's currency): each member's
-// kill with the spec's dpsAdded on top of its shown set's net dps.
-static double tripValue(Spec[] picks, double[] weights, Dps[] shown, List<Monster> mobs) {
+// kill with the spec's gain on top of its shown set's net dps.
+static double tripValue(Spec[] picks, double[] weights, Result[] shown, List<Mob> mobs) {
     double score = 0;
-    for (int j = 0; j < weights.length; j++) if (picks[j] != null && shown[j] != null) score += worth(shown[j].net + picks[j].dpsAdded, weights[j], mobs.get(j)) - worth(shown[j].net, weights[j], mobs.get(j));
+    for (int j = 0; j < weights.length; j++) if (picks[j] != null && shown[j] != null) score += worth(shown[j].net + picks[j].gain, weights[j], mobs.get(j)) - worth(shown[j].net, weights[j], mobs.get(j));
     return score;
 }
 
@@ -3053,7 +3053,7 @@ static double tripValue(Spec[] picks, double[] weights, Dps[] shown, List<Monste
 // a style side weighs by styleUseWeights, the cross-style kit by hpWeights.
 static double tripValue(Spec[] picks, double[] weights) {
     double score = 0;
-    for (int j = 0; j < weights.length; j++) if (picks[j] != null) score += picks[j].dpsAdded * weights[j];
+    for (int j = 0; j < weights.length; j++) if (picks[j] != null) score += picks[j].gain * weights[j];
     return score;
 }
 
@@ -3063,7 +3063,7 @@ static boolean available(Owned owned, Req request, int id) {
 }
 
 // The spec's expected damage per use at the Multi card's stack.
-static double specDamage(SpecialAttack spec, Dps base, Req request) {
+static double specDamage(SpecialAttack spec, Result base, Req request) {
     return spec.expectedDamage(base, request.monster, request.getLevels())
         * spec.multiFactor(request.multiStack);
 }
@@ -3075,8 +3075,8 @@ static double specDamage(SpecialAttack spec, Dps base, Req request) {
 // spec 2026-07-18).
 static Gear[] carriedSpecOf(Spec[] specs, Kit shared) {
     for (Spec pick : specs) {
-        if (pick != null && pick.weapon != null && shared != null && (shared.getWeapon() == null
-                || shared.getWeapon().id != pick.weapon.id)) {
+        if (pick != null && pick.weapon != null && shared != null && (shared.weapon() == null
+                || shared.weapon().id != pick.weapon.id)) {
             return new Gear[]{pick.weapon, pick.ammo, pick.offhand};
         }
     }
@@ -3102,22 +3102,22 @@ static int slotsOf(Gear... slots) {
 // results list is updated in place so the card shows the ring that
 // earned its slot. Rosters run the same argmax at the shared-set
 // altitude (lightbearerVariant, field report 2026-08-08 #2).
-Spec arbitrateLightbearer( Tables dataset, Req request, List<Dps> results,
+Spec arbitrateLightbearer( Tables dataset, Req request, List<Result> results,
     Owned owned, Set<Integer> rt) {
     Spec spec = bestSpec(dataset, request, results.isEmpty() ? null : results.get(0), owned, rt, rt != null);
     if (spec == null) return null; // no spec value in play - dps ring stands
-    Dps base = results.get(0);
+    Result base = results.get(0);
     if (request.pinnedFor(RING) != null) return spec;
-    Kit vl = lightbearerSwap(dataset, base.loadout, singletonList(request), owned);
+    Kit vl = lightbearerSwap(dataset, base.kit, singletonList(request), owned);
     if (vl == null) return spec;
     RiskGuard risk = RiskGuard.of(dataset, request);
     if (risk != null && risk.vetoes(vl, null)) return spec;
-    Dps variant = new Calc().calculate(request, vl);
+    Result variant = new Calc().calculate(request, vl);
     if (variant == null) return spec;
     Spec variantSpec = bestSpec(dataset, request, variant, owned, rt, rt != null);
     if (variantSpec == null) return spec;
-    double bt = base.net + spec.dpsAdded;
-    double variantTotal = variant.net + variantSpec.dpsAdded;
+    double bt = base.net + spec.gain;
+    double variantTotal = variant.net + variantSpec.gain;
     if (variantTotal > bt + EPS) {
         results.set(0, variant);
         return variantSpec;
@@ -3130,10 +3130,10 @@ Spec arbitrateLightbearer( Tables dataset, Req request, List<Dps> results,
 // when it adds ~0 dps, so the pin always displays with an honest
 // number instead of silently vanishing (field report 2026-08-09: a
 // pinned Tonalztics showed nothing on a set it did not help).
-Spec bestSpec( Tables dataset, Req request, Dps main, Owned owned,
+Spec bestSpec( Tables dataset, Req request, Result main, Owned owned,
     Set<Integer> rt, boolean keepZero) {
     if (main == null) return null;
-    Monster monster = request.monster;
+    Mob monster = request.monster;
     var calculator = new Calc();
     Spec best = null;
     // Request-level risk constants, hoisted out of the weapon scan (they
@@ -3141,8 +3141,8 @@ Spec bestSpec( Tables dataset, Req request, Dps main, Owned owned,
     RiskGuard risk = RiskGuard.of(dataset, request);
     // A Lightbearer in the set doubles special-energy regen (10%/15s vs
     // 10%/30s), so more specs fit the kill - detected by ring name, no id.
-    Gear ring = main.loadout.get(RING);
-    boolean ll = ring != null && ring.lname.contains("lightbearer");
+    Gear ring = main.kit.get(RING);
+    boolean ll = ring != null && ring.norm.contains("lightbearer");
     // Spec weapons are weapons by definition (SpecialAttack.match rejects
     // every other slot), so only the weapon partition needs scanning.
     // A group's spec stipulation (the Wardens' dragon dagger: nothing
@@ -3150,9 +3150,9 @@ Spec bestSpec( Tables dataset, Req request, Dps main, Owned owned,
     // pool to that family whenever one is at hand; otherwise the free pick.
     String family = specStipulation(monster);
     boolean stipulated = family != null && dataset.getGearItems(WEAPON).stream()
-        .anyMatch(i -> i.lname.contains(family) && available(owned, request, i.id));
+        .anyMatch(i -> i.norm.contains(family) && available(owned, request, i.id));
     for (Gear item : dataset.getGearItems(WEAPON)) {
-        if (rt != null && !rt.contains(item.id) || stipulated && !item.lname.contains(family)) continue;
+        if (rt != null && !rt.contains(item.id) || stipulated && !item.norm.contains(family)) continue;
         if (!eligible(dataset, request, item)
             // Sims are pretend-owned EVERYWHERE, including here: the
             // worn-set machinery honoured dreams but the spec pool
@@ -3171,21 +3171,21 @@ Spec bestSpec( Tables dataset, Req request, Dps main, Owned owned,
         // In a wilderness low-risk set the carried spec weapon competes
         // for kept slots like everything else - the whole package (worn
         // set + this weapon) must stay within the total risk budget.
-        if (risk != null && risk.vetoes(main.loadout, item)) continue;
+        if (risk != null && risk.vetoes(main.kit, item)) continue;
         Gear[] ao = new Gear[1];
-        Kit loadout = specLoadout(dataset, main.loadout, item, owned, request, ao);
-        if (loadout == null) continue;
+        Kit kit = specLoadout(dataset, main.kit, item, owned, request, ao);
+        if (kit == null) continue;
         // A spec fires under ITS OWN style, so a style the monster is
         // immune to bars the spec outright. At sea that is the melee
         // ban (field-verified, Andrew 2026-08-31: "ranged spec weapons
         // work but not mele"); on land it bars e.g. a chally spec at a
         // melee-immune mob the cross-style rule used to let through.
-        if (isImmune( monster, spec.style, loadout, null)) continue;
+        if (isImmune( monster, spec.style, kit, null)) continue;
         // A cross-style spec rolls under ITS OWN style's math - the
         // assume-best-prayer model carries all three books' factors,
         // matching the real play of flicking (e.g.) Piety for the spec.
         Req br = spec.style == request.style ? request : request.withStyle(spec.style);
-        Dps base = calculator.calculate(br, loadout);
+        Result base = calculator.calculate(br, kit);
         if (base == null || base.maxHit <= 0) continue;
         double expected = specDamage(spec, base, request);
         // Rank by the DPS the spec ADDS over just attacking - marginal
@@ -3194,19 +3194,19 @@ Spec bestSpec( Tables dataset, Req request, Dps main, Owned owned,
         // 2026-07-19). A spec that adds nothing loses to carrying no slot.
         double added = sda(calculator, spec, base, expected, request, main, ll);
         if (added <= 1e-4 && !keepZero) continue;
-        double ba = best == null ? Double.NEGATIVE_INFINITY : best.dpsAdded;
+        double ba = best == null ? Double.NEGATIVE_INFINITY : best.gain;
         // Ties (identical stats across poison tiers) prefer the higher
         // tier - the venom is free spec damage the model does not price.
         if (best == null || added > ba + EPS || (added > ba - EPS && item.poisonTier() > best.weapon.poisonTier())) {
             Spec up = null;
-            if (loadout.get(SHIELD) == null && !item.twoh && !request.risky()) {
+            if (kit.get(SHIELD) == null && !item.twoh && !request.risky()) {
                 for (Gear shield : dataset.getGearItems(SHIELD)) {
                     Stats b = shield.bonuses;
                     if (max(max(b.strength, b.rangedStrength), b.magicDamage) <= 0
                         || !eligible(dataset, request, shield) || !available(owned, request, shield.id)) {
                         continue;
                     }
-                    Dps with = calculator.calculate(br, withSlot(loadout, SHIELD, shield));
+                    Result with = calculator.calculate(br, withSlot(kit, SHIELD, shield));
                     double damage = with == null ? 0 : specDamage(spec, with, request);
                     if (damage > (up == null ? expected : up.expectedDamage) + EPS) {
                         up = new Spec(spec, item, damage, sda(calculator, spec, with,
@@ -3269,9 +3269,9 @@ static double specEnergyOverKill(double ts, boolean ll, int dcl, boolean freshBa
             ? 15.0 * ts / max(window, ts) : 0.0);
 }
 
-double sda( Calc calculator, SpecialAttack spec, Dps specBase, double expected,
-    Req request, Dps mr, boolean ll) {
-    Monster monster = request.monster;
+double sda( Calc calculator, SpecialAttack spec, Result specBase, double expected,
+    Req request, Result mr, boolean ll) {
+    Mob monster = request.monster;
     double md = mr.net;
     if (md <= 0.01) return 0;
     double ts = min(600, max(0.6, monster.hitpoints / md));
@@ -3312,7 +3312,7 @@ double sda( Calc calculator, SpecialAttack spec, Dps specBase, double expected,
         // the clamp the fishing model overvalues drain specs there.
         drained = max(drained, DefenceFloors.floorFor(monster));
         if (drained < monster.defence) {
-            Dps after = calculator.calculate( request.withMonster(monster.withDefence(drained)), mr.loadout);
+            Result after = calculator.calculate( request.withMonster(monster.withDefence(drained)), mr.kit);
             if (after != null && after.net > md) {
                 double p = max(0.01, spec.landChance(specBase));
                 // Fractional attempts are the sustained regime: 0.5
@@ -3368,7 +3368,7 @@ static class StylePlan {
 // Decorate a request with the user's prayer pick: NONE = prayerless,
 // a named tier = that tier's factors for this style (detect otherwise).
 static Req withPrayerPick(Req r,
-    ComputeContext ctx, Style style, Levels levels, Prayers unl) {
+    Context ctx, Style style, Levels levels, Prayers unl) {
     String pick = ctx.prayerPicks.get(style);
     if (pick == null) return r;
     return r.withPrayers("NONE".equals(pick) ? NONE : forPick(style, pick, bestAvailable(levels, unl)));
@@ -3376,7 +3376,7 @@ static Req withPrayerPick(Req r,
 
 // The user's boost pick for this style (assume-chip picker), or null
 // for detect; "NONE" maps to the unboosted profile.
-static BoostProfile boostPickFor(ComputeContext ctx, Style style) {
+static BoostProfile boostPickFor(Context ctx, Style style) {
     String pick = ctx.boostPicks.get(style);
     if (pick == null) return null;
     try {
@@ -3386,13 +3386,13 @@ static BoostProfile boostPickFor(ComputeContext ctx, Style style) {
 
 // The assumed-prayer label part: the user's pick (null part when
 // prayerless), or detect's best-available tier.
-static String prayerLabelFor(ComputeContext ctx, Style style, Levels levels, Prayers unl) {
+static String prayerLabelFor(Context ctx, Style style, Levels levels, Prayers unl) {
     String pick = ctx.prayerPicks.get(style);
     if (pick == null) return bestAvailable(levels, unl).nameFor(style);
     return "NONE".equals(pick) ? null : pick;
 }
 
-static StylePlan stylePlan(ComputeContext ctx, Style style, BoostProfile supplied) {
+static StylePlan stylePlan(Context ctx, Style style, BoostProfile supplied) {
     BoostProfile userBoost = boostPickFor(ctx, style);
     BoostProfile boost = userBoost != null ? userBoost : supplied != null ? supplied
         // A risk-capped trip (kept slots >= 0) dies to a player: the
@@ -3421,7 +3421,7 @@ static class ToolPick {
 // the single-mob and roster paths (they MUST agree). Pins shape YOUR
 // set only; a pinned autocast spell forces the magic search around it;
 // a multi tool (nullable) brings its own pins and spell.
-Req ownedRequestFor(ComputeContext ctx, Monster mob,
+Req ownedRequestFor(Context ctx, Mob mob,
     Style style, Levels sl, ToolPick tool) {
     Req r = request(ctx, mob, style, sl, ctx.unl, ctx.requirements,
         ctx.p.upgradeBudgetGp > 0 ? CandidateMode.OWNED_OR_BUDGET : CandidateMode.OWNED_ONLY,
@@ -3441,7 +3441,7 @@ Req ownedRequestFor(ComputeContext ctx, Monster mob,
 // first acceptable item you can equip rides as if owned for this
 // request, so the card wears it - marked not owned - instead of the
 // requirement quietly lapsing. Soft rules and a pinned slot never force.
-Set<Integer> withForcedRequired(ComputeContext ctx, Monster mob, Style style, Set<Integer> dreams) {
+Set<Integer> withForcedRequired(Context ctx, Mob mob, Style style, Set<Integer> dreams) {
     Map<Slot, Integer> pins = pinsFor(ctx, style, mob);
     Set<Integer> out = null;
     for (RequiredGear.Rule rule : rulesFor(mob, ctx.p.kourendElite ? Set.of(KOUREND_ELITE) : Set.of())) {
@@ -3468,7 +3468,7 @@ Set<Integer> withForcedRequired(ComputeContext ctx, Monster mob, Style style, Se
 // two sides and, on a low-level account, named gear the player cannot
 // wear: Obor's BiS came back a rune scimitar at 10 Attack, a DPS that can
 // never occur, since reaching 40 Attack changes the number.
-Req gameRequestFor(ComputeContext ctx, Monster mob,
+Req gameRequestFor(Context ctx, Mob mob,
     Style style, Levels gameLevels, ToolPick tool) {
     // The max cape options (ISS-01M5T53FBMHVMJTDPS5ZW4WS50, Andrew
     // 2026-10-25: "any maxxed player or anyone simming as max should always
@@ -3499,15 +3499,15 @@ Req gameRequestFor(ComputeContext ctx, Monster mob,
 // mob, style and levels, the best prayers at those levels and unl
 // (the spell auto-picked, untradeables counted, budgetGp = the total
 // upgrade spend OWNED_OR_BUDGET allows) and the query-wide settings.
-Req request(ComputeContext ctx, Monster mob, Style style,
+Req request(Context ctx, Mob mob, Style style,
     Levels levels, Prayers unl, RequirementProfile requirements, CandidateMode mode, int limit, int budgetGp) {
     return new Req(mob, style, levels, bestAvailable(levels, unl),
-        null, budgetGp, mode, true, ctx.p.onSlayerTask, ctx.eff, requirements, limit)
+        null, budgetGp, mode, true, ctx.p.onTask, ctx.eff, requirements, limit)
         .withExcludedItems(excludedFor(ctx, style, mob)) .withSpellbookLock(ctx.lock)
         .withMaxTr(ctx.p.maxTr).withRiskBudgetGp(ctx.riskBudget)
         .withAntifirePotion(ctx.p.antifirePotion).withAfire(ctx.p.afire)
         .withSunfireRunes(ctx.p.sunfireRunes) .withDeathCharge(ctx.p.deathCharge)
-        .withInWilderness(ctx.p.inWilderness) .withProtectOnlyItems(ctx.protectOnly).withSetRules(ctx.p.setRules);
+        .withWild(ctx.p.wild) .withProtectOnlyItems(ctx.protectOnly).withSetRules(ctx.p.setRules);
 }
 
 Tables f2pView() {

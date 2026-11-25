@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -34,21 +34,21 @@ class UnchargedWeaponPoolTest {
 	@Test
 	@DisplayName("a 500m budget never recommends buying an uncharged/broken weapon")
 	void budgetNeverBuysDeadWeapons() {
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		for (Style style : new Style[]{Style.MELEE, Style.RANGED, Style.MAGIC}) {
 			Req request = new Req(graardor, style,
 				Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 				null, 500_000_000, CandidateMode.BUDGET, true, false,
 				Owned.EMPTY, RequirementProfile.MAXED, 3);
-			List<Dps> results = new LoadoutOptimizer().optimize(data, request);
-			for (Dps result : results) {
-				if (result.getLoadout().getWeapon() == null) {
+			List<Result> results = new LoadoutOptimizer().optimize(data, request);
+			for (Result result : results) {
+				if (result.getKit().weapon() == null) {
 					continue;
 				}
-				String version = result.getLoadout().getWeapon().getVer();
+				String version = result.getKit().weapon().getVer();
 				assertFalse(bad(version),
 					style + " recommended a weapon that cannot attack: "
-						+ result.getLoadout().getWeapon().getLname() + " (" + version + ")");
+						+ result.getKit().weapon().getNorm() + " (" + version + ")");
 			}
 		}
 	}
@@ -56,18 +56,18 @@ class UnchargedWeaponPoolTest {
 	@Test
 	@DisplayName("game-best pools never surface an uncharged weapon either")
 	void allStandardNeverPicksDeadWeapons() {
-		Monster revDragon = data.searchMonsters("revenant dragon", 1).get(0);
+		Mob revDragon = data.searchMonsters("revenant dragon", 1).get(0);
 		for (Style style : new Style[]{Style.MELEE, Style.RANGED}) {
 			Req request = new Req(revDragon, style,
 				Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 				null, 0, CandidateMode.ALL_STANDARD, true, false,
 				Owned.EMPTY, RequirementProfile.MAXED, 3);
-			for (Dps result : new LoadoutOptimizer().optimize(data, request)) {
-				if (result.getLoadout().getWeapon() == null) {
+			for (Result result : new LoadoutOptimizer().optimize(data, request)) {
+				if (result.getKit().weapon() == null) {
 					continue;
 				}
-				assertFalse(bad(result.getLoadout().getWeapon().getVer()),
-					style + " picked " + result.getLoadout().getWeapon().getLname());
+				assertFalse(bad(result.getKit().weapon().getVer()),
+					style + " picked " + result.getKit().weapon().getNorm());
 			}
 		}
 	}

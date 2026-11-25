@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TormentedDemonRulesTest {
 	private static Tables data;
-	private static Monster demon;
+	private static Mob demon;
 
 	@BeforeAll
 	static void load() {
@@ -31,13 +31,13 @@ class TormentedDemonRulesTest {
 		assertTrue(TormentedDemonRules.applies(demon), "test premise: the TD row");
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)) {
+			if (item.getNorm().equals(norm)) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
 	private static double factor(Style style, String weapon, String spellName) {
@@ -74,7 +74,7 @@ class TormentedDemonRulesTest {
 	@Test
 	@DisplayName("the reduction exists only at Tormented Demons")
 	void scopedToTds() {
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		assertEquals(1.0, TormentedDemonRules.damageFactor(goblin,
 			Style.MELEE, byName("dragon scimitar"), null), 1e-9);
 	}

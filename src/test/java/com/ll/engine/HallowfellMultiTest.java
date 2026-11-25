@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.optimizer.Service;
 import java.util.Collections;
 import java.util.Map;
@@ -37,7 +37,7 @@ class HallowfellMultiTest {
 	@DisplayName("with the Multi card on at abyssal demons, owning Hallowfell, the hallowfell tool's Yours wears it")
 	void toolWearsHallowfell() throws Exception {
 		Tables data = new DataService().load();
-		Monster demon = data.searchMonsters("abyssal demon", 1).get(0);
+		Mob demon = data.searchMonsters("abyssal demon", 1).get(0);
 		ComputeParams p = new ComputeParams();
 		p.multiView = true;
 		Service service = new Service(data);
@@ -54,7 +54,7 @@ class HallowfellMultiTest {
 			assertTrue(done.await(300, TimeUnit.SECONDS));
 			Service.Pick tool = out.get().values().iterator().next().multiTools.get("hallowfell");
 			assertNotNull(tool, "the hallowfell tool is on the Multi card");
-			Gear weapon = tool.owned.get(0).getLoadout().get(Slot.WEAPON);
+			Gear weapon = tool.owned.get(0).getKit().get(Slot.WEAPON);
 			assertEquals(MultiTool.HALLOWFELL_SWORD, weapon.getId());
 		} finally {
 			service.shutdown();

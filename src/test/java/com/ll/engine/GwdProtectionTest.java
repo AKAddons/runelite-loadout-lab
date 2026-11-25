@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.optimizer.Service;
 import java.util.Collections;
 import java.util.HashMap;
@@ -35,14 +35,14 @@ class GwdProtectionTest {
 		data = new DataService().load();
 	}
 
-	private static Monster mob(String name) {
+	private static Mob mob(String name) {
 		return data.searchMonsters(name, 1).get(0);
 	}
 
-	private static int id(String lname) {
+	private static int id(String norm) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear() && !data.isVariant(g.getId()))
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + lname)).getId();
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + norm)).getId();
 	}
 
 	private static Owned owned(String... names) {
@@ -77,7 +77,7 @@ class GwdProtectionTest {
 	@Test
 	@DisplayName("a god item is worn only when it costs no DPS; the rest are carried")
 	void wornWhenFreeElseCarried() {
-		Monster graardor = mob("general graardor");
+		Mob graardor = mob("general graardor");
 		Owned owned = owned("abyssal whip", "dragon defender", "fighter torso", "dragon platelegs",
 			"barrows gloves", "dragon boots", "amulet of fury", "berserker ring", "fire cape", "helm of neitiznot",
 			"war blessing", "unholy blessing", "honourable blessing", "zamorak stole", "armadyl stole");
@@ -85,13 +85,13 @@ class GwdProtectionTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, owned, 1);
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
-		Dps plain = optimizer.fillDpsNeutralSlots(data, request, optimizer.optimize(data, request).get(0));
+		Result plain = optimizer.fillDpsNeutralSlots(data, request, optimizer.optimize(data, request).get(0));
 		List<String> gods = GwdProtection.godsFor(graardor);
-		Dps worn = optimizer.wearGodItems(data, request, plain, gods);
+		Result worn = optimizer.wearGodItems(data, request, plain, gods);
 		assertEquals(plain.getDps(), worn.getDps(), 1e-9, "protection never costs DPS");
-		Set<String> covered = GwdProtection.coveredGods(worn.getLoadout());
+		Set<String> covered = GwdProtection.coveredGods(worn.getKit());
 		assertFalse(covered.isEmpty(), "a blessing in the free ammo slot covers one god");
-		List<Gear> carried = optimizer.carriedGodItems(data, request, worn.getLoadout(), gods);
+		List<Gear> carried = optimizer.carriedGodItems(data, request, worn.getKit(), gods);
 		Set<String> all = new HashSet<>(covered);
 		for (Gear item : carried) {
 			Set<String> adds = GwdProtection.godsOf(item);
@@ -108,7 +108,7 @@ class GwdProtectionTest {
 	@Test
 	@DisplayName("the card's set covers every route god between what it wears and what it carries")
 	void serviceCoversTheRoute() throws Exception {
-		Monster kree = mob("kree'arra");
+		Mob kree = mob("kree'arra");
 		Owned owned = owned("magic shortbow", "rune arrow", "black d'hide body", "black d'hide chaps",
 			"zamorak stole", "saradomin stole", "bandos stole", "armadyl stole", "honourable blessing");
 		Service service = new Service(data);
@@ -126,7 +126,7 @@ class GwdProtectionTest {
 				});
 			assertTrue(done.await(300, TimeUnit.SECONDS));
 			Service.Pick ranged = out.get().get(Style.RANGED);
-			Set<String> all = new HashSet<>(GwdProtection.coveredGods(ranged.owned.get(0).getLoadout()));
+			Set<String> all = new HashSet<>(GwdProtection.coveredGods(ranged.owned.get(0).getKit()));
 			for (Gear item : ranged.protection) {
 				all.addAll(GwdProtection.godsOf(item));
 				assertTrue(ranged.bench.contains(item), "carried protection rides the Inventory");

@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.WildernessMonsters;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
@@ -55,13 +55,13 @@ class SpecOffhandTest {
 	}
 
 	private static Service.Pick single(int maxSwaps) throws Exception {
-		Monster mob = data.searchMonsters("dagannoth rex", 1).get(0);
+		Mob mob = data.searchMonsters("dagannoth rex", 1).get(0);
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			com.ll.engine.ComputeParams p = new com.ll.engine.ComputeParams();
-			p.inWilderness = WildernessMonsters.isExclusive(mob);
+			p.wild = WildernessMonsters.isExclusive(mob);
 			p.maxSwaps = maxSwaps;
 			service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, new Owned(owned(), true), 1, p,
@@ -80,8 +80,8 @@ class SpecOffhandTest {
 	private static Service.Pick roster(int maxSwaps, String... mobs) throws Exception {
 		Service service = new Service(data);
 		try {
-			Monster[] stats = Arrays.stream(mobs)
-				.map(m -> data.searchMonsters(m, 1).get(0)).toArray(Monster[]::new);
+			Mob[] stats = Arrays.stream(mobs)
+				.map(m -> data.searchMonsters(m, 1).get(0)).toArray(Mob[]::new);
 			return ServiceCalls.runRoster(service, Arrays.asList(stats), owned(), maxSwaps,
 				Collections.emptyMap()).pm.get(0).get(Style.MELEE);
 		} finally {
@@ -90,7 +90,7 @@ class SpecOffhandTest {
 	}
 
 	private static void assertOffhandAtTwo(Service.Pick one, Service.Pick two) {
-		assertEquals(SCYTHE, two.owned.get(0).getLoadout().getWeapon().getId(), "the two-hander is the main hand");
+		assertEquals(SCYTHE, two.owned.get(0).getKit().weapon().getId(), "the two-hander is the main hand");
 		assertEquals(VOIDWAKER, two.specWeapon.getId(), "the one-handed spec weapon");
 		assertTrue(carries(two.bench, VOIDWAKER), "the spec weapon is carried");
 		assertTrue(carries(two.bench, AVERNIC), "inventory 2 brings the defender for the spec switch");

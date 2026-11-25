@@ -34,8 +34,8 @@ static {
 }
 
 
-public static List<String> godsFor(Monster monster) {
-    List<String> route = monster == null ? null : ROUTE_BY_MONSTER.get(monster.lname);
+public static List<String> godsFor(Mob monster) {
+    List<String> route = monster == null ? null : ROUTE_BY_MONSTER.get(monster.norm);
     return route == null ? List.of() : route;
 }
 
@@ -61,14 +61,14 @@ public static String chipsFor(List<String> gods) {
 }
 
 public static Set<String> godsOf(Gear item) {
-    Set<String> gods = item == null ? null : GODS_BY_ITEM.get(item.lname);
+    Set<String> gods = item == null ? null : GODS_BY_ITEM.get(item.norm);
     return gods == null ? Set.of() : gods;
 }
 
 // Every god the worn set already protects against.
-static Set<String> coveredGods(Kit loadout) {
+static Set<String> coveredGods(Kit kit) {
     Set<String> covered = new TreeSet<>();
-    for (Gear item : loadout.getGear().values()) covered.addAll(godsOf(item));
+    for (Gear item : kit.getGear().values()) covered.addAll(godsOf(item));
     return covered;
 }
 }

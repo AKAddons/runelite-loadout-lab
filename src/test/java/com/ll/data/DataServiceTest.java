@@ -22,7 +22,7 @@ public class DataServiceTest {
 	@Test
 	public void monsterOffensiveSheetIsParsed() {
 		Tables data = new DataService().load();
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		MonsterOffence off = graardor.getOffence();
 		Assert.assertEquals(280, off.getAttackLevel());
 		Assert.assertEquals(350, off.getStrengthLevel());
@@ -161,11 +161,11 @@ public class DataServiceTest {
 	public void combatIdenticalMonsterSpawnsCollapseToOneEntry() {
 		Tables data = new DataService().load();
 		// Four Tormented Demon spawns share one stat block -> one unlabeled entry.
-		java.util.List<Monster> tds = data.searchMonsters("tormented demon", 10);
+		java.util.List<Mob> tds = data.searchMonsters("tormented demon", 10);
 		Assert.assertEquals(1, tds.size());
 		Assert.assertEquals("", tds.get(0).getVersion());
 		// Dusk's two forms have different stats -> both stay, labeled.
-		java.util.List<Monster> dusks = data.searchMonsters("dusk", 10).stream()
+		java.util.List<Mob> dusks = data.searchMonsters("dusk", 10).stream()
 			.filter(m -> m.getName().equals("Dusk")).collect(java.util.stream.Collectors.toList());
 		Assert.assertEquals(2, dusks.size());
 		Assert.assertFalse(dusks.get(0).getVersion().isEmpty());
@@ -251,7 +251,7 @@ public class DataServiceTest {
 		java.util.Set<String> names = new java.util.HashSet<>();
 		for (Gear item : data.getGearItems()) {
 			ids.add(item.getId());
-			names.add(item.getLname());
+			names.add(item.getNorm());
 		}
 		Assert.assertFalse("Drygore blowpipe (Echo Kalphite Queen)", ids.contains(30374));
 		Assert.assertTrue("Rosewood blowpipe is fletched in the main game", ids.contains(31583));

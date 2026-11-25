@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -27,15 +27,15 @@ class KerisProcTest {
 		data = new DataService().load();
 	}
 
-	private static Monster mob(String name, String version) {
+	private static Mob mob(String name, String version) {
 		return data.getMonsters().stream()
 			.filter(m -> m.getName().equalsIgnoreCase(name) && (version.isEmpty() || m.getVersion().equalsIgnoreCase(version)))
 			.findFirst().orElseThrow(AssertionError::new);
 	}
 
-	private static Dps wielding(String weapon, Monster mob) {
+	private static Result wielding(String weapon, Mob mob) {
 		Gear item = data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(weapon) && g.isStandardGear())
+			.filter(g -> g.getNorm().equals(weapon) && g.isStandardGear())
 			.findFirst().orElseThrow(AssertionError::new);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, item);
@@ -43,35 +43,35 @@ class KerisProcTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED, new Prayers(true, true, true, true, true)),
 			null, 0, CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		Dps result = new Calc().calculate(request, new Kit(gear));
+		Result result = new Calc().calculate(request, new Kit(gear));
 		assertNotNull(result);
 		return result;
 	}
 
-	private static double plain(Dps r) {
+	private static double plain(Result r) {
 		return RollMath.eh(r.getAccuracy(), 0, r.getMaxHit());
 	}
 
 	@Test
 	@DisplayName("a keris triples one hit in 51 against a kalphite - the expected hit is 53/51 of a plain one")
 	void kerisTriplesAgainstKalphites() {
-		Dps kephri = wielding("keris partisan", mob("Kephri", "Shielded"));
+		Result kephri = wielding("keris partisan", mob("Kephri", "Shielded"));
 		assertEquals(plain(kephri) * 53 / 51, kephri.getEh(), 1e-9);
-		Dps queen = wielding("keris partisan", mob("Kalphite Queen", ""));
+		Result queen = wielding("keris partisan", mob("Kalphite Queen", ""));
 		assertEquals(plain(queen) * 53 / 51, queen.getEh(), 1e-9);
 	}
 
 	@Test
 	@DisplayName("no triple hit against a mob that is not a kalphite")
 	void noTripleOffKalphites() {
-		Dps goblin = wielding("keris partisan", mob("Goblin", ""));
+		Result goblin = wielding("keris partisan", mob("Goblin", ""));
 		assertEquals(plain(goblin), goblin.getEh(), 1e-9);
 	}
 
 	@Test
 	@DisplayName("the sun keris inside the Tombs: the last quarter of the hitpoints at x5/4 accuracy, and the triple hit")
 	void sunKerisInsideToa() {
-		Dps r = wielding("keris partisan of the sun", mob("Kephri", "Shielded"));
+		Result r = wielding("keris partisan of the sun", mob("Kephri", "Shielded"));
 		double boosted = RollMath.eh(RollMath.normalAccuracy(r.getAr() * 5 / 4, r.getDr()),
 			0, r.getMaxHit());
 		double timed = 1 / (0.75 / plain(r) + 0.25 / boosted);
@@ -82,7 +82,7 @@ class KerisProcTest {
 	@Test
 	@DisplayName("the sun keris outside the Tombs has no accuracy boost")
 	void sunKerisOutsideToa() {
-		Dps goblin = wielding("keris partisan of the sun", mob("Goblin", ""));
+		Result goblin = wielding("keris partisan of the sun", mob("Goblin", ""));
 		assertEquals(plain(goblin), goblin.getEh(), 1e-9);
 	}
 }

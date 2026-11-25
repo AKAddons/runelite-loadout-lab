@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,7 @@ class GauntletRulesTest {
 	}
 
 	private static void assertGauntletOnly(String mobName, String family) {
-		Monster mob = data.searchMonsters(mobName, 1).get(0);
+		Mob mob = data.searchMonsters(mobName, 1).get(0);
 		// A stacked mainland bank that must be IGNORED inside.
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (int id : new int[]{4151, 29589, 29591, 21326, 29594, 19553, 13239, 22981, 11832, 11834}) {
@@ -41,18 +41,18 @@ class GauntletRulesTest {
 				Levels.MAXED, PrayerBonuses.NONE, null, 0,
 				CandidateMode.OWNED_ONLY, true, false,
 				new Owned(owned, true), RequirementProfile.MAXED, 1);
-			List<Dps> best = optimizer.optimize(data, request);
+			List<Result> best = optimizer.optimize(data, request);
 			if (best.isEmpty() || best.get(0) == null) {
 				continue; // a style with no in-raid answer is honest
 			}
-			for (Gear item : best.get(0).getLoadout().getGear().values()) {
+			for (Gear item : best.get(0).getKit().getGear().values()) {
 				if (item == null) {
 					continue;
 				}
 				assertTrue(GauntletRules.allowed(family, item),
-					mobName + " " + style + " recommended mainland gear: " + item.getLname());
+					mobName + " " + style + " recommended mainland gear: " + item.getNorm());
 			}
-			Gear weapon = best.get(0).getLoadout().getWeapon();
+			Gear weapon = best.get(0).getKit().weapon();
 			assertNotNull(weapon, mobName + " " + style + " has no in-raid weapon");
 		}
 	}

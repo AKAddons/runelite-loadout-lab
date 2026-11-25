@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.WildernessMonsters;
 import java.util.List;
 import org.junit.Assert;
@@ -11,7 +11,7 @@ import org.junit.Test;
 
 public class RiskConstraintTest {
 	private static Tables data;
-	private static Monster callisto;
+	private static Mob callisto;
 
 	@BeforeClass
 	public static void load() {
@@ -57,19 +57,19 @@ public class RiskConstraintTest {
 	public void riskCappedSetsTotalDroppableValueStaysWithinTheBudget() {
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
 		for (Style style : new Style[]{Style.MELEE, Style.RANGED}) {
-			List<Dps> capped = optimizer.optimize(data, request(style, 3));
+			List<Result> capped = optimizer.optimize(data, request(style, 3));
 			Assert.assertFalse(capped.isEmpty());
-			Dps best = optimizer.fillDpsNeutralSlots(data, request(style, 3), capped.get(0));
+			Result best = optimizer.fillDpsNeutralSlots(data, request(style, 3), capped.get(0));
 			// The kept 3 are immune; the TOTAL of everything else must fit
 			// the budget - not a per-item floor. Untradeable repair/mangle
 			// fees count too, so a budget-fitting set can carry NO
 			// mangle-class untradeable (each of those alone costs 500k).
-			PvpRisk.Assessment risk = PvpRisk.assess(best.getLoadout(), null, 3);
+			PvpRisk.Assessment risk = PvpRisk.assess(best.getKit(), null, 3);
 			Assert.assertTrue(style + " risks " + risk.riskGp,
-				risk.riskGp <= Req.DEFAULT_RISK_BUDGET_GP);
+				risk.riskGp <= Req.RISK_GP);
 			for (PvpRisk.Charge charge : risk.untradeableCharges) {
 				Assert.assertTrue(charge.item.label() + " costs " + charge.costGp,
-					charge.costGp <= Req.DEFAULT_RISK_BUDGET_GP);
+					charge.costGp <= Req.RISK_GP);
 			}
 		}
 	}
@@ -84,7 +84,7 @@ public class RiskConstraintTest {
 		// low-risk tail keeps such a line alive. (The precise starvation
 		// needed the field bank's mid-tier breadth - this bank guards the
 		// invariant: rich flood + tiny cap must still yield a set.)
-		Monster kbd = data.searchMonsters("king black dragon", 1).get(0);
+		Mob kbd = data.searchMonsters("king black dragon", 1).get(0);
 		java.util.Map<Integer, Integer> owned = new java.util.HashMap<>();
 		// The cheap compliant line...
 		for (String name : new String[]{"mystic hat", "mystic robe top", "mystic robe bottom",
@@ -116,11 +116,11 @@ public class RiskConstraintTest {
 			Levels.MAXED, PrayerBonuses.NONE,
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), RequirementProfile.MAXED, 1)
-			.withMaxTr(3).withRiskBudgetGp(75_000).withInWilderness(true)
+			.withMaxTr(3).withRiskBudgetGp(75_000).withWild(true)
 			.withExcludedItems(java.util.Set.of(gear("anti-dragon shield").getId()));
-		List<Dps> best = new LoadoutOptimizer().optimize(data, request);
+		List<Result> best = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse("a compliant cheap set exists - the beam must find one", best.isEmpty());
-		Kit found = best.get(0).getLoadout();
+		Kit found = best.get(0).getKit();
 		Assert.assertEquals("ancient wyvern shield",
 			found.get(com.ll.data.Slot.SHIELD).getName().toLowerCase());
 		Assert.assertTrue("found set must respect the cap",
@@ -204,9 +204,9 @@ public class RiskConstraintTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(data.canonicalizeOwned(owned), true), 1).withMaxTr(3);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new LoadoutOptimizer().optimize(data, req);
 		Assert.assertFalse(out.isEmpty());
-		com.ll.data.Gear neck = out.get(0).getLoadout().get(com.ll.data.Slot.NECK);
+		com.ll.data.Gear neck = out.get(0).getKit().get(com.ll.data.Slot.NECK);
 		Assert.assertNotNull(neck);
 		Assert.assertEquals("Amulet of glory", neck.getName());
 	}
@@ -219,14 +219,14 @@ public class RiskConstraintTest {
 		owned.put(4151, 1);
 		owned.put(1712, 1);
 		owned.put(12851, 1);
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Req req = TestRequests.of(goblin, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(data.canonicalizeOwned(owned), true), 1);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new LoadoutOptimizer().optimize(data, req);
 		Assert.assertFalse(out.isEmpty());
-		com.ll.data.Gear neck = out.get(0).getLoadout().get(com.ll.data.Slot.NECK);
+		com.ll.data.Gear neck = out.get(0).getKit().get(com.ll.data.Slot.NECK);
 		if (neck != null) {
 			Assert.assertEquals("Amulet of glory", neck.getName());
 		}
@@ -236,8 +236,8 @@ public class RiskConstraintTest {
 	public void protectItemBuysAFourthRiskSlotAndAtLeastAsMuchDps() {
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
 		double three = optimizer.optimize(data, request(Style.MELEE, 3)).get(0).getDps();
-		List<Dps> four = optimizer.optimize(data, request(Style.MELEE, 4));
-		Assert.assertTrue(LoadoutTestSupport.tradeableCount(four.get(0).getLoadout()) <= 4);
+		List<Result> four = optimizer.optimize(data, request(Style.MELEE, 4));
+		Assert.assertTrue(LoadoutTestSupport.tradeableCount(four.get(0).getKit()) <= 4);
 		Assert.assertTrue(four.get(0).getDps() >= three - 1e-9);
 	}
 
@@ -251,21 +251,21 @@ public class RiskConstraintTest {
 		// risk in a melee set at Callisto.
 		int fury = 6585;
 		Req base = request(Style.MELEE, 3);
-		Dps unflagged = optimizer.fillDpsNeutralSlots(data, base,
+		Result unflagged = optimizer.fillDpsNeutralSlots(data, base,
 			optimizer.optimize(data, base).get(0));
 
 		Req flagged = base.withProtectOnlyItems(java.util.Set.of(fury));
-		List<Dps> out = optimizer.optimize(data, flagged);
+		List<Result> out = optimizer.optimize(data, flagged);
 		Assert.assertFalse(out.isEmpty());
-		Dps best = optimizer.fillDpsNeutralSlots(data, flagged, out.get(0));
+		Result best = optimizer.fillDpsNeutralSlots(data, flagged, out.get(0));
 
-		PvpRisk.Assessment risk = PvpRisk.assess(best.getLoadout(), null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(best.getKit(), null, 3);
 		boolean droppedFlagged = risk.lost.stream().anyMatch(g -> g.getId() == fury);
 		Assert.assertFalse("a protect-only item must never be dropped", droppedFlagged);
 		// Sanity: the flag actually bit (either the item is protected, or it
 		// was dropped from the set - both are acceptable, but the set must
 		// remain valid and its risk within budget).
-		Assert.assertTrue(risk.riskGp <= Req.DEFAULT_RISK_BUDGET_GP);
+		Assert.assertTrue(risk.riskGp <= Req.RISK_GP);
 		Assert.assertNotNull(unflagged);
 	}
 
@@ -280,10 +280,10 @@ public class RiskConstraintTest {
 	@Test
 	public void aTighterRiskBudgetIsHonoredAndNeverBeatsTheDefault() {
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
-		List<Dps> tight = optimizer.optimize(data,
+		List<Result> tight = optimizer.optimize(data,
 			request(Style.MELEE, 3).withRiskBudgetGp(10_000));
 		Assert.assertFalse(tight.isEmpty());
-		PvpRisk.Assessment risk = PvpRisk.assess(tight.get(0).getLoadout(), null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(tight.get(0).getKit(), null, 3);
 		Assert.assertTrue("risks " + risk.riskGp, risk.riskGp <= 10_000);
 		// A tighter budget can only shrink the candidate space.
 		double withDefault = optimizer.optimize(data, request(Style.MELEE, 3)).get(0).getDps();

@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class BoltSpellModifiersTest {
 	private static Tables data;
-	private static Monster goblin;
+	private static Mob goblin;
 
 	@BeforeAll
 	static void load() {
@@ -29,13 +29,13 @@ class BoltSpellModifiersTest {
 		goblin = data.searchMonsters("Goblin", 1).iterator().next();
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals(lname)) {
+			if (g.getNorm().equals(norm)) {
 				return g;
 			}
 		}
-		throw new AssertionError("missing from the gear data: " + lname);
+		throw new AssertionError("missing from the gear data: " + norm);
 	}
 
 	private static Spell spell(String name) {
@@ -47,7 +47,7 @@ class BoltSpellModifiersTest {
 	@Test
 	@DisplayName("Salarin honours the elemental amulet alone: strikes stay a flat 12 for every other item, 14 with it")
 	void salarin() {
-		Monster salarin = data.searchMonsters("Salarin", 1).iterator().next();
+		Mob salarin = data.searchMonsters("Salarin", 1).iterator().next();
 		assertEquals(12, maxHitVs(salarin, "Fire Strike"));
 		assertEquals(12, maxHitVs(salarin, "Fire Strike", "occult necklace"), "spell damage items do nothing");
 		assertEquals(14, maxHitVs(salarin, "Fire Strike", "elemental amulet"), "the sole exception (wiki)");
@@ -59,7 +59,7 @@ class BoltSpellModifiersTest {
 		return maxHitVs(goblin, spellName, extras);
 	}
 
-	private static int maxHitVs(Monster monster, String spellName, String... extras) {
+	private static int maxHitVs(Mob monster, String spellName, String... extras) {
 		Req request = TestRequests.of(monster, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, spell(spellName), 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);

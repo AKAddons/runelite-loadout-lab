@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -27,14 +27,14 @@ class ToaGearRulesTest {
 		data = new DataService().load();
 	}
 
-	private static Dps swing(String monster, Style style, String... gearNames) {
-		Monster mob = data.searchMonsters(monster, 1).get(0);
+	private static Result swing(String monster, Style style, String... gearNames) {
+		Mob mob = data.searchMonsters(monster, 1).get(0);
 		Req request = TestRequests.of(mob, style, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (String name : gearNames) {
 			Gear item = data.getGearItems().stream()
-				.filter(g -> g.getLname().equals(name) && g.isStandardGear())
+				.filter(g -> g.getNorm().equals(name) && g.isStandardGear())
 				.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + name));
 			gear.put(item.getSlot(), item);
 		}
@@ -44,8 +44,8 @@ class ToaGearRulesTest {
 	@Test
 	@DisplayName("outside the Tombs the keris partisan of Amascut is a plain keris partisan")
 	void amascutPartisanOutside() {
-		Dps amascut = swing("aquanite", Style.MELEE, "keris partisan of amascut");
-		Dps plain = swing("aquanite", Style.MELEE, "keris partisan");
+		Result amascut = swing("aquanite", Style.MELEE, "keris partisan of amascut");
+		Result plain = swing("aquanite", Style.MELEE, "keris partisan");
 		assertEquals(plain.getMaxHit(), amascut.getMaxHit(), "strength +45, not +67");
 		assertEquals(plain.getAccuracy(), amascut.getAccuracy(), 1e-9, "stab +58, not +108");
 	}
@@ -53,8 +53,8 @@ class ToaGearRulesTest {
 	@Test
 	@DisplayName("inside the Tombs it keeps its +108 stab and +67 strength")
 	void amascutPartisanInside() {
-		Dps amascut = swing("akkha", Style.MELEE, "keris partisan of amascut");
-		Dps plain = swing("akkha", Style.MELEE, "keris partisan");
+		Result amascut = swing("akkha", Style.MELEE, "keris partisan of amascut");
+		Result plain = swing("akkha", Style.MELEE, "keris partisan");
 		assertTrue(amascut.getMaxHit() > plain.getMaxHit());
 		assertTrue(amascut.getAccuracy() > plain.getAccuracy());
 	}
@@ -62,8 +62,8 @@ class ToaGearRulesTest {
 	@Test
 	@DisplayName("Tumeken's shadow multiplies by four inside the Tombs, three outside")
 	void shadowInside() {
-		Dps inside = swing("akkha", Style.MAGIC, "tumeken's shadow", "occult necklace");
-		Dps outside = swing("goblin", Style.MAGIC, "tumeken's shadow", "occult necklace");
+		Result inside = swing("akkha", Style.MAGIC, "tumeken's shadow", "occult necklace");
+		Result outside = swing("goblin", Style.MAGIC, "tumeken's shadow", "occult necklace");
 		assertTrue(inside.getAr() > outside.getAr(), "the magic attack bonus is quadrupled");
 		assertTrue(inside.getMaxHit() > outside.getMaxHit(), "the occult's 5% is 20% inside, 15% outside");
 	}

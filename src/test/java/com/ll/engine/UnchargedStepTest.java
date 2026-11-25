@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ class UnchargedStepTest {
 	private static final int EYE_OF_AYAK_CHARGED = 31113;
 	private static final int EYE_OF_AYAK_UNCHARGED = 31115;
 	private static Tables data;
-	private static Monster spectre;
+	private static Mob spectre;
 
 	@BeforeAll
 	static void load() {
@@ -42,7 +42,7 @@ class UnchargedStepTest {
 
 	private static Gear item(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
@@ -73,14 +73,14 @@ class UnchargedStepTest {
 		Req request = new Req(spectre, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), RequirementProfile.MAXED, 3);
-		Dps shown = new Calc().calculate(request, new Kit(g));
+		Result shown = new Calc().calculate(request, new Kit(g));
 		List<Integer> swaps = new LoadoutOptimizer().slotSwaps(data, request, shown, Slot.WEAPON).stream()
-			.map(r -> r.getLoadout().getWeapon().getId()).collect(Collectors.toList());
+			.map(r -> r.getKit().weapon().getId()).collect(Collectors.toList());
 		assertTrue(swaps.contains(OBLIGATOR_CHARGED), "the charged Obligator is a swap");
 		assertFalse(swaps.contains(OBLIGATOR_UNCHARGED), "the uncharged one is never a step");
-		for (Dps swap : new LoadoutOptimizer().slotSwaps(data, request, shown, Slot.WEAPON)) {
-			assertFalse(swap.getLoadout().getWeapon().getVer().contains("uncharged"),
-				"no uncharged weapon anywhere on the strip: " + swap.getLoadout().getWeapon().getName());
+		for (Result swap : new LoadoutOptimizer().slotSwaps(data, request, shown, Slot.WEAPON)) {
+			assertFalse(swap.getKit().weapon().getVer().contains("uncharged"),
+				"no uncharged weapon anywhere on the strip: " + swap.getKit().weapon().getName());
 		}
 	}
 }

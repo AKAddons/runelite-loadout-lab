@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class SalarinTest {
 	private static Tables data;
-	private static Monster salarin;
+	private static Mob salarin;
 
 	@BeforeAll
 	static void load() {
@@ -44,9 +44,9 @@ class SalarinTest {
 	@Test
 	@DisplayName("the magic answer is a Strike at a flat 12, plus the elemental amulet's 2")
 	void magicIsAFlatStrike() {
-		List<Dps> out = new LoadoutOptimizer().optimize(data, req(Style.MAGIC));
+		List<Result> out = new LoadoutOptimizer().optimize(data, req(Style.MAGIC));
 		assertFalse(out.isEmpty(), "strikes must survive the elemental prune");
-		Dps best = out.get(0);
+		Result best = out.get(0);
 		assertNotNull(best.getSpellName());
 		assertTrue(best.getSpellName().endsWith("Strike"),
 			"picked: " + best.getSpellName());
@@ -55,7 +55,7 @@ class SalarinTest {
 		// stopped merging it into the amulet of magic (2026-09-27); before,
 		// this read a flat 12 only because the amulet never reached the beam.
 		assertEquals("elemental amulet",
-			best.getLoadout().get(com.ll.data.Slot.NECK).getLname());
+			best.getKit().get(com.ll.data.Slot.NECK).getNorm());
 		assertEquals(14, best.getMaxHit(), "flat 12 at maxed magic, +2 from the amulet");
 		assertEquals(14.0, best.getEh(), 1e-9, "guaranteed, no roll");
 	}

@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Trip;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +58,7 @@ class CannonKitTest {
 			// A real group select: the group data flags a raid, the engine
 			// sets the param - the same path RaidSelectionTest proves.
 			engine.execute("select", Map.of("query", group));
-			List<Monster> mobs = state.rmobs();
+			List<Mob> mobs = state.rmobs();
 			List<Map<com.ll.engine.Style, com.ll.optimizer.Service.Pick>> empty =
 				new ArrayList<>();
 			for (int i = 0; i < mobs.size(); i++) {
@@ -66,7 +66,7 @@ class CannonKitTest {
 			}
 			engine.onRosterResults(mobs, empty);
 		} else {
-			Monster mob = data.searchMonsters(mobQuery, 1).get(0);
+			Mob mob = data.searchMonsters(mobQuery, 1).get(0);
 			engine.execute("select", Map.of("id", mob.getId()));
 			engine.onResults(mob, Map.of());
 		}

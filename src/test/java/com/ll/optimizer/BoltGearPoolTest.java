@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the element amulets, which tie a crowd of glories at +10. */
 class BoltGearPoolTest {
 	private static Tables data;
-	private static Monster goblin;
+	private static Mob goblin;
 
 	@BeforeAll
 	static void load() {
@@ -65,13 +65,13 @@ class BoltGearPoolTest {
 		return owned;
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals(lname)) {
+			if (g.getNorm().equals(norm)) {
 				return g;
 			}
 		}
-		throw new AssertionError("missing from the gear data: " + lname);
+		throw new AssertionError("missing from the gear data: " + norm);
 	}
 
 	private static Gear slot(Map<Integer, Integer> owned, String spellName, Slot slot) throws Exception {
@@ -82,13 +82,13 @@ class BoltGearPoolTest {
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, goblin, Levels.MAXED, Levels.MAXED,
 				Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, "",
-				Collections.emptySet(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+				Collections.emptySet(), -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 				Collections.emptyMap(), spell, results -> {
 					out.set(results);
 					done.countDown();
 				});
 			assertTrue(done.await(120, TimeUnit.SECONDS));
-			return out.get().get(Style.MAGIC).owned.get(0).getLoadout().get(slot);
+			return out.get().get(Style.MAGIC).owned.get(0).getKit().get(slot);
 		} finally {
 			service.shutdown();
 		}

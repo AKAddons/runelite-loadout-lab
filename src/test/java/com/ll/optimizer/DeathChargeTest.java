@@ -1,6 +1,6 @@
 package com.ll.optimizer;
 
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
@@ -55,7 +55,7 @@ public class DeathChargeTest {
 
 	@Test
 	public void theRequestCarriesTheFlagThroughItsWither() {
-		Monster dummy = new Monster(1, "Test", "", 100, 100, 1, 1, null, null);
+		Mob dummy = new Mob(1, "Test", "", 100, 100, 1, 1, null, null);
 		Req base = new Req(dummy, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,

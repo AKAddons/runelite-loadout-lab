@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.EnumMap;
 import java.util.List;
@@ -29,9 +29,9 @@ class SpeedPass2SeamsTest {
 		data = new DataService().load();
 	}
 
-	private static Gear weapon(String lname, String ver) {
+	private static Gear weapon(String norm, String ver) {
 		return data.getGearItems(Slot.WEAPON).stream()
-			.filter(g -> g.lname.equals(lname) && (ver == null || ver.equals(g.ver)))
+			.filter(g -> g.norm.equals(norm) && (ver == null || ver.equals(g.ver)))
 			.findFirst().get();
 	}
 
@@ -44,16 +44,16 @@ class SpeedPass2SeamsTest {
 	@Test
 	@DisplayName("one calculator re-cuts its rule lists when the monster changes: a lance on a dragon, then Graardor, then the dragon")
 	void ruleCutFollowsTheMonster() {
-		Monster dragon = data.searchMonsters("vorkath", 1).get(0);
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob dragon = data.searchMonsters("vorkath", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Kit lance = wielding(weapon("dragon hunter lance", null));
 		Calc shared = new Calc();
-		for (Monster mob : List.of(dragon, graardor, dragon)) {
+		for (Mob mob : List.of(dragon, graardor, dragon)) {
 			Req request = new Req(mob, Style.MELEE, Levels.MAXED,
 				PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
 				RequirementProfile.MAXED, 10);
-			Dps fresh = new Calc().calculate(request, lance);
-			Dps reused = shared.calculate(request, lance);
+			Result fresh = new Calc().calculate(request, lance);
+			Result reused = shared.calculate(request, lance);
 			assertEquals(fresh.dps, reused.dps, 1e-12, mob.name + ": the reused calculator matches a fresh one");
 			assertEquals(mob == dragon, reused.countedBonuses.toString().contains("dragon hunter lance"),
 				mob.name + ": the lance's dragon rule applies only on the dragon");
@@ -66,13 +66,13 @@ class SpeedPass2SeamsTest {
 		Kit lance = wielding(weapon("dragon hunter lance", null));
 		Calc shared = new Calc();
 		int met = 0;
-		for (Monster mob : data.monsters) {
+		for (Mob mob : data.monsters) {
 			if (met == 100) break;
 			Req request = new Req(mob, Style.MELEE, Levels.MAXED,
 				PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
 				RequirementProfile.MAXED, 10);
-			Dps fresh = new Calc().calculate(request, lance);
-			Dps reused = shared.calculate(request, lance);
+			Result fresh = new Calc().calculate(request, lance);
+			Result reused = shared.calculate(request, lance);
 			if (fresh == null) {
 				assertNull(reused, mob.name);
 				continue;
@@ -93,12 +93,12 @@ class SpeedPass2SeamsTest {
 		assertEquals("magic: ", bare.attack, "a nameless spell");
 		assertEquals("amulet of ", bare.amulet, "an elementless spell");
 		Spell spell = data.spells.stream().filter(s -> s.name.equals("Fire Surge")).findFirst().get();
-		Monster mob = data.searchMonsters("general graardor", 1).get(0);
+		Mob mob = data.searchMonsters("general graardor", 1).get(0);
 		Kit staff = wielding(weapon("staff of fire", null));
 		Req request = new Req(mob, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, spell, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
 			RequirementProfile.MAXED, 10);
-		Dps result = new Calc().calculate(request, staff);
+		Result result = new Calc().calculate(request, staff);
 		assertSame(spell.attack, result.attackType, "the label is the spell's own string, not a fresh one");
 	}
 

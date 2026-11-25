@@ -1379,7 +1379,7 @@ static final Color LADDER_DOWN = new Color(0x8A8A8A);
 static final Color LADDER_WORN = new Color(0xD2D2D2);
 static final Color LADDER_UP = new Color(0x78C878);
 static final Color LADDER_TAKEN = new Color(0xB4A078);
-static final int LADDER_BAR_MID = 24;
+static final int BAR_MID = 24;
 // Five columns + padding stay under 180 px: the card body is about
 // 190 px inside RuneLite's 225 px side panel.
 static final int LADDER_COLUMN = 32;
@@ -1428,15 +1428,15 @@ static class LadderBar extends JComponent {
 JPanel ladderColumn(Map rung, String slot, double mg, Color color, boolean nerAvailable, boolean group) {
     boolean worn = color == LADDER_WORN;
     int id = id(rung, "id");
-    int height = worn ? LADDER_BAR_MID : (int) max(4, min(2 * LADDER_BAR_MID - 4,
-            round(LADDER_BAR_MID + (LADDER_BAR_MID - 6) * num(rung, "gain") / mg)));
+    int height = worn ? BAR_MID : (int) max(4, min(2 * BAR_MID - 4,
+            round(BAR_MID + (BAR_MID - 6) * num(rung, "gain") / mg)));
     var bar = new LadderBar(color, height);
     bar.setName("bar:" + id);
     JPanel bars = clear(new BorderLayout());
     JPanel bottom = clear(new FlowLayout(FlowLayout.CENTER, 0, 0));
     bottom.add(bar);
     bars.add(bottom, SOUTH);
-    bars.setPreferredSize(new Dimension(LADDER_COLUMN, 2 * LADDER_BAR_MID + 1));
+    bars.setPreferredSize(new Dimension(LADDER_COLUMN, 2 * BAR_MID + 1));
     bars.setBorder(createMatteBorder(0, 0, 1, 0, LADDER_BASELINE));
 
     JLabel cell = square(32);

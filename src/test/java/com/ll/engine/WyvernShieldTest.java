@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,23 +21,23 @@ class WyvernShieldTest {
 	@DisplayName("the ancient wyvern's owned ranged set wears a breath shield with a one-handed weapon over a two-handed bow; without one the card keeps an answer")
 	void breathShieldWins() {
 		Tables data = new DataService().load();
-		Monster wyvern = data.searchMonsters("ancient wyvern", 1).get(0);
+		Mob wyvern = data.searchMonsters("ancient wyvern", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (int id : new int[]{20997, 11212, 9185, 9144, 9731}) {
 			owned.put(id, 1); // twisted bow + dragon arrows, rune crossbow + runite bolts, mind shield
 		}
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request(data, wyvern, owned));
+		List<Result> results = new LoadoutOptimizer().optimize(data, request(data, wyvern, owned));
 		assertFalse(results.isEmpty(), "a usable set exists");
-		Kit worn = results.get(0).getLoadout();
-		assertEquals("rune crossbow", worn.getWeapon().getLname(), "the two-handed bow leaves the card");
-		assertEquals("mind shield", worn.get(Slot.SHIELD).getLname());
+		Kit worn = results.get(0).getKit();
+		assertEquals("rune crossbow", worn.weapon().getNorm(), "the two-handed bow leaves the card");
+		assertEquals("mind shield", worn.get(Slot.SHIELD).getNorm());
 
 		owned.remove(9731);
-		List<Dps> without = new LoadoutOptimizer().optimize(data, request(data, wyvern, owned));
+		List<Result> without = new LoadoutOptimizer().optimize(data, request(data, wyvern, owned));
 		assertFalse(without.isEmpty(), "no breath shield owned never empties the card");
 	}
 
-	private static Req request(Tables data, Monster mob, Map<Integer, Integer> owned) {
+	private static Req request(Tables data, Mob mob, Map<Integer, Integer> owned) {
 		return TestRequests.of(mob, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), 1);

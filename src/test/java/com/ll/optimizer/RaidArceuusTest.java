@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import com.ll.model.CommandEngine;
 import com.ll.model.CompanionLink;
@@ -32,7 +32,7 @@ class RaidArceuusTest {
 	private static Tables data;
 	private static Service service;
 	/** Akkha "Magic only" and Elidinis' Warden "P2 (magic only)". */
-	private static List<Monster> pair;
+	private static List<Mob> pair;
 
 	@BeforeAll
 	static void load() {
@@ -48,7 +48,7 @@ class RaidArceuusTest {
 		service.shutdown();
 	}
 
-	private static Monster member(MonsterGroups.MonsterGroup group, String name, String label) {
+	private static Mob member(MonsterGroups.MonsterGroup group, String name, String label) {
 		return group.getMobs().stream().filter(m -> m.getName().equals(name) && m.label().contains(label))
 			.findFirst().orElseThrow();
 	}
@@ -61,7 +61,7 @@ class RaidArceuusTest {
 			"tormented bracelet", "eternal boots", "imbued zamorak cape", "magus ring", "rada's blessing 4",
 			"smoke battlestaff"}) {
 			owned.put(data.getGearItems().stream()
-				.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+				.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 				.findFirst().orElseThrow().getId(), 1);
 		}
 		for (int rune : new int[]{554, 555, 556, 557, 560, 565, 566, 21880}) { owned.put(rune, 10000); }

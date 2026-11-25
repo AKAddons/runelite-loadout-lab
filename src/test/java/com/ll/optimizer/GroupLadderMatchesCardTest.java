@@ -5,7 +5,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GroupLadderMatchesCardTest {
 	private static Gear item(Tables data, String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
@@ -37,8 +37,8 @@ class GroupLadderMatchesCardTest {
 	@DisplayName("ToA at 300 with twelve slots and a three-style bank: every group strip's base for a member is that member's card dps")
 	void stripBaseIsTheCardsNumber() throws Exception {
 		Tables data = new DataService().load();
-		List<Monster> toa = new ArrayList<>();
-		for (Monster mob : MonsterGroups.load(data).stream().filter(g -> g.getName().equals("Tombs of Amascut"))
+		List<Mob> toa = new ArrayList<>();
+		for (Mob mob : MonsterGroups.load(data).stream().filter(g -> g.getName().equals("Tombs of Amascut"))
 			.findFirst().orElseThrow().getMobs()) {
 			toa.add(mob.withToaInvocation(300));
 		}
@@ -66,7 +66,7 @@ class GroupLadderMatchesCardTest {
 					}
 					double card = sr.owned.get(0).getDps();
 					for (Map.Entry<Slot, Service.Ladder> slot : sr.ladder.entrySet()) {
-						assertEquals(card, slot.getValue().basePerMob[j], 1e-6,
+						assertEquals(card, slot.getValue().perMob[j], 1e-6,
 							toa.get(j).label() + " " + style + " " + slot.getKey() + ": the strip's worn number is the card's");
 						checked++;
 					}

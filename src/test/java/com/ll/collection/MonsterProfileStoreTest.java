@@ -41,8 +41,8 @@ class MonsterProfileStoreTest {
 	@DisplayName("a pin made on a phase-variant card is the real monster's pin, seen from every variant")
 	void variantPinsLandOnTheRealMonster() {
 		int demon = 13600;
-		int rangedPhase = com.ll.data.Monster.SYNTHETIC_ID_BASE + demon * 10 + 2;
-		int magicPhase = com.ll.data.Monster.SYNTHETIC_ID_BASE + demon * 10 + 4;
+		int rangedPhase = com.ll.data.Mob.SYNTHETIC + demon * 10 + 2;
+		int magicPhase = com.ll.data.Mob.SYNTHETIC + demon * 10 + 4;
 		store.setPinnedSpell(rangedPhase, "Fire Surge");
 		store.pin(rangedPhase, ALL, Slot.WEAPON, 24424);
 		store.setPinnedSpec(magicPhase, 13652);
@@ -58,8 +58,8 @@ class MonsterProfileStoreTest {
 	void strandedVariantProfilesFoldOnLoad() {
 		int demon = 13600;
 		int gorilla = 7144;
-		int demonPhase = com.ll.data.Monster.SYNTHETIC_ID_BASE + demon * 10 + 2;
-		int gorillaPhase = com.ll.data.Monster.SYNTHETIC_ID_BASE + gorilla * 10 + 1;
+		int demonPhase = com.ll.data.Mob.SYNTHETIC + demon * 10 + 2;
+		int gorillaPhase = com.ll.data.Mob.SYNTHETIC + gorilla * 10 + 1;
 		cfg.setConfiguration("loadoutlab", SCOPE + ".monsterProfiles",
 			"{\"" + demonPhase + "\":{\"spell\":\"Fire Surge\"},\"" + demon + "\":{\"note\":\"bring brews\"},"
 				+ "\"" + gorillaPhase + "\":{\"spell\":\"Fire Wave\"}}");

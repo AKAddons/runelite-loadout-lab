@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -78,14 +78,14 @@ class BankToolsClearTest {
 	private CommandEngine engine;
 
 	/** A searched mob with both bank tools switched on from its card. */
-	private Monster searchedWithBankToolsOn() {
+	private Mob searchedWithBankToolsOn() {
 		PageState state = new PageState();
 		link = new CaptureLink();
 		engine = new CommandEngine(data, state, (mob, p, onDone) -> {
 		}, link);
 		ops = new BankOps();
 		engine.setStoreOps(ops);
-		Monster cerberus = data.searchMonsters("cerberus", 1).get(0);
+		Mob cerberus = data.searchMonsters("cerberus", 1).get(0);
 		assertTrue(engine.execute("select", Map.of("id", cerberus.getId())));
 		engine.onResults(cerberus, Map.of());
 		flush();

@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups.MonsterGroup;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -35,10 +35,10 @@ class TripDedupeTest {
 	@Test
 	@DisplayName("the Royal Titans trip counts Branda and Eldric once each, their first version, and leaves the elementals out")
 	void royalTitans() {
-		List<Monster> mobs = group("Royal Titans").getMobs();
+		List<Mob> mobs = group("Royal Titans").getMobs();
 		assertEquals(6, mobs.size());
 		assertEquals(List.of(0, 1), RenderModel.tripMembers(mobs));
-		assertTrue(mobs.get(4).hasAttribute("no_trip") && mobs.get(5).hasAttribute("no_trip"));
+		assertTrue(mobs.get(4).is("no_trip") && mobs.get(5).is("no_trip"));
 	}
 
 	@Test
@@ -46,7 +46,7 @@ class TripDedupeTest {
 	void duplicatesOnce() {
 		for (String name : new String[]{"Tormented Demons", "Demonic gorillas", "Zulrah (all forms)", "Tombs of Amascut",
 			"Chambers of Xeric", "Theatre of Blood (Entry)", "The Fractured Archive"}) {
-			List<Monster> mobs = group(name).getMobs();
+			List<Mob> mobs = group(name).getMobs();
 			List<Integer> counted = RenderModel.tripMembers(mobs);
 			long distinct = mobs.stream().map(m -> m.name).distinct().count();
 			assertEquals(distinct, counted.size(), name);

@@ -137,7 +137,7 @@ class CostumeSetsTest {
 		// with a slot of unknown ones could never be whole and would hide the
 		// known pieces for good - that is the data error this guards.
 		var names = new java.util.HashSet<String>();
-		data.getGearItems().forEach(g -> names.add(g.lname));
+		data.getGearItems().forEach(g -> names.add(g.norm));
 		assertTrue(CostumeSets.SETS.size() > 300, "the table loaded: " + CostumeSets.SETS.size() + " piece names");
 		int live = 0;
 		for (var sets : CostumeSets.SETS.values()) {

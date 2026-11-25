@@ -23,16 +23,16 @@ public static class Task {
 
     // The rules on these mobs: a per-mob weapon list narrows to theirs
     // (a group of them allows any of their weapons).
-    public Rules rulesFor(Collection<Monster> on) {
+    public Rules rulesFor(Collection<Mob> on) {
         if (mobWeapons == null) return rules;
         Set<String> weapons = new HashSet<>();
-        for (Monster m : on) strings(mobWeapons, m.lname, weapons);
+        for (Mob m : on) strings(mobWeapons, m.norm, weapons);
         if (weapons.isEmpty()) mobWeapons.keySet().forEach(m -> strings(mobWeapons, m, weapons));
         return rules.toBuilder().weapons(weapons).build();
     }
 
-    public boolean isFor(Monster mob) {
-        return mobs.contains(mob.lname) && (version.isEmpty() || Names.lower(mob.version).contains(version));
+    public boolean isFor(Mob mob) {
+        return mobs.contains(mob.norm) && (version.isEmpty() || Names.lower(mob.version).contains(version));
     }
 }
 
@@ -77,7 +77,7 @@ public static Task byId(int id) { return BY_ID.get(id); }
 public static Collection<Task> all() { return BY_ID.values(); }
 
 // The tasks for a monster (its name, and its version where a task names one).
-public static List<Task> tasksFor(Monster mob) {
+public static List<Task> tasksFor(Mob mob) {
     List<Task> out = new ArrayList<>();
     for (Task t : BY_ID.values()) if (t.isFor(mob)) out.add(t);
     return out;

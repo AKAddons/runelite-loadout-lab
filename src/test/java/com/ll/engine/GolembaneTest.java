@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.Assert;
 import org.junit.Test;
@@ -25,7 +25,7 @@ public class GolembaneTest {
 			.findFirst().orElseThrow(() -> new AssertionError("missing " + weaponName));
 	}
 
-	private static Dps calculate(Monster monster, String weaponName) {
+	private static Result calculate(Mob monster, String weaponName) {
 		Gear weapon = weapon(weaponName);
 		Req request = new Req(
 			monster, Style.MELEE, Levels.MAXED,
@@ -41,15 +41,15 @@ public class GolembaneTest {
 	public void graniteHammerGolembaneBeatsTheTentacleAgainstDusk() {
 		// Aug 2025: the granite hammer deals 30% extra damage AND accuracy
 		// vs golem-type monsters (Dusk, Dawn, gargoyles...).
-		Monster dusk = data().searchMonsters("dusk", 1).get(0);
-		Assert.assertTrue(dusk.hasAttribute("golem"));
+		Mob dusk = data().searchMonsters("dusk", 1).get(0);
+		Assert.assertTrue(dusk.is("golem"));
 		Assert.assertTrue(calculate(dusk, "Granite hammer").getDps()
 			> calculate(dusk, "Abyssal tentacle").getDps());
 	}
 
 	@Test
 	public void golembaneDoesNotApplyToNonGolems() {
-		Monster goblin = data().searchMonsters("goblin", 1).get(0);
+		Mob goblin = data().searchMonsters("goblin", 1).get(0);
 		// Against a non-golem the hammer is just its stat sheet: the
 		// tentacle wins comfortably.
 		Assert.assertTrue(calculate(goblin, "Abyssal tentacle").getDps()
@@ -64,8 +64,8 @@ public class GolembaneTest {
 		// ever be applied. Field-found 2026-08-01 at the Mad Angel - a
 		// Zamorakian hasta was suggested and the owned melee answer came in
 		// ~2 dps low (6.58 vs 8.58).
-		Monster madAngel = data().searchMonsters("mad angel", 1).get(0);
-		Assert.assertTrue(madAngel.hasAttribute("golem"));
+		Mob madAngel = data().searchMonsters("mad angel", 1).get(0);
+		Assert.assertTrue(madAngel.is("golem"));
 
 		// The FULL standard pool is the point: the cut keeps 24 weapons by
 		// raw score, and the hammer only survives it because of the golem
@@ -80,18 +80,18 @@ public class GolembaneTest {
 			// crush-weak Mad Angel (9.91 vs 8.58); this test pins the pool
 			// lesson, so it is set aside.
 			.withExcludedItems(java.util.Set.of(34715, 34717));
-		java.util.List<Dps> results = new LoadoutOptimizer().optimize(data(), request);
+		java.util.List<Result> results = new LoadoutOptimizer().optimize(data(), request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertEquals("granite hammer",
-			results.get(0).getLoadout().getWeapon().getLname());
+			results.get(0).getKit().weapon().getNorm());
 	}
 
 	@Test
 	public void barroniteMaceGetsItsFifteenPercentAgainstGolems() {
 		// Grey golem: golem-typed with zero flat armour, so the max-hit
 		// ratio is exactly the 15% golembane factor.
-		Monster golem = data().searchMonsters("grey golem", 1).get(0);
-		Monster goblin = data().searchMonsters("goblin", 1).get(0);
+		Mob golem = data().searchMonsters("grey golem", 1).get(0);
+		Mob goblin = data().searchMonsters("goblin", 1).get(0);
 		int vsGolem = calculate(golem, "Barronite mace").getMaxHit();
 		int vsGoblin = calculate(goblin, "Barronite mace").getMaxHit();
 		Assert.assertEquals((int) (vsGoblin * 23L / 20), vsGolem);

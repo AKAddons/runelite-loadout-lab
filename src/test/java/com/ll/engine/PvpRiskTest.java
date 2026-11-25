@@ -12,13 +12,13 @@ public class PvpRiskTest {
 	/** The retired risksRebuild() overloads: the friction-only case
 	 * of risksUnprotected(), i.e. no protect-only flags. They had no
 	 * production callers, so they live here as delegates instead. */
-	private static boolean risksRebuild(Kit loadout, Gear cspec, int ks) {
-		return risksRebuild(loadout, cspec, ks, java.util.Collections.emptySet());
+	private static boolean risksRebuild(Kit kit, Gear cspec, int ks) {
+		return risksRebuild(kit, cspec, ks, java.util.Collections.emptySet());
 	}
 
-	private static boolean risksRebuild(Kit loadout, Gear cspec, int ks,
+	private static boolean risksRebuild(Kit kit, Gear cspec, int ks,
 		java.util.Set<Integer> pinnedIds) {
-		return PvpRisk.risksUnprotected(loadout, cspec, ks, pinnedIds,
+		return PvpRisk.risksUnprotected(kit, cspec, ks, pinnedIds,
 			java.util.Collections.emptySet());
 	}
 
@@ -45,17 +45,17 @@ public class PvpRiskTest {
 
 	@Test
 	public void tradeablesBeyondTheKeptSlotsAreTheRisk() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			item(2, Slot.BODY, true, 80),
 			item(3, Slot.LEGS, true, 60),
 			item(4, Slot.HEAD, true, 40),
 			item(5, Slot.FEET, true, 20));
-		PvpRisk.Assessment three = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment three = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(60, three.riskGp);
 		Assert.assertEquals(3, three.kept.size());
 		Assert.assertEquals(2, three.lost.size());
-		Assert.assertEquals(20, PvpRisk.assess(loadout, null, 4).riskGp);
+		Assert.assertEquals(20, PvpRisk.assess(kit, null, 4).riskGp);
 	}
 
 	@Test
@@ -64,16 +64,16 @@ public class PvpRiskTest {
 		// keep-3 becomes keep-0, keep-4 (Protect Item) becomes keep-1.
 		Gear avarice = new Gear(9, "Amulet of avarice", "", Slot.NECK, "", 0,
 			false, true, true, true, 500_000, Stats.ZERO, Stats.ZERO, Stats.ZERO, null);
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			item(2, Slot.BODY, true, 80),
 			avarice);
 
-		PvpRisk.Assessment skulled = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment skulled = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(0, skulled.kept.size());
 		Assert.assertEquals(100 + 80 + 500_000, skulled.riskGp);
 
-		PvpRisk.Assessment protect = PvpRisk.assess(loadout, null, 4);
+		PvpRisk.Assessment protect = PvpRisk.assess(kit, null, 4);
 		Assert.assertEquals(1, protect.kept.size());
 		Assert.assertEquals("the amulet itself is the most valuable piece",
 			9, protect.kept.get(0).getId());
@@ -85,10 +85,10 @@ public class PvpRiskTest {
 		// refunded) but the death still costs the rebuild errand - the
 		// curated 150k friction charges into the risk total and the risk
 		// cap, so it can never ride into a low-risk set as "safe".
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			untradeable(2, "salve amulet(ei)", Slot.NECK, SOME_DEFENCE));
-		PvpRisk.Assessment fates = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment fates = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(1, fates.untradeableCharges.size());
 		Assert.assertEquals(2, fates.untradeableCharges.get(0).item.getId());
 		Assert.assertEquals(150_000, fates.untradeableCharges.get(0).costGp);
@@ -128,46 +128,46 @@ public class PvpRiskTest {
 	public void imbuedConvertsCarryTheirReimbueFrictionInThePool() {
 		// Warrior ring (i): the killer gets the 60k base ring and the
 		// victim owes a re-imbue visit - loss price is 60k + 50k friction.
-		Kit loadout = worn(
+		Kit kit = worn(
 			untradeable(3, "warrior ring (i)", Slot.RING, SOME_DEFENCE));
-		PvpRisk.Assessment fates = PvpRisk.assess(loadout, null, 0);
+		PvpRisk.Assessment fates = PvpRisk.assess(kit, null, 0);
 		Assert.assertEquals(110_000, fates.riskGp);
 		Assert.assertEquals(110_000, fates.valueOf(
-			loadout.get(Slot.RING)));
+			kit.get(Slot.RING)));
 	}
 
 	@Test
 	public void untradeablesAreKeptOutsideTheSlotRanking() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			item(2, Slot.BODY, false, 999_999),
 			item(3, Slot.LEGS, false, 999_999));
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(0, risk.riskGp);
 		Assert.assertEquals(1, risk.kept.size());
 	}
 
 	@Test
 	public void theCarriedSpecWeaponCompetesForKeptSlotsAndCanDisplaceCheaperGear() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			item(2, Slot.BODY, true, 80),
 			item(3, Slot.LEGS, true, 60));
 		// Without the spec weapon: everything kept.
-		Assert.assertEquals(0, PvpRisk.assess(loadout, null, 3).riskGp);
+		Assert.assertEquals(0, PvpRisk.assess(kit, null, 3).riskGp);
 		// A pricey carried spec weapon takes a kept slot; the 60 is lost.
 		Gear spec = item(9, Slot.WEAPON, true, 500);
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, spec, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, spec, 3);
 		Assert.assertEquals(60, risk.riskGp);
 		Assert.assertEquals("Item9", risk.kept.get(0).getName());
 	}
 
 	@Test
 	public void aTrouverClassUntradeableAddsTheFlat500kManglFeeToTheRisk() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			untradeable(2, "Infernal cape", Slot.CAPE, SOME_DEFENCE));
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(500_000L, risk.riskGp);
 		Assert.assertEquals(1, risk.untradeableCharges.size());
 		Assert.assertEquals("Infernal cape", risk.untradeableCharges.get(0).item.getName());
@@ -176,11 +176,11 @@ public class PvpRiskTest {
 
 	@Test
 	public void aBreakableUntradeableAddsItsOwnWikiRepairFee() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			untradeable(2, "Fire cape", Slot.CAPE, SOME_DEFENCE),
 			untradeable(3, "Rune defender", Slot.SHIELD, SOME_DEFENCE));
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(150_000L + 35_000L, risk.riskGp);
 		// Biggest fee first, for the panel's itemised breakdown.
 		Assert.assertEquals("Fire cape", risk.untradeableCharges.get(0).item.getName());
@@ -189,11 +189,11 @@ public class PvpRiskTest {
 
 	@Test
 	public void untradeablesWithoutCombatStatsStillCostNothing() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			untradeable(2, "Graceful hood", Slot.HEAD, Stats.ZERO),
 			untradeable(3, "Completely unknown cosmetic", Slot.CAPE, Stats.ZERO));
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(0, risk.riskGp);
 		Assert.assertTrue(risk.untradeableCharges.isEmpty());
 	}
@@ -201,17 +201,17 @@ public class PvpRiskTest {
 	@Test
 	public void anUncuratedCombatUntradeableDefaultsToTheConservative500k() {
 		// Unknowns must not smuggle into "low-risk" sets for free.
-		Kit loadout = worn(
+		Kit kit = worn(
 			untradeable(2, "Some future combat relic", Slot.BODY, SOME_DEFENCE));
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(UntradeableDeathCosts.UNKNOWN_COMBAT_UNTRADEABLE_GP, risk.riskGp);
 	}
 
 	@Test
 	public void anUntradeableCarriedSpecWeaponAddsItsFeeToo() {
-		Kit loadout = worn(item(1, Slot.WEAPON, true, 100));
+		Kit kit = worn(item(1, Slot.WEAPON, true, 100));
 		Gear spec = untradeable(9, "Void knight mace", Slot.WEAPON, SOME_DEFENCE);
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, spec, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, spec, 3);
 		Assert.assertEquals(20_000L, risk.riskGp);
 		Assert.assertEquals("Void knight mace", risk.untradeableCharges.get(0).item.getName());
 	}
@@ -222,11 +222,11 @@ public class PvpRiskTest {
 		// tradeables: the helm ranks FIRST into the kept slots - protected,
 		// no drop, no fee. This is why wildy slayers count it as one of
 		// their 3 protected items.
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100_000),
 			item(2, Slot.BODY, true, 50_000),
 			untradeable(3, "Slayer helmet (i)", Slot.HEAD, SOME_DEFENCE));
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(0, risk.riskGp);
 		Assert.assertEquals("Slayer helmet (i)", risk.kept.get(0).getName());
 		// 1.5M black mask component + 50k re-imbue rebuild friction.
@@ -236,12 +236,12 @@ public class PvpRiskTest {
 
 	@Test
 	public void aConvertClassUntradeableOutrankedByPricierItemsDropsAtItsComponentValue() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100_000_000),
 			item(2, Slot.BODY, true, 50_000_000),
 			item(4, Slot.LEGS, true, 20_000_000),
 			untradeable(3, "Slayer helmet (i)", Slot.HEAD, SOME_DEFENCE));
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		// 1.5M black mask component + 50k re-imbue rebuild friction.
 		Assert.assertEquals(1_550_000L, risk.riskGp);
 		Assert.assertEquals("Slayer helmet (i)", risk.lost.get(0).getName());
@@ -249,14 +249,14 @@ public class PvpRiskTest {
 
 	@Test
 	public void untradeableFeesStackOnTopOfTheTradeableLosses() {
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100),
 			item(2, Slot.BODY, true, 80),
 			item(3, Slot.LEGS, true, 60),
 			item(4, Slot.HEAD, true, 40),
 			untradeable(5, "Fire cape", Slot.CAPE, SOME_DEFENCE));
 		// Kept 3 -> the 40 is lost, plus the fire cape repair fee.
-		PvpRisk.Assessment risk = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment risk = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals(40L + 150_000L, risk.riskGp);
 		Assert.assertEquals(3, risk.kept.size());
 		Assert.assertEquals(1, risk.lost.size());
@@ -266,7 +266,7 @@ public class PvpRiskTest {
 	public void theLeanRiskGpMatchesTheFullAssessmentExactly() {
 		// The beam calls riskGp() thousands of times per optimize; it must
 		// be the same number assess() reports, for every item class at once.
-		Kit loadout = worn(
+		Kit kit = worn(
 			item(1, Slot.WEAPON, true, 100_000),
 			item(2, Slot.BODY, true, 80_000),
 			item(3, Slot.LEGS, true, 60_000),
@@ -279,8 +279,8 @@ public class PvpRiskTest {
 		for (Gear carried : new Gear[]{null, spec}) {
 			for (int kept : new int[]{0, 1, 3, 4, 10}) {
 				Assert.assertEquals(
-					PvpRisk.assess(loadout, carried, kept).riskGp,
-					PvpRisk.riskGp(loadout, carried, kept));
+					PvpRisk.assess(kit, carried, kept).riskGp,
+					PvpRisk.riskGp(kit, carried, kept));
 			}
 		}
 		// Empty set and the destroyed-on-death class too.
@@ -291,9 +291,9 @@ public class PvpRiskTest {
 
 	/** The assess()-derived meaning of risksRebuild - the lean production
 	 * implementation must agree with this everywhere, ties included. */
-	private static boolean rebuildViaAssess(Kit loadout, Gear spec, int kept,
+	private static boolean rebuildViaAssess(Kit kit, Gear spec, int kept,
 		java.util.Set<Integer> pinnedIds) {
-		PvpRisk.Assessment fates = PvpRisk.assess(loadout, spec, kept);
+		PvpRisk.Assessment fates = PvpRisk.assess(kit, spec, kept);
 		for (PvpRisk.Charge charge : fates.untradeableCharges) {
 			if (UntradeableDeathCosts.frictionFor(charge.item) > 0
 				&& !pinnedIds.contains(charge.item.getId())) {
@@ -346,7 +346,7 @@ public class PvpRiskTest {
 			java.util.Collections.emptySet(),
 			java.util.Set.of(2, 3),
 			java.util.Set.of(6, 10));
-		for (Kit loadout : loadouts) {
+		for (Kit kit : loadouts) {
 			for (Gear spec : new Gear[]{null, specTradeable, specFriction}) {
 				// kept=2 lands ON the tieA/tieRing boundary: exactly one of
 				// the two 110k equals wins the slot, by stable pool order.
@@ -354,8 +354,8 @@ public class PvpRiskTest {
 					for (java.util.Set<Integer> pins : pinSets) {
 						Assert.assertEquals(
 							"kept=" + kept + " pins=" + pins,
-							rebuildViaAssess(loadout, spec, kept, pins),
-							risksRebuild(loadout, spec, kept, pins));
+							rebuildViaAssess(kit, spec, kept, pins),
+							risksRebuild(kit, spec, kept, pins));
 					}
 				}
 			}

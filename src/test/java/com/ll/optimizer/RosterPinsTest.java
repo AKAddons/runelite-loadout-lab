@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import com.ll.engine.Style;
 import java.util.Arrays;
@@ -26,8 +26,8 @@ class RosterPinsTest {
 	private static final int WHIP = 4151;
 	private static final int DRAGON_SCIMITAR = 4587;
 	private static Tables data;
-	private static Monster graardor;
-	private static Monster fireGiant;
+	private static Mob graardor;
+	private static Mob fireGiant;
 
 	@BeforeAll
 	static void load() {
@@ -99,6 +99,6 @@ class RosterPinsTest {
 
 	private static int weaponAgainst(Service.RosterResult roster, int member) {
 		return roster.pm.get(member).get(Style.MELEE).owned.get(0)
-			.getLoadout().get(Slot.WEAPON).getId();
+			.getKit().get(Slot.WEAPON).getId();
 	}
 }

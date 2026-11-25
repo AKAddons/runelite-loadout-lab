@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,7 +48,7 @@ class AmmoDetectTest {
 			link);
 		engine.setRangedLevel(99);
 		engine.setOwnedCheck(bank::contains);
-		Monster shark = data.searchMonsters("hammerhead shark", 1).get(0);
+		Mob shark = data.searchMonsters("hammerhead shark", 1).get(0);
 		engine.execute("select", Map.of("id", shark.getId()));
 		engine.onResults(shark, Map.of());
 		try {
@@ -173,7 +173,7 @@ class AmmoDetectTest {
 			},
 			link);
 		engine.setMag(99);
-		Monster shark = data.searchMonsters("hammerhead shark", 1).get(0);
+		Mob shark = data.searchMonsters("hammerhead shark", 1).get(0);
 		engine.execute("select", Map.of("id", shark.getId()));
 		engine.onResults(shark, Map.of());
 		try {
@@ -187,7 +187,7 @@ class AmmoDetectTest {
 			"thrall resurrections cannot be cast on a boat (confirmed 2026-08-31)");
 
 		// The land path keeps its fold.
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		engine.execute("select", Map.of("id", graardor.getId()));
 		engine.onResults(graardor, Map.of());
 		try {
@@ -218,7 +218,7 @@ class AmmoDetectTest {
 		engine.setSupplyDefaults(() -> Map.of(
 			com.ll.data.Trip.SHIP_REPAIR_KIT, "DETECT_BEST",
 			com.ll.data.Trip.FOOD, "DETECT_BEST"));
-		Monster shark = data.searchMonsters("hammerhead shark", 1).get(0);
+		Mob shark = data.searchMonsters("hammerhead shark", 1).get(0);
 		engine.execute("select", Map.of("id", shark.getId()));
 		engine.onResults(shark, Map.of());
 		try {
@@ -251,7 +251,7 @@ class AmmoDetectTest {
 			engine.setOwnedCheck(id -> id == 31982); // a rosewood kit banked
 			engine.setSupplyDefaults(() -> Map.of(
 				com.ll.data.Trip.SHIP_REPAIR_KIT, "DETECT_BEST"));
-			Monster mob = data.searchMonsters(mobName, 1).get(0);
+			Mob mob = data.searchMonsters(mobName, 1).get(0);
 			engine.execute("select", Map.of("id", mob.getId()));
 			engine.onResults(mob, Map.of());
 			try {

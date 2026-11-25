@@ -1,7 +1,7 @@
 package com.ll.model;
 
 import com.ll.data.DataService;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Tables;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +34,7 @@ class TeamDrainsParamTest {
 		}
 	}
 
-	private static CommandEngine engine(PageState state, AtomicReference<Monster> computed, CaptureLink link) {
+	private static CommandEngine engine(PageState state, AtomicReference<Mob> computed, CaptureLink link) {
 		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> computed.set(mob), link);
 		engine.setRosterCompute((mobs, p, onDone) -> computed.set(mobs.get(0)));
 		return engine;
@@ -60,7 +60,7 @@ class TeamDrainsParamTest {
 	@DisplayName("with two warhammer hits set, the search computes against the drained monster")
 	void computeSeesTheDrainedMonster() {
 		PageState state = new PageState();
-		AtomicReference<Monster> computed = new AtomicReference<>();
+		AtomicReference<Mob> computed = new AtomicReference<>();
 		CommandEngine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "general graardor")));
 		int base = state.mob().defence;
@@ -82,7 +82,7 @@ class TeamDrainsParamTest {
 		assertNull(engine.teamNote());
 
 		assertTrue(engine.execute("set-param", Map.of("param", "team", "value", "accursed:1")));
-		Monster mob = state.mob();
+		Mob mob = state.mob();
 		assertEquals("Defence " + mob.defence + " -> " + mob.defence * 17 / 20
 			+ ", Magic " + mob.magic + " -> " + mob.magic * 17 / 20, engine.teamNote());
 	}
@@ -91,7 +91,7 @@ class TeamDrainsParamTest {
 	@DisplayName("the F2P lock vetoes the drains without clearing them")
 	void f2pLockVetoes() {
 		PageState state = new PageState();
-		AtomicReference<Monster> computed = new AtomicReference<>();
+		AtomicReference<Mob> computed = new AtomicReference<>();
 		CommandEngine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "general graardor")));
 		assertTrue(engine.execute("set-param", Map.of("param", "team", "value", "dwh:2")));
@@ -104,7 +104,7 @@ class TeamDrainsParamTest {
 	@DisplayName("a new search clears the drains: they belong to the fight they were set for")
 	void newSearchClears() {
 		PageState state = new PageState();
-		AtomicReference<Monster> computed = new AtomicReference<>();
+		AtomicReference<Mob> computed = new AtomicReference<>();
 		CommandEngine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "general graardor")));
 		assertTrue(engine.execute("set-param", Map.of("param", "team", "value", "dwh:2")));
@@ -121,10 +121,10 @@ class TeamDrainsParamTest {
 	@DisplayName("a raid group is drained row by row")
 	void rosterIsDrained() {
 		PageState state = new PageState();
-		AtomicReference<Monster> computed = new AtomicReference<>();
+		AtomicReference<Mob> computed = new AtomicReference<>();
 		CommandEngine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "chambers of xeric")));
-		List<Monster> roster = state.rmobs();
+		List<Mob> roster = state.rmobs();
 		assertNotNull(roster, "Chambers of Xeric resolves to a group");
 		assertTrue(engine.execute("set-param", Map.of("param", "team", "value", "vulnerability:1")));
 		assertEquals("vulnerability:1", computed.get().team);

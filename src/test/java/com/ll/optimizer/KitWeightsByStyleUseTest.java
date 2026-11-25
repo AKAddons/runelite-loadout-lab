@@ -3,10 +3,10 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
@@ -51,7 +51,7 @@ class KitWeightsByStyleUseTest {
 		service.shutdown();
 	}
 
-	private static Monster member(MonsterGroups.MonsterGroup group, String name, String label) {
+	private static Mob member(MonsterGroups.MonsterGroup group, String name, String label) {
 		return group.getMobs().stream()
 			.filter(m -> m.getName().equals(name) && m.label().contains(label)).findFirst()
 			.orElseThrow(() -> new AssertionError("no " + name + " " + label));
@@ -62,15 +62,15 @@ class KitWeightsByStyleUseTest {
 	void magicKitFollowsTheMagedMob() throws Exception {
 		MonsterGroups.MonsterGroup toa = MonsterGroups.load(data).stream()
 			.filter(g -> g.getName().equals("Tombs of Amascut")).findFirst().orElseThrow();
-		Monster akkha = member(toa, "Akkha", "Magic only");
-		Monster core = member(toa, "Tumeken's Warden", "Core");
+		Mob akkha = member(toa, "Akkha", "Magic only");
+		Mob core = member(toa, "Tumeken's Warden", "Core");
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (String name : new String[]{"trident of the seas", "purging staff", "ancestral hat", "ancestral robe top",
 			"ancestral robe bottom", "occult necklace", "tormented bracelet", "eternal boots", "imbued zamorak cape",
 			"magus ring", "rada's blessing 4", "noxious halberd", "torva full helm", "torva platebody", "torva platelegs",
 			"amulet of torture", "ferocious gloves", "primordial boots", "infernal cape", "ultor ring"}) {
 			int id = data.getGearItems().stream()
-				.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+				.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 				.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name)).getId();
 			owned.put(id, 1);
 		}
@@ -96,9 +96,9 @@ class KitWeightsByStyleUseTest {
 		assertTrue(coreMelee.owned.get(0).getDps() > coreMagic.owned.get(0).getDps(),
 			"the Core is a melee fight: " + coreMelee.owned.get(0).getDps() + " vs magic " + coreMagic.owned.get(0).getDps());
 
-		Dps akkhaMagic = roster.pm.get(0).get(Style.MAGIC).owned.get(0);
-		assertTrue(akkhaMagic.getLoadout().getWeapon().getLname().contains("trident"),
-			"the magic kit follows Akkha, the mob that gets maged: " + akkhaMagic.getLoadout().getWeapon().getName()
+		Result akkhaMagic = roster.pm.get(0).get(Style.MAGIC).owned.get(0);
+		assertTrue(akkhaMagic.getKit().weapon().getNorm().contains("trident"),
+			"the magic kit follows Akkha, the mob that gets maged: " + akkhaMagic.getKit().weapon().getName()
 				+ " / " + akkhaMagic.getSpellName() + " = " + akkhaMagic.getDps());
 		assertEquals("arceuus", roster.groupBook, "a powered staff everywhere: " + roster.bookReason);
 	}

@@ -45,14 +45,14 @@ public Kit(EnumMap<Slot, Gear> gear, boolean adoptMarker) {
     int[] def = new int[9];
     int[] bon = new int[9];
     // Long, then capped: one capped price plus anything would wrap negative,
-    // which Dps shows as free.
+    // which Result shows as free.
     long totalCost = 0;
     for (Gear item : this.gear.values()) {
         if (item == null) continue;
         add(off, item.offensive);
         add(def, item.defensive);
         add(bon, item.bonuses);
-        totalCost += item.getPriceOrZero();
+        totalCost += item.cost();
     }
     offensive = block(off);
     defensive = block(def);
@@ -119,7 +119,7 @@ public Set<Integer> ids() {
 
 public Gear get(Slot slot) { return gear.get(slot); }
 
-public Gear getWeapon() { return gear.get(Slot.WEAPON); }
+public Gear weapon() { return gear.get(Slot.WEAPON); }
 
 public Map<Slot, Gear> getGear() { return Collections.unmodifiableMap(gear); }
 

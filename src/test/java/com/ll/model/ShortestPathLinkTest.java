@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Json;
 import com.ll.data.Tables;
 import com.ll.data.MobLocations;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +48,7 @@ class ShortestPathLinkTest {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setPathLink(() -> available, walked::add);
-		Monster mob = data.searchMonsters(query, 1).get(0);
+		Mob mob = data.searchMonsters(query, 1).get(0);
 		engine.execute("select", Map.of("id", mob.getId()));
 		flush();
 		boolean pending = Boolean.TRUE.equals(link.published.get("pathable"));

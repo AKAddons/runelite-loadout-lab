@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TwinflameSpellPickTest {
 	private static Tables data;
-	private static Monster guthan;
+	private static Mob guthan;
 	private static Gear staff;
 
 	@BeforeAll
@@ -34,7 +34,7 @@ class TwinflameSpellPickTest {
 		data = new DataService().load();
 		guthan = data.searchMonsters("guthan", 1).get(0);
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().contains("twinflame") && g.isStandardGear()) {
+			if (g.getNorm().contains("twinflame") && g.isStandardGear()) {
 				staff = g;
 			}
 		}
@@ -62,7 +62,7 @@ class TwinflameSpellPickTest {
 			CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), 1)
 			.withPinnedItems(pins);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(out.isEmpty());
 		String spell = out.get(0).getSpellName();
 		assertNotNull(spell);
@@ -74,7 +74,7 @@ class TwinflameSpellPickTest {
 		gear.put(Slot.WEAPON, staff);
 		Spell surge = data.getSpells().stream()
 			.filter(s -> "Wind Surge".equals(s.getName())).findFirst().orElseThrow();
-		Dps surged = new Calc().calculate(request.withSpell(surge),
+		Result surged = new Calc().calculate(request.withSpell(surge),
 			new Kit(gear));
 		assertTrue(out.get(0).getDps() > surged.getDps(),
 			"picked " + spell + " at " + out.get(0).getDps()
@@ -88,7 +88,7 @@ class TwinflameSpellPickTest {
 			Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(out.isEmpty());
 		String spell = out.get(0).getSpellName();
 		// Powered staves carry their own builtin; only assert when the pick

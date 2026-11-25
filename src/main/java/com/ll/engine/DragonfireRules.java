@@ -21,14 +21,14 @@ static final Set<String> PROTECTIVE_SHIELDS = Set.of( "anti-dragon shield", "dra
     "dragonfire ward", "ancient wyvern shield");
 
 
-public static boolean breathesFire(Monster monster) {
+public static boolean breathesFire(Mob monster) {
     if (monster == null) return false;
     for (String style : monster.offence.styles) if ("dragonfire".equalsIgnoreCase(style)) return true;
     return false;
 }
 
 public static boolean isProtectiveShield(Gear item) {
-    return item != null && PROTECTIVE_SHIELDS.contains(item.lname);
+    return item != null && PROTECTIVE_SHIELDS.contains(item.norm);
 }
 
 // Must this request's sets carry a dragonfire shield?

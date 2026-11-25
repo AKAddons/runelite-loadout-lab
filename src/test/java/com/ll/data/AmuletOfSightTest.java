@@ -26,7 +26,7 @@ class AmuletOfSightTest {
         assertEquals(0, amulet.offensive.magic);
         assertTrue(amulet.standardGear, "standard gear");
         assertTrue(amulet.tradeable, "tradeable");
-        assertTrue(amulet.getPriceOrZero() > 0, "priced");
+        assertTrue(amulet.cost() > 0, "priced");
         assertFalse(data.isVariant(AMULET_OF_SIGHT));
         assertTrue(amulet.offensive.ranged > data.getGear(AMULET_OF_ACCURACY).offensive.ranged);
     }

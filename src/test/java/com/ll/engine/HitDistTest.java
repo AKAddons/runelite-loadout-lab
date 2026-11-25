@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The shown set's damage distribution (ISS-01M655THWG41VPTM1ZTRA5B3YE, Andrew
  * 2026-10-29: "it should be the statistical P90"; "Approximate models"): the
- * pmf built beside the expected-hit maths must have that expectation as its
+ * dist built beside the expected-hit maths must have that expectation as its
  * mean, for every weapon and every rule, or the kill time would read a set
  * the card is not showing.
  */
@@ -36,14 +36,14 @@ class HitDistTest {
 		for (String name : names) {
 			for (Slot slot : Slot.values()) {
 				for (Gear g : data.getGearItems(slot)) {
-					if (g.lname.equals(name) && g.isStandardGear() && !gear.containsKey(g.slot)) gear.put(g.slot, g);
+					if (g.norm.equals(name) && g.isStandardGear() && !gear.containsKey(g.slot)) gear.put(g.slot, g);
 				}
 			}
 		}
 		return new Kit(gear);
 	}
 
-	private static Req request(Monster mob, Style style, String spell) {
+	private static Req request(Mob mob, Style style, String spell) {
 		Spell s = null;
 		if (spell != null) {
 			for (Spell candidate : data.spells) if (candidate.name.equalsIgnoreCase(spell)) s = candidate;
@@ -54,21 +54,21 @@ class HitDistTest {
 			s, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 1);
 	}
 
-	private static Monster mob(String name) {
-		List<Monster> found = data.searchMonsters(name, 1);
+	private static Mob mob(String name) {
+		List<Mob> found = data.searchMonsters(name, 1);
 		assertFalse(found.isEmpty(), name);
 		return found.get(0);
 	}
 
-	/** Checks one set against one request: the pmf sums to one and its mean
+	/** Checks one set against one request: the dist sums to one and its mean
 	 * is the result's expected hit, or the calculator said the model has no
 	 * per-attack form. Returns whether a distribution was checked. */
 	private static boolean agrees(Req request, Kit set, List<String> approximate) {
 		Calc calc = new Calc();
-		Dps result = calc.calculate(request, set);
+		Result result = calc.calculate(request, set);
 		if (result == null || result.dps <= 0) return false;
 		double[] dist = calc.hd(request, set);
-		String label = set.getWeapon() == null ? "bare" : set.getWeapon().lname;
+		String label = set.weapon() == null ? "bare" : set.weapon().norm;
 		String where = label + " vs " + request.monster.name + " (" + request.style + ")";
 		if (dist == null) {
 			assertTrue(calc.distApprox, where + ": no distribution and not flagged approximate");
@@ -88,7 +88,7 @@ class HitDistTest {
 	@Test
 	@DisplayName("every standard weapon alone, at every style it can fight, against a spread of monsters: the distribution's mean is the calculator's expected hit")
 	void everyWeapon() {
-		List<Monster> mobs = List.of(mob("general graardor"), mob("zulrah"), mob("abyssal demon"), mob("blue moon"),
+		List<Mob> mobs = List.of(mob("general graardor"), mob("zulrah"), mob("abyssal demon"), mob("blue moon"),
 			mob("tormented demon"), mob("kalphite queen"), mob("grey golem"), mob("vorkath"));
 		int checked = 0;
 		List<String> approximate = new ArrayList<>();
@@ -97,7 +97,7 @@ class HitDistTest {
 			Map<Slot, Gear> gear = new EnumMap<>(Slot.class);
 			gear.put(Slot.WEAPON, weapon);
 			Kit set = new Kit(gear);
-			for (Monster mob : mobs) {
+			for (Mob mob : mobs) {
 				for (Style style : Style.concreteValues()) {
 					if (agrees(request(mob, style, null), set, approximate)) checked++;
 				}

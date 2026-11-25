@@ -36,15 +36,15 @@ static {
 }
 
 
-public static boolean isWilderness(Monster monster) {
+public static boolean isWilderness(Mob monster) {
     return monster != null && monster.isWildernessMonster();
 }
 
 // True when the monster exists nowhere but the Wilderness.
-public static boolean isExclusive(Monster monster) {
-    return monster != null && EXCLUSIVE.contains(monster.lname);
+public static boolean isExclusive(Mob monster) {
+    return monster != null && EXCLUSIVE.contains(monster.norm);
 }
 
 // The raw name-list membership - Monster caches this at build.
-static boolean containsName(String lname) { return NAMES.contains(lname); }
+static boolean containsName(String norm) { return NAMES.contains(norm); }
 }

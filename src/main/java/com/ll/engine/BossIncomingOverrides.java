@@ -69,31 +69,31 @@ static BossOverride parse(JsonObject json) {
 }
 
 
-static BossOverride overridesFor(Monster monster) { return lookup(OVERRIDES, monster); }
+static BossOverride overridesFor(Mob monster) { return lookup(OVERRIDES, monster); }
 
-static boolean heals(Monster monster) {
+static boolean heals(Mob monster) {
     BossOverride override = overridesFor(monster);
     return override != null && override.heals;
 }
 
-static String unpricedReason(Monster monster) { return lookup(UNPRICED, monster); }
+static String unpricedReason(Mob monster) { return lookup(UNPRICED, monster); }
 
 static final BossOverride NONE = new BossOverride();
 
 // The boss's override, or the no-op one: its uptime, downtime and note.
-public static BossOverride of(Monster monster) {
+public static BossOverride of(Mob monster) {
     BossOverride override = overridesFor(monster);
     return override == null ? NONE : override;
 }
 
-static <T> T lookup(Map<String, T> map, Monster monster) {
+static <T> T lookup(Map<String, T> map, Mob monster) {
     if (monster == null) return null;
     String version = monster.version;
     if (version != null && !version.isEmpty()) {
-        T byForm = map.get((monster.lname + "|" + version).toLowerCase(Locale.ROOT));
+        T byForm = map.get((monster.norm + "|" + version).toLowerCase(Locale.ROOT));
         if (byForm != null) return byForm;
     }
-    return map.get(monster.lname);
+    return map.get(monster.norm);
 }
 
 static Set<String> names() { return Collections.unmodifiableSet(OVERRIDES.keySet()); }

@@ -19,17 +19,17 @@ public class QuiverAmmo {
 // A Dizana's quiver in the cape slot (uncharged/charged/blessed -
 // all variants hold ammunition), or Dizana's max cape, which keeps the
 // blessed quiver's perks (wiki; ISS-01M5T53FBMHVMJTDPS5ZW4WS50).
-static boolean wearsQuiver(Kit loadout) {
-    Gear cape = loadout.get(CAPE);
-    return cape != null && (cape.lname.contains("dizana's quiver") || cape.lname.contains("dizana's max cape"));
+static boolean wearsQuiver(Kit kit) {
+    Gear cape = kit.get(CAPE);
+    return cape != null && (cape.norm.contains("dizana's quiver") || cape.norm.contains("dizana's max cape"));
 }
 
 // The quiver only holds arrows and bolts - a ballista's javelins and
 // a blowpipe's darts stay where they are.
-static boolean relocatable(Kit loadout) {
-    Gear ammo = loadout.get(AMMO);
-    Gear weapon = loadout.getWeapon();
-    return wearsQuiver(loadout) && ammo != null && weapon != null && usesArrowsOrBolts(weapon)
+static boolean relocatable(Kit kit) {
+    Gear ammo = kit.get(AMMO);
+    Gear weapon = kit.weapon();
+    return wearsQuiver(kit) && ammo != null && weapon != null && usesAmmo(weapon)
         && strengthApplies(ammo, weapon);
 }
 
@@ -38,24 +38,24 @@ static boolean relocatable(Kit loadout) {
 // blessed quiver with applicable ammo grants +10 ranged accuracy
 // and +1 ranged strength on top of everything - our chain counted
 // only the stored arrows' stats and ran every quiver set low).
-static boolean quiverBonusApplies(Kit loadout) {
-    Gear cape = loadout.get(CAPE);
+static boolean quiverBonusApplies(Kit kit) {
+    Gear cape = kit.get(CAPE);
     if (cape == null) return false;
-    String name = cape.lname;
+    String name = cape.norm;
     boolean charged = name.contains("blessed dizana's quiver") || name.contains("dizana's max cape")
         || (name.contains("dizana's quiver") && "charged".equals(cape.ver));
     if (!charged) return false;
-    Gear weapon = loadout.getWeapon();
-    Gear ammo = loadout.quiverAmmo != null ? loadout.quiverAmmo : loadout.get(AMMO);
-    return weapon != null && ammo != null && usesArrowsOrBolts(weapon) && strengthApplies(ammo, weapon);
+    Gear weapon = kit.weapon();
+    Gear ammo = kit.quiverAmmo != null ? kit.quiverAmmo : kit.get(AMMO);
+    return weapon != null && ammo != null && usesAmmo(weapon) && strengthApplies(ammo, weapon);
 }
 
 // The quiver-carried ammo's ranged strength - added beside
 // BlowpipeDarts.strength in the max-hit chain, so the arrows count
 // from the quiver exactly as they did from the slot.
-static int strength(Kit loadout) {
-    Gear carried = loadout.quiverAmmo;
-    return (carried == null ? 0 : carried.bonuses.rangedStrength) + (quiverBonusApplies(loadout) ? 1 : 0);
+static int strength(Kit kit) {
+    Gear carried = kit.quiverAmmo;
+    return (carried == null ? 0 : carried.bonuses.rangedStrength) + (quiverBonusApplies(kit) ? 1 : 0);
 }
 
 // The quiver-carried ammo's ranged ACCURACY bonus - the quiver's
@@ -63,8 +63,8 @@ static int strength(Kit loadout) {
 // (field report 2026-08-09: Seeking dragon arrows carry +20 ranged
 // accuracy, and pricing only the strength made their relocation
 // dps-negative, so the freed-slot blessing never happened).
-static int accuracy(Kit loadout) {
-    Gear carried = loadout.quiverAmmo;
-    return (carried == null ? 0 : carried.offensive.ranged) + (quiverBonusApplies(loadout) ? 10 : 0);
+static int accuracy(Kit kit) {
+    Gear carried = kit.quiverAmmo;
+    return (carried == null ? 0 : carried.offensive.ranged) + (quiverBonusApplies(kit) ? 10 : 0);
 }
 }

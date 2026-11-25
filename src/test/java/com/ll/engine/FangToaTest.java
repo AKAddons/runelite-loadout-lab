@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -31,14 +31,14 @@ class FangToaTest {
 		data = new DataService().load();
 	}
 
-	private static Dps fangAt(String monster, String version, int invocation) {
-		Monster mob = version.isEmpty() ? data.searchMonsters(monster, 1).get(0)
+	private static Result fangAt(String monster, String version, int invocation) {
+		Mob mob = version.isEmpty() ? data.searchMonsters(monster, 1).get(0)
 			: data.getMonsters().stream()
 				.filter(m -> m.getName().equalsIgnoreCase(monster) && m.getVersion().equalsIgnoreCase(version))
 				.findFirst().orElseThrow(AssertionError::new);
-		mob = MonsterMechanics.atToaInvocation(mob, invocation);
+		mob = Mechanics.atToaInvocation(mob, invocation);
 		Gear fang = data.getGearItems().stream()
-			.filter(g -> g.getLname().equals("osmumten's fang") && g.isStandardGear())
+			.filter(g -> g.getNorm().equals("osmumten's fang") && g.isStandardGear())
 			.findFirst().orElseThrow(AssertionError::new);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, fang);
@@ -48,7 +48,7 @@ class FangToaTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED, new Prayers(true, true, true, true, true)),
 			null, 0, CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		Dps result = new Calc().calculate(request, new Kit(gear));
+		Result result = new Calc().calculate(request, new Kit(gear));
 		assertNotNull(result);
 		return result;
 	}
@@ -64,7 +64,7 @@ class FangToaTest {
 	@Test
 	@DisplayName("outside the Tombs the fang keeps its reroll formula - vector fang-goblin stays exact")
 	void fangRerollOutsideToa() {
-		Dps goblin = fangAt("Goblin", "", 0);
+		Result goblin = fangAt("Goblin", "", 0);
 		assertEquals(RollMath.fangAccuracy(goblin.getAr(), goblin.getDr()),
 			goblin.getAccuracy(), 1e-9);
 	}

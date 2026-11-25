@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LadderRulesTest {
     private static Tables data;
-    private static Monster vardorvis;
+    private static Mob vardorvis;
     private final LoadoutOptimizer optimizer = new LoadoutOptimizer();
 
     @BeforeAll
@@ -42,7 +42,7 @@ class LadderRulesTest {
         return new Kit(gear);
     }
 
-    private static Req request(Monster mob, Rules rules) {
+    private static Req request(Mob mob, Rules rules) {
         Req request = new Req(mob, Style.MELEE, Levels.MAXED, PrayerBonuses.NONE, null, 0,
             CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, RequirementProfile.MAXED, 10);
         return rules == null ? request : request.withSetRules(rules);
@@ -52,7 +52,7 @@ class LadderRulesTest {
         return Rules.of(List.of(new Rules.Rule(stat, "<=", value)), Set.of(), null);
     }
 
-    private static Dps shown(Req request, Kit set) {
+    private static Result shown(Req request, Kit set) {
         return new Calc().calculate(request, set);
     }
 
@@ -65,12 +65,12 @@ class LadderRulesTest {
         return all;
     }
 
-    private static Set<String> names(List<Dps> steps, Slot slot) {
-        return steps.stream().map(s -> s.getLoadout().get(slot).name).collect(Collectors.toSet());
+    private static Set<String> names(List<Result> steps, Slot slot) {
+        return steps.stream().map(s -> s.getKit().get(slot).name).collect(Collectors.toSet());
     }
 
-    private static Dps stepWearing(List<Dps> steps, Gear item) {
-        return steps.stream().filter(s -> s.getLoadout().get(item.slot).id == item.id).findFirst().orElse(null);
+    private static Result stepWearing(List<Result> steps, Gear item) {
+        return steps.stream().filter(s -> s.getKit().get(item.slot).id == item.id).findFirst().orElse(null);
     }
 
     @Test
@@ -79,21 +79,21 @@ class LadderRulesTest {
         Gear whip = item("Abyssal whip");
         Gear fits = item("Warrior ring");
         Gear dear = item("Berserker ring");
-        assertTrue(dear.getPriceOrZero() > fits.getPriceOrZero(), "the data still prices them apart");
+        assertTrue(dear.cost() > fits.cost(), "the data still prices them apart");
         Kit set = wearing(whip, item("Ring of shadows"));
-        Rules cap = atMost("price", whip.getPriceOrZero() + fits.getPriceOrZero());
+        Rules cap = atMost("price", whip.cost() + fits.cost());
 
         Req free = request(vardorvis, null);
         Set<String> offered = names(optimizer.slotSwaps(data, free, shown(free, set), Slot.RING), Slot.RING);
         assertTrue(offered.contains(dear.name), "no rules: every step is still offered");
 
         Req ruled = request(vardorvis, cap);
-        List<Dps> steps = optimizer.slotSwaps(data, ruled, shown(ruled, set), Slot.RING);
+        List<Result> steps = optimizer.slotSwaps(data, ruled, shown(ruled, set), Slot.RING);
         Set<String> kept = names(steps, Slot.RING);
         assertTrue(kept.contains(fits.name), "a ring that fits stays");
         assertFalse(kept.contains(dear.name), "over the cap");
         assertFalse(kept.contains("Berserker ring (i)"), "the imbued one counts its base");
-        for (Dps step : steps) assertTrue(cap.holds(step.getLoadout()), step.getLoadout().get(Slot.RING).name);
+        for (Result step : steps) assertTrue(cap.holds(step.getKit()), step.getKit().get(Slot.RING).name);
     }
 
     @Test
@@ -102,41 +102,41 @@ class LadderRulesTest {
         Gear whip = item("Abyssal whip");
         Kit set = wearing(item("Dragon scimitar"));
         Req free = request(vardorvis, null);
-        Dps best = stepWearing(optimizer.slotSwaps(data, free, shown(free, set), Slot.WEAPON), whip);
+        Result best = stepWearing(optimizer.slotSwaps(data, free, shown(free, set), Slot.WEAPON), whip);
         assertNotNull(best, "the whip is a step");
-        Gear bestShield = best.getLoadout().get(Slot.SHIELD);
+        Gear bestShield = best.getKit().get(Slot.SHIELD);
         assertNotNull(bestShield, "a one-hander brings its best shield");
-        double limit = Rules.total(best.getLoadout(), "str") - 1;
+        double limit = Rules.total(best.getKit(), "str") - 1;
 
         Req ruled = request(vardorvis, atMost("str", limit));
-        Dps step = stepWearing(optimizer.slotSwaps(data, ruled, shown(ruled, set), Slot.WEAPON), whip);
+        Result step = stepWearing(optimizer.slotSwaps(data, ruled, shown(ruled, set), Slot.WEAPON), whip);
         assertNotNull(step, "the whip stays on the ladder");
-        assertTrue(Rules.total(step.getLoadout(), "str") <= limit);
-        assertNotEquals(bestShield.id, step.getLoadout().get(Slot.SHIELD) == null ? -1 : step.getLoadout().get(Slot.SHIELD).id);
+        assertTrue(Rules.total(step.getKit(), "str") <= limit);
+        assertNotEquals(bestShield.id, step.getKit().get(Slot.SHIELD) == null ? -1 : step.getKit().get(Slot.SHIELD).id);
     }
 
     @Test
     @DisplayName("a rule every shield in the pool breaks still leaves the one-handers, wearing what the set wears")
     void aRuleThePoolBreaksKeepsOneHanders() {
         Req ruled = request(vardorvis, atMost("weight", 0));
-        List<Dps> steps = optimizer.slotSwaps(data, ruled, shown(ruled, wearing(item("Imbued tephra"))), Slot.WEAPON);
+        List<Result> steps = optimizer.slotSwaps(data, ruled, shown(ruled, wearing(item("Imbued tephra"))), Slot.WEAPON);
         assertFalse(steps.isEmpty(), "the weightless one-handers are still steps");
-        for (Dps step : steps) assertNull(step.getLoadout().get(Slot.SHIELD), step.getLoadout().getWeapon().name);
+        for (Result step : steps) assertNull(step.getKit().get(Slot.SHIELD), step.getKit().weapon().name);
     }
 
     @Test
     @DisplayName("a task that needs the worn shield keeps its one-hander steps, each with that shield, and loses the two-handers")
     void aRuleAboutTheShieldKeepsOneHanders() {
-        Monster kbd = data.searchMonsters("king black dragon", 1).get(0);
+        Mob kbd = data.searchMonsters("king black dragon", 1).get(0);
         // The task's own terms: antifire up, so no dragonfire lock narrows the shield
         // pool. The search itself finds no set here today (the score cut drops the
         // shield), so this holds the ladder's side for when it does.
         Req ruled = request(kbd, CombatAchievements.byId(166).rulesFor(List.of(kbd))).withAntifirePotion(true);
         Gear antiDragon = item("Anti-dragon shield");
-        List<Dps> steps = optimizer.slotSwaps(data, ruled, shown(ruled, wearing(item("Dragon scimitar"), antiDragon)), Slot.WEAPON);
-        Dps whip = stepWearing(steps, item("Abyssal whip"));
+        List<Result> steps = optimizer.slotSwaps(data, ruled, shown(ruled, wearing(item("Dragon scimitar"), antiDragon)), Slot.WEAPON);
+        Result whip = stepWearing(steps, item("Abyssal whip"));
         assertNotNull(whip, "the whip stays on the ladder");
-        assertEquals(antiDragon.id, whip.getLoadout().get(Slot.SHIELD).id);
+        assertEquals(antiDragon.id, whip.getKit().get(Slot.SHIELD).id);
         assertNull(stepWearing(steps, item("Elder maul")), "a two-hander cannot wear the shield the task needs");
     }
 
@@ -162,8 +162,8 @@ class LadderRulesTest {
                     for (Service.Step rung : rungs(slot.getValue())) {
                         assertNotNull(rung.set, "a solo step carries its set");
                         steps++;
-                        assertTrue(budget.holds(rung.set.getLoadout()), style.getKey() + " " + slot.getKey() + " " + rung.item.name
-                            + " " + (long) Rules.total(rung.set.getLoadout(), "price"));
+                        assertTrue(budget.holds(rung.set.getKit()), style.getKey() + " " + slot.getKey() + " " + rung.item.name
+                            + " " + (long) Rules.total(rung.set.getKit(), "price"));
                     }
                 }
             }
@@ -181,9 +181,9 @@ class LadderRulesTest {
         Gear shadows = item("Ring of shadows");
         Gear dear = item("Berserker ring");
         Gear cheap = item("Warrior ring");
-        assertTrue(glory.getPriceOrZero() > 0 && cheap.getPriceOrZero() + glory.getPriceOrZero() < dear.getPriceOrZero(), "the data still prices them apart");
+        assertTrue(glory.cost() > 0 && cheap.cost() + glory.cost() < dear.cost(), "the data still prices them apart");
         // The dear ring fits the plain set exactly; on the set with an amulet too it does not.
-        Rules cap = atMost("price", whip.getPriceOrZero() + dear.getPriceOrZero());
+        Rules cap = atMost("price", whip.cost() + dear.cost());
         // Owned, so a halved step would still show, as a step down.
         List<Service.Step> steps = groupRingSteps(cap, new Owned(Map.of(dear.id, 1, cheap.id, 1), true),
             wearing(whip, shadows), wearing(whip, shadows, glory));
@@ -200,7 +200,7 @@ class LadderRulesTest {
         Gear whip = item("Abyssal whip");
         Gear shadows = item("Ring of shadows");
         Gear ring = item("Warrior ring");
-        Rules cap = atMost("price", whip.getPriceOrZero() + ring.getPriceOrZero());
+        Rules cap = atMost("price", whip.cost() + ring.cost());
         List<Service.Step> steps = groupRingSteps(cap, new Owned(Map.of(ring.id, 1), true),
             wearing(whip, shadows), wearing(whip, shadows), wearing(whip, ring));
         assertTrue(steps.stream().anyMatch(step -> step.item.id == ring.id), "the two in Ring of shadows can still take it");
@@ -209,20 +209,20 @@ class LadderRulesTest {
     // The ring steps of a group strip: one member per set, all under the rules.
     private static List<Service.Step> groupRingSteps(Rules rules, Owned owned, Kit... sets) {
         String[] names = {"vardorvis", "general graardor", "commander zilyana"};
-        List<Monster> mobs = new ArrayList<>();
+        List<Mob> mobs = new ArrayList<>();
         List<Req> rq = new ArrayList<>();
-        List<List<Dps>> bests = new ArrayList<>();
+        List<List<Result>> bests = new ArrayList<>();
         List<Map<Style, Service.Pick>> pm = new ArrayList<>();
         double[] weights = new double[sets.length];
         for (int j = 0; j < sets.length; j++) {
             mobs.add(data.searchMonsters(names[j], 1).get(0));
             rq.add(request(mobs.get(j), rules));
-            Dps set = shown(rq.get(j), sets[j]);
+            Result set = shown(rq.get(j), sets[j]);
             bests.add(List.of(set));
             pm.add(Map.of(Style.MELEE, result(set)));
             weights[j] = 1;
         }
-        var side = new Service.SharedSide(rq, bests, weights);
+        var side = new Service.Side(rq, bests, weights);
         side.shared = sets[0];
         Service service = new Service(data);
         try {
@@ -235,7 +235,7 @@ class LadderRulesTest {
         }
     }
 
-    private static Service.Pick result(Dps set) {
+    private static Service.Pick result(Result set) {
         return new Service.Pick(List.of(set), set, null, null, "", "", null, null, List.of(), List.of(), false, false);
     }
 }

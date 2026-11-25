@@ -8,7 +8,7 @@ import com.ll.engine.WeaponStyles.MeleeStyle;
 import static com.ll.data.Slot.*;
 import static com.ll.data.Json.*;
 import static com.ll.engine.Style.*;
-import static com.ll.engine.MonsterMechanics.*;
+import static com.ll.engine.Mechanics.*;
 import static com.ll.engine.RollMath.*;
 import static java.lang.Math.*;
 import com.google.gson.JsonElement;
@@ -31,9 +31,9 @@ int smh;
 // applyRules' lists cut to the rules whose monster gate holds (lever
 // 5): the gate reads only the monster, so each list is cut once per
 // monster met, in file order (the group stop and products unchanged).
-Monster rulesMob;
+Mob rulesMob;
 Map<List<Rule>, List<Rule>> cutRules = new IdentityHashMap<>();
-// hd's calculation builds the damage pmf beside the expectation
+// hd's calculation builds the damage dist beside the expectation
 // (Dist); a rule with no per-attack form marks it approximate. frost
 // is the frostweaver's free hit.
 boolean wantDist, distApprox;
@@ -42,16 +42,16 @@ double[] frost;
 // The set's damage per attack (Dist) for its kill time
 // (ISS-01M655THWG41VPTM1ZTRA5B3YE); null when it cannot attack or a
 // rule has no per-attack form.
-public double[] hd(Req request, Kit loadout) {
+public double[] hd(Req request, Kit kit) {
     wantDist = true;
     distApprox = false;
     try {
-        Dps result = calculate(request, loadout);
+        Result result = calculate(request, kit);
         return result == null || distApprox ? null : result.hd;
     } finally { wantDist = false; }
 }
 
-// A roll for the pmf, or nothing outside hd.
+// A roll for the dist, or nothing outside hd.
 double[] roll(double accuracy, int lo, int hi, int armour) { return wantDist ? Dist.armoured(accuracy, lo, hi, armour) : null; }
 
 double[] flat(double accuracy, int damage) { return wantDist ? Dist.rolled(accuracy, damage, damage, k -> k) : null; }
@@ -85,33 +85,33 @@ static {
     STAFF_FIXED.putAll(root.fixed);
 }
 
-public Dps calculate(Req request, Kit loadout) {
+public Result calculate(Req request, Kit kit) {
     counted.clear();
-    if (!weaponUsable(request.monster, request.style, loadout.getWeapon())
-        || isImmune(request.monster, request.style, loadout, request.spell)) {
+    if (!weaponUsable(request.monster, request.style, kit.weapon())
+        || isImmune(request.monster, request.style, kit, request.spell)) {
         return null;
     }
-    Dps result;
+    Result result;
     switch (request.style) {
         case RANGED:
-            result = calculateRanged(request, loadout);
+            result = calculateRanged(request, kit);
             break;
         case MAGIC:
-            result = calculateMagic(request, loadout);
+            result = calculateMagic(request, kit);
             break;
         case MELEE:
         default:
-            result = calculateMelee(request, loadout);
+            result = calculateMelee(request, kit);
     }
     if (result == null) return null;
-    result = VampyreRules.apply(request.monster, request.style, loadout, result); // ISS-01M5RM2A7FFR9XWKATPX877TDD
+    result = VampyreRules.apply(request.monster, request.style, kit, result); // ISS-01M5RM2A7FFR9XWKATPX877TDD
     double factor = TormentedDemonRules.damageFactor(
-            request.monster, request.style, loadout.getWeapon(), result.getSpellName())
-        * MonsterMechanics.damageFactor(request.monster, request.style,
-            loadout, result.attackType, request.spell);
+            request.monster, request.style, kit.weapon(), result.getSpellName())
+        * Mechanics.damageFactor(request.monster, request.style,
+            kit, result.attackType, request.spell);
     // Zulrah rerolls any hit above 50 down to 45-50 (Jagex-confirmed);
     // scale the expectation accordingly and cap the displayed max.
-    if (result.maxHit > 50 && "zulrah".equals(request.monster.lname)) {
+    if (result.maxHit > 50 && "zulrah".equals(request.monster.norm)) {
         int max = result.maxHit;
         double cm = 0;
         for (int d = 0; d <= max; d++) cm += d <= 50 ? d : 47.5;
@@ -121,7 +121,7 @@ public Dps calculate(Req request, Kit loadout) {
     }
     // The Fragment of Seren: a hit lands as min(hit, 22..24) (reference
     // linearMinTransformer(2, 22); ISS-01M5RVDTMR5XG16HM6G2JTF7FF).
-    if (result.maxHit > 22 && "fragment of seren".equals(request.monster.lname)) {
+    if (result.maxHit > 22 && "fragment of seren".equals(request.monster.norm)) {
         int max = result.maxHit;
         double capped = 0;
         for (int d = 0; d <= max; d++) capped += (min(d, 22) + min(d, 23) + min(d, 24)) / 3.0;
@@ -136,7 +136,7 @@ public Dps calculate(Req request, Kit loadout) {
     if (factor < 1.0 || ao != 1.0) {
         double[] td = result.hd;
         if (ao != 1.0 && td != null) {
-            // Sure hits off one roll; a multi-hit pmf no longer carries
+            // Sure hits off one roll; a multi-hit dist no longer carries
             // each roll, so its band stays approximate.
             if (td[0] < 1 - result.accuracy - 1e-9) {
                 td = null;
@@ -163,8 +163,8 @@ public Dps calculate(Req request, Kit loadout) {
         // a melee demonbane of near-identical per-attack dps.
         int reach = request.style == MELEE ? meleeReachPenaltyTicks(request.monster) : 0;
         if (reach > 0 && result.dps > 0) counted("vent spacing", text("melee.walks") + " (+" + reach + " ticks per kill)");
-        double interval = (result.attackSpeed + reach) * SECONDS_PER_TICK;
-        if (isDemonbane(loadout.getWeapon())) {
+        double interval = (result.attackSpeed + reach) * TICK;
+        if (isDemonbane(kit.weapon())) {
             int hp = max(1, request.monster.hitpoints);
             counted("demonbane one-shot", "any landed hit destroys the vent");
             result = result.withHit(result.accuracy * hp / interval, result.accuracy, result.accuracy * hp, hp, flat(result.accuracy, hp));
@@ -197,12 +197,12 @@ public Dps calculate(Req request, Kit loadout) {
         int magic = request.getLevels().magic;
         int flat = magic >= 13 ? 12 : magic >= 9 ? 11 : magic >= 5 ? 10 : 9;
         // The one item Salarin honours (wiki): the elemental amulet's +2.
-        if (wearing(loadout, M_ELEMENTAL_AMULET)) {
+        if (wearing(kit, M_ELEMENTAL_AMULET)) {
             flat += 2;
             counted("elemental amulet", text("max.hit"));
         }
         counted("salarin", "strikes deal a flat " + flat + " - other gear does not matter");
-        result = result.withHit( flat / (result.attackSpeed * SECONDS_PER_TICK), 1.0, flat, flat, flat(1.0, flat));
+        result = result.withHit( flat / (result.attackSpeed * TICK), 1.0, flat, flat, flat(1.0, flat));
     }
     // The Wardens' ejected core (ToA P2, wiki): melee "will always
     // deal their max hit" - no accuracy roll, no damage roll. That
@@ -210,7 +210,7 @@ public Dps calculate(Req request, Kit loadout) {
     // mirrors the same rule so multi-hit specs price honestly.
     if (request.style == MELEE && isWardenCore(request.monster) && result.maxHit > 0) {
         counted("warden core", text("melee.always"));
-        result = result.withHit( result.maxHit / (result.attackSpeed * SECONDS_PER_TICK),
+        result = result.withHit( result.maxHit / (result.attackSpeed * TICK),
             1.0, result.maxHit, result.maxHit, flat(1.0, result.maxHit));
     }
     // A prayer-based melee immunity (KQ airborne): everything is
@@ -218,30 +218,30 @@ public Dps calculate(Req request, Kit loadout) {
     // guaranteed, +1 damage. Without the full set nothing lands, but
     // the result stays a zero rather than a null so the beam can keep
     // partial Verac states alive long enough to complete the set.
-    if (request.style == MELEE && request.monster.hasAttribute("immune_melee")
-        && request.monster.hasAttribute("prayer_immunity")) {
-        if (fullVeracSet(loadout)) {
+    if (request.style == MELEE && request.monster.is("immune_melee")
+        && request.monster.is("prayer_immunity")) {
+        if (fullVeracSet(kit)) {
             counted("verac's set", text("only.the"));
             double exp = 0.25 * normalExpectedHit(1.0, result.maxHit + 1);
-            result = result.withHit( exp / (result.attackSpeed * SECONDS_PER_TICK), 0.25, exp, result.maxHit + 1,
+            result = result.withHit( exp / (result.attackSpeed * TICK), 0.25, exp, result.maxHit + 1,
                 Dist.mix(new double[]{1}, 0.25, roll(1.0, 0, result.maxHit + 1, 0)));
         } else result = result.withHit(0, 0, 0, result.maxHit, null);
     }
     if (!counted.isEmpty()) result = result.withCountedBonuses(countedLines());
-    return healed(request, loadout, result);
+    return healed(request, kit, result);
 }
 
 // The monster last asked whether it heals, and the heal model per
 // request (the beam alternates a few spell requests per set, so each
 // keeps its own; ISS-01M6415DTE84ZZ45C4YD3MZRBJ).
-private Monster healMob;
+private Mob healMob;
 private boolean heals;
 private Map<Req, Incoming.Prepared> heal = new IdentityHashMap<>();
 
 // The result with the boss's heal off this set taken off its net dps
 // (the dps itself stays what the set deals); the result as it is where
 // nothing heals.
-Dps healed(Req request, Kit loadout, Dps result) {
+Result healed(Req request, Kit kit, Result result) {
     if (request.monster != healMob) {
         healMob = request.monster;
         heals = BossIncomingOverrides.heals(healMob);
@@ -249,17 +249,17 @@ Dps healed(Req request, Kit loadout, Dps result) {
     if (!heals) return result;
     if (heal.size() > 64) heal.clear();
     Incoming.Prepared model = heal.computeIfAbsent(request, Incoming.Prepared::of);
-    return result.withNet(result.dps - model.healRate(loadout));
+    return result.withNet(result.dps - model.healRate(kit));
 }
 
-Dps calculateMelee(Req request, Kit loadout) {
-    Dps best = null;
+Result calculateMelee(Req request, Kit kit) {
+    Result best = null;
     // Only the styles this weapon actually has: a whip cannot go
     // aggressive, a mace cannot slash (see WeaponStyles).
     String only = request.setRules == null ? null : request.setRules.attackType;
-    for (MeleeStyle style : WeaponStyles.melee(loadout.getWeapon())) {
+    for (MeleeStyle style : WeaponStyles.melee(kit.weapon())) {
         if (only != null && !only.equals(style.attackType)) continue; // a task's one attack type
-        best = Dps.better(best, meleeVariant(request, loadout, style.attackType, style.attackStance, style.strengthStance));
+        best = Result.better(best, meleeVariant(request, kit, style.attackType, style.attackStance, style.strengthStance));
     }
     return best;
 }
@@ -269,17 +269,17 @@ Dps calculateMelee(Req request, Kit loadout) {
 // first and skips the three armour scans for the ~all loadouts not
 // holding it - this gate sits inside every melee stance variant (the
 // blood moon set check's precedent: its weapon leads the list).
-static boolean fullVeracSet(Kit loadout) {
-    Gear weapon = loadout.getWeapon();
-    return weapon != null && weapon.lname.startsWith("verac's flail") && wearsAll(loadout, VERAC);
+static boolean fullVeracSet(Kit kit) {
+    Gear weapon = kit.weapon();
+    return weapon != null && weapon.norm.startsWith("verac's flail") && wearsAll(kit, VERAC);
 }
 
-Dps meleeVariant(Req request, Kit loadout, String attackType, int attackStance, int strengthStance) {
+Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, int strengthStance) {
     Levels levels = request.getLevels();
     PrayerBonuses prayers = request.prayers;
     int effectiveAttack = effectiveLevel(levels.attack, prayers.meleeAccuracy, attackStance);
     int effectiveStrength = effectiveLevel(levels.strength, prayers.meleeStrength, strengthStance);
-    if (wearing(loadout, M_SOULREAPER_AXE)) {
+    if (wearing(kit, M_SOULREAPER_AXE)) {
         // Soul stacks (wiki): +6% of the boosted strength level per
         // stack, added flat AFTER the prayer factor ("does not stack
         // multiplicatively with prayers"), strength only. Stacks build
@@ -293,23 +293,23 @@ Dps meleeVariant(Req request, Kit loadout, String attackType, int attackStance, 
     // INSIDE the Tombs; outside it is the base partisan's +58 / +45
     // (wiki; official calc; field reports 2026-09-29: the
     // "black keris" won cards it had no business on).
-    boolean dulled = wearing(loadout, M_KERIS_PARTISAN_OF_AMASCUT) && !inToa(request);
+    boolean dulled = wearing(kit, M_KERIS_PARTISAN_OF_AMASCUT) && !inToa(request);
     long ar = ar(effectiveAttack,
-        loadout.offensive.getAttackBonus(attackType) - (dulled && attackType.equals("stab") ? 50 : 0));
+        kit.offensive.getAttackBonus(attackType) - (dulled && attackType.equals("stab") ? 50 : 0));
     long baseAttackRoll = ar;
-    int mh = maxHitFromEffective(effectiveStrength, loadout.bonuses.strength - (dulled ? 22 : 0));
+    int mh = maxHitFromEffective(effectiveStrength, kit.bonuses.strength - (dulled ? 22 : 0));
     int bmh = mh;
-    ar = applyMelee(request, loadout, ar, baseAttackRoll, attackType, false);
-    mh = (int) applyMelee(request, loadout, mh, bmh, attackType, true);
-    mh += RatBoneRules.flatMaxHitBonus(request.monster, loadout.getWeapon());
+    ar = applyMelee(request, kit, ar, baseAttackRoll, attackType, false);
+    mh = (int) applyMelee(request, kit, mh, bmh, attackType, true);
+    mh += RatBoneRules.flatMaxHitBonus(request.monster, kit.weapon());
 
-    long dr = npcDef(request.monster, attackType, loadout.getWeapon());
+    long dr = npcDef(request.monster, attackType, kit.weapon());
     // The fang rerolls a miss against a reduced defence roll - except
     // inside the Tombs, where it simply rolls twice (wiki; official calc
     // PLAYER_ACCURACY_FANG_TOA; TRIPLEKILLTRENT 2026-10-18: the outside
     // formula ran the fang 17-24% under the calc at invocation 300).
     double normal = normalAccuracy(ar, dr);
-    boolean fang = wearing(loadout, M_OSMUMTEN_S_FANG) && "stab".equals(attackType);
+    boolean fang = wearing(kit, M_OSMUMTEN_S_FANG) && "stab".equals(attackType);
     double accuracy = !fang ? normal : inToa(request) ? 1 - (1 - normal) * (1 - normal) : fangAccuracy(ar, dr);
     int minHit = 0;
     if (fang) {
@@ -330,10 +330,10 @@ Dps meleeVariant(Req request, Kit loadout, String attackType, int attackStance, 
     int rm = mh;
     int fa = request.monster.defensive.getFlatArmour();
     mh = applyFlatArmour(request, mh);
-    double expected = expectedHitWithFlatArmour(accuracy, minHit, rm, fa);
+    double expected = flatArmourHit(accuracy, minHit, rm, fa);
     double[] dist = roll(accuracy, minHit, rm, fa);
-    boolean chained = wearing(loadout, M_DUAL_MACUAHUITL);
-    String melee = name(loadout.getWeapon());
+    boolean chained = wearing(kit, M_DUAL_MACUAHUITL);
+    String melee = name(kit.weapon());
     if (chained || Set.of("sulphur blades", "glacial temotli", "earthbound tecpatl", "torag's hammers").contains(melee)) {
         // Two hits on the halved max, armour on each hitsplat's own
         // bounds. The macuahuitl CHAINS them (official calc model): the
@@ -342,32 +342,32 @@ Dps meleeVariant(Req request, Kit loadout, String attackType, int attackStance, 
         // weapons; N, Discord 2026-09-26).
         int fr = rm / 2;
         int secondRaw = rm - fr;
-        expected = expectedHitWithFlatArmour(accuracy, 0, fr, fa) + (chained ? accuracy : 1)
-                * RollMath.expectedHitWithFlatArmour(accuracy, 0, secondRaw, fa);
+        expected = flatArmourHit(accuracy, 0, fr, fa) + (chained ? accuracy : 1)
+                * RollMath.flatArmourHit(accuracy, 0, secondRaw, fa);
         double[] first = roll(accuracy, 0, fr, fa), second = roll(accuracy, 0, secondRaw, fa);
         dist = chained ? Dist.chained(first, accuracy, second) : Dist.plus(first, second);
     }
-    if (wearing(loadout, M_SCYTHE_OF_VITUR)) {
+    if (wearing(kit, M_SCYTHE_OF_VITUR)) {
         if (request.monster.size >= 2) {
-            expected += expectedHitWithFlatArmour(accuracy, 0, rm / 2, fa);
+            expected += flatArmourHit(accuracy, 0, rm / 2, fa);
             dist = Dist.plus(dist, roll(accuracy, 0, rm / 2, fa));
         }
         if (request.monster.size >= 3) {
-            expected += expectedHitWithFlatArmour(accuracy, 0, rm / 4, fa);
+            expected += flatArmourHit(accuracy, 0, rm / 4, fa);
             dist = Dist.plus(dist, roll(accuracy, 0, rm / 4, fa));
         }
     }
     // Keris partisan of the sun (official calc): inside the Tombs it rolls
     // accuracy x5/4 below a quarter of the target's hitpoints - the last
     // quarter of the kill goes at the boosted rate (ISS-01M5WV8S2V5HEVEZN4716KV5YD).
-    if (expected > 0 && inToa(request) && wearing(loadout, M_KERIS_PARTISAN_OF_THE_SUN)) {
+    if (expected > 0 && inToa(request) && wearing(kit, M_KERIS_PARTISAN_OF_THE_SUN)) {
         counted("keris partisan of the sun", text("accuracy.below"));
-        double boosted = expectedHitWithFlatArmour(normalAccuracy(ar * 5 / 4, dr), minHit, rm, fa);
+        double boosted = flatArmourHit(normalAccuracy(ar * 5 / 4, dr), minHit, rm, fa);
         expected = 1 / (0.75 / expected + 0.25 / boosted);
         distApprox = true;
     }
     // Every keris (official calc): one hit in 51 deals triple damage to a kalphite.
-    if (wearing(loadout, M_KERIS) && request.monster.hasAttribute("kalphite")) {
+    if (wearing(kit, M_KERIS) && request.monster.is("kalphite")) {
         counted("keris vs kalphites", "1/51 triple hit");
         expected = expected * 53 / 51;
         dist = Dist.mix(dist, 1 / 51.0, Dist.mapped(dist, 1 - accuracy, d -> 3 * d));
@@ -376,12 +376,12 @@ Dps meleeVariant(Req request, Kit loadout, String attackType, int attackStance, 
     // damage - a quarter of the expectation swaps its accuracy for 1.0.
     // The prayer-immune override in calculate() replaces this wholesale
     // when only the proc can land at all.
-    if (fullVeracSet(loadout)) {
+    if (fullVeracSet(kit)) {
         counted("verac's set", text("guaranteed.hit"));
         expected = 0.75 * expected + 0.25 * normalExpectedHit(1.0, mh + 1);
         dist = Dist.mix(dist, 0.25, roll(1.0, 0, mh + 1, 0));
     }
-    int speed = attackSpeed(loadout, MELEE);
+    int speed = attackSpeed(kit, MELEE);
     String option = "";
     if (melee.contains("obligator")) {
         // Lunge (5t): best of 2-4 damage rolls by crush's rank among the
@@ -405,7 +405,7 @@ Dps meleeVariant(Req request, Kit loadout, String attackType, int attackStance, 
     // Bloodrager: all three blood moon pieces + the dual macuahuitl. The
     // wiki confirms the effect activates even on broken pieces, and every
     // New/Used/Broken variant shares the clean item name.
-    if (wearsAll(loadout, BLOOD_MOON)) {
+    if (wearsAll(kit, BLOOD_MOON)) {
         // Bloodrager (wiki): each successful macuahuitl hit has a 1/3
         // chance to make the NEXT attack come one tick earlier; with
         // the chained hits that is acc/3 + acc^2 * 2/9 per attack
@@ -415,61 +415,61 @@ Dps meleeVariant(Req request, Kit loadout, String attackType, int attackStance, 
         es = speed - proc;
     }
     String stance = attackStance == 3 ? "accurate" : strengthStance == 3 ? "aggressive" : "controlled";
-    return new Dps(loadout, expected / (es * SECONDS_PER_TICK), accuracy, expected, mh, speed, attackType + " (" + stance + option + ")", ar, dr).withHd(dist);
+    return new Result(kit, expected / (es * TICK), accuracy, expected, mh, speed, attackType + " (" + stance + option + ")", ar, dr).withHd(dist);
 }
 
-Dps calculateRanged(Req request, Kit loadout) {
-    return Dps.better(rangedVariant(request, loadout, 0, true), rangedVariant(request, loadout, 3, false));
+Result calculateRanged(Req request, Kit kit) {
+    return Result.better(rangedVariant(request, kit, 0, true), rangedVariant(request, kit, 3, false));
 }
 
-Dps rangedVariant(Req request, Kit loadout, int sb, boolean rapid) {
+Result rangedVariant(Req request, Kit kit, int sb, boolean rapid) {
     Levels levels = request.getLevels();
     PrayerBonuses prayers = request.prayers;
     int ea = effectiveLevel(levels.ranged, prayers.rangedAccuracy, sb);
     int ed = effectiveLevel(levels.ranged, prayers.rangedStrength, sb);
 
-    if (isWearingRangedVoid(loadout)) {
-        boolean elite = wearsAll(loadout, ELITE_VOID);
+    if (isWearingRangedVoid(kit)) {
+        boolean elite = wearsAll(kit, ELITE_VOID);
         counted("void set", "+10% accuracy");
         counted("void set", elite ? "+12.5% damage" : "+10% damage");
         ea = (int) floor(ea * 1.10);
         ed = (int) floor(ed * (elite ? 1.125 : 1.10));
     }
 
-    long ar = ar(ea, loadout.offensive.ranged + QuiverAmmo.accuracy(loadout));
-    boolean atl = wearing(loadout, M_ECLIPSE_ATLATL);
+    long ar = ar(ea, kit.offensive.ranged + QuiverAmmo.accuracy(kit));
+    boolean atl = wearing(kit, M_ECLIPSE_ATLATL);
     if (atl) {
         // Official calc: the atlatl swaps the DAMAGE side to melee -
         // Strength level (ranged prayer factors and void still apply)
         // and the worn MELEE strength bonuses - while accuracy stays
         // pure ranged.
         ed = effectiveLevel(levels.strength, prayers.rangedStrength, sb);
-        if (isWearingRangedVoid(loadout)) {
+        if (isWearingRangedVoid(kit)) {
             ed = (int) floor(ed
-                * (wearsAll(loadout, ELITE_VOID) ? 1.125 : 1.10));
+                * (wearsAll(kit, ELITE_VOID) ? 1.125 : 1.10));
         }
     }
-    int mh = maxHitFromEffective(ed, atl ? loadout.bonuses.strength
-            : effectiveRangedStrength(loadout) + BlowpipeDarts.strength(request, loadout.getWeapon()) + QuiverAmmo.strength(loadout));
-    ar = applyRanged(request, loadout, ar, false);
-    mh = (int) applyRanged(request, loadout, mh, true);
-    mh += RatBoneRules.flatMaxHitBonus(request.monster, loadout.getWeapon());
+    int mh = maxHitFromEffective(ed, atl ? kit.bonuses.strength
+            : effectiveRangedStrength(kit) + BlowpipeDarts.strength(request, kit.weapon()) + QuiverAmmo.strength(kit));
+    ar = applyRanged(request, kit, ar, false);
+    mh = (int) applyRanged(request, kit, mh, true);
+    mh += RatBoneRules.flatMaxHitBonus(request.monster, kit.weapon());
     // Tonalztics roll 75% of the max (every version); the charged pair
     // throws twice and the dark bow fires two arrows, each its own full
     // roll (wiki Multi-hit weapons; official calc: two standard dists).
-    String bow = name(loadout.getWeapon());
+    String bow = name(kit.weapon());
     boolean g = bow.startsWith("tonalztics");
     if (g) mh = mh * 3 / 4;
     int rrm = mh;
     mh = applyFlatArmour(request, mh);
 
-    long dr = npcDef(request.monster, "ranged", loadout.getWeapon());
+    long dr = npcDef(request.monster, "ranged", kit.weapon());
     double accuracy = normalAccuracy(ar, dr);
-    double expected = expectedHitWithFlatArmour(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
+    double expected = flatArmourHit(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
     double[] dist = roll(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
-    Gear arrows = loadout.get(AMMO) != null ? loadout.get(AMMO) : loadout.quiverAmmo;
+    Gear arrows = kit.get(AMMO) != null ? kit.get(AMMO) : kit.quiverAmmo;
     if (arrows != null && name(arrows).startsWith("seeking") && rrm >= 3
-        && RangedAmmo.strengthApplies(arrows, loadout.getWeapon()) && request.monster.defensive.getFlatArmour() == 0) {
+        && RangedAmmo.strengthApplies(arrows, kit.weapon()) && request.monster.defensive.getFlatArmour() == 0) {
         // Seeking arrows (The Blood Moon Rises; wiki): a landed arrow
         // deals at least 3. The expectation already counts a landed 0
         // as 1, so the 0, 1 and 2 rolls lift by 2, 2 and 1 (official
@@ -478,13 +478,13 @@ Dps rangedVariant(Req request, Kit loadout, int sb, boolean rapid) {
         expected += accuracy * 5.0 / (rrm + 1);
         dist = Dist.mapped(dist, 1 - accuracy, d -> max(3, d));
     }
-    if (bow.startsWith("dark bow") || g && !"uncharged".equals(loadout.getWeapon().ver)) {
+    if (bow.startsWith("dark bow") || g && !"uncharged".equals(kit.weapon().ver)) {
         expected *= 2;
         dist = Dist.plus(dist, dist);
     }
     // Eclipse: all three eclipse moon pieces + the atlatl (broken counts,
     // same as the other moon sets).
-    if (wearsAll(loadout, ECLIPSE_MOON) && !request.monster.hasAttribute("burn_immune")) {
+    if (wearsAll(kit, ECLIPSE_MOON) && !request.monster.is("burn_immune")) {
         // Eclipse (wiki): each successful hit has a 20% chance to apply
         // a 10-damage burn - "roughly 2 burn damage per successful hit"
         // sustained (their own average; the 5-stack cap and target
@@ -493,12 +493,12 @@ Dps rangedVariant(Req request, Kit loadout, int sb, boolean rapid) {
         expected += accuracy * 2.0;
         dist = Dist.mapped(dist, 1 - accuracy, d -> d + 2);
     }
-    int speed = attackSpeed(loadout, RANGED);
+    int speed = attackSpeed(kit, RANGED);
     if (rapid) speed = max(2, speed - 1);
     String attackType = rapid ? "ranged rapid" : "ranged accurate";
-    String dn = BlowpipeDarts.tierName(request, loadout.getWeapon());
+    String dn = BlowpipeDarts.tierName(request, kit.weapon());
     if (dn != null) attackType += " - " + dn;
-    return new Dps(loadout, expected / (speed * SECONDS_PER_TICK), accuracy, expected, mh, speed, attackType, ar, dr).withHd(dist);
+    return new Result(kit, expected / (speed * TICK), accuracy, expected, mh, speed, attackType, ar, dr).withHd(dist);
 }
 
 // Twinflame's double hit applies to elemental Bolt/Blast/Wave tiers
@@ -509,8 +509,8 @@ static boolean twinflameDoubles(Spell spell) {
     return name.endsWith("bolt") || name.endsWith("blast") || name.endsWith("wave");
 }
 
-Dps calculateMagic(Req request, Kit loadout) {
-    Req er = isPoweredStaff(loadout) && request.spell != null ? request.withSpell(null) : request;
+Result calculateMagic(Req request, Kit kit) {
+    Req er = powered(kit) && request.spell != null ? request.withSpell(null) : request;
     Levels levels = er.getLevels();
     PrayerBonuses prayers = er.prayers;
     // Prayer floor, +2 accurate stance, +9 - matches the official
@@ -520,25 +520,25 @@ Dps calculateMagic(Req request, Kit loadout) {
     // dhwslayer-adamantdragon: the flat +2 ran every roll one
     // effective level hot - invisible at 99% acc saturation, +0.5%
     // acc against real defence).
-    int ea = (int) floor(levels.magic * prayers.magicAccuracy) + (isPoweredStaff(loadout) ? 2 : 0) + 9;
-    boolean mv = wearing(loadout, M_VOID_MAGE_HELM) && voidRobes(loadout);
+    int ea = (int) floor(levels.magic * prayers.magicAccuracy) + (powered(kit) ? 2 : 0) + 9;
+    boolean mv = wearing(kit, M_VOID_MAGE_HELM) && voidRobes(kit);
     if (mv) {
         counted("void set", "+45% accuracy");
         ea = (int) floor(ea * 1.45);
     }
 
-    int mab = loadout.offensive.magic;
-    if (wearing(loadout, M_TUMEKEN)) {
+    int mab = kit.offensive.magic;
+    if (wearing(kit, M_TUMEKEN)) {
         // The shadow triples the magic attack bonus of ALL equipment,
         // quadruples it inside the Tombs of Amascut (wiki) - and the
         // magic damage with it, in the damage path.
         mab *= inToa(request) ? 4 : 3;
     }
     long ar = ar(ea, mab);
-    int mh = magicMaxHit(er, loadout);
-    ar = applyMagicAccuracyBonuses(er, loadout, ar);
-    mh = applyMagicDamageBonuses(er, loadout, mh);
-    if (mv && wearsAll(loadout, ELITE_VOID)) {
+    int mh = magicMaxHit(er, kit);
+    ar = applyMagicAccuracyBonuses(er, kit, ar);
+    mh = applyMagicDamageBonuses(er, kit, mh);
+    if (mv && wearsAll(kit, ELITE_VOID)) {
         // Elite magic void: +2.5% magic damage (was missing - the set
         // only got its accuracy; wiki-standard values).
         counted("void set", "+2.5% damage");
@@ -553,24 +553,24 @@ Dps calculateMagic(Req request, Kit loadout) {
     // mystic sibling grant the SAME +10 accuracy / +100 magic damage
     // on standard casts as the twinflame (they had nothing until
     // 2026-08-22); only the twinflame also splits its hit.
-    boolean smokeStaff = wearsAny(loadout, SMOKE_STAVES, false);
+    boolean smokeStaff = wearsAny(kit, SMOKE_STAVES, false);
     boolean t4 = smokeStaff && ts2 != null && "standard".equalsIgnoreCase(ts2.spellbook);
     if (t4) {
         // The damage half rides the magic-damage POOL (additive,
         // applyMagicDamageBonuses) exactly like theirs - a separate
         // multiplier here floors differently (verified 2026-08-21,
         // vector twinflame-firegiant: 44 vs their 42 max).
-        counted(wearing(loadout, M_TWINFLAME) ? "twinflame staff" : "smoke staff", text("accuracy.and"));
+        counted(wearing(kit, M_TWINFLAME) ? "twinflame staff" : "smoke staff", text("accuracy.and"));
         ar = (long) floor(ar * 1.10);
     }
     // The official calc applies flat armour to melee and ranged ONLY
     // (flatAddTransformer is gated styleType !== 'magic', verified
     // 2026-08-21) - magic hits the raw bounds.
 
-    long dr = npcDef(er.monster, "magic", loadout.getWeapon());
+    long dr = npcDef(er.monster, "magic", kit.weapon());
     double accuracy = normalAccuracy(ar, dr);
-    Gear mw = loadout.getWeapon();
-    if (wearing(loadout, M_CONFLICTION_GAUNTLETS) && (mw == null || !mw.twoh)) {
+    Gear mw = kit.weapon();
+    if (wearing(kit, M_CONFLICTION_GAUNTLETS) && (mw == null || !mw.twoh)) {
         // A second accuracy roll when casting one-handed (field
         // report 2026-08-22: a Zulrah magic BiS wearing them read
         // -0.56% with every other component identical).
@@ -584,7 +584,7 @@ Dps calculateMagic(Req request, Kit loadout) {
     // ISS-01M5PHE6WD81W8542RW71EXSHC - the phantom second hit had an
     // Earth Wave off a smoke staff reading ~28% high, and the strip
     // calling an owned smoke staff an upgrade over the Purging staff).
-    if (t4 && wearing(loadout, M_TWINFLAME) && twinflameDoubles(ts2)) {
+    if (t4 && wearing(kit, M_TWINFLAME) && twinflameDoubles(ts2)) {
         // Their exact model (verified 2026-08-21, vector
         // twinflame-firegiant): the second splat rolls NOTHING of its
         // own - it is trunc(0.4 x the first hit's roll), truncated
@@ -596,7 +596,7 @@ Dps calculateMagic(Req request, Kit loadout) {
         expected += accuracy * ((double) ts / (mh - smh + 1));
         dist = Dist.mapped(dist, 1 - accuracy, d -> d + d * 2 / 5);
     }
-    if (wearing(loadout, M_SANGUINESTI)) {
+    if (wearing(kit, M_SANGUINESTI)) {
         // The staff's passive (official PlayerVsNPCCalc): a fifth of
         // LANDED hits carry +8 flat - entirely unmodelled here until
         // 2026-08-22, the other half of the sang-goblin gap.
@@ -604,31 +604,31 @@ Dps calculateMagic(Req request, Kit loadout) {
         expected += accuracy * 0.2 * 8;
         dist = Dist.mix(dist, 0.2, Dist.mapped(dist, 1 - accuracy, d -> d + 8));
     }
-    int speed = attackSpeed(loadout, MAGIC);
+    int speed = attackSpeed(kit, MAGIC);
     String sn = er.spell == null ? "" : er.spell.name;
-    double f2 = frostweaverBonus(er, loadout);
+    double f2 = frostweaverBonus(er, kit);
     if (f2 > 0) {
         counted("frostweaver set", text("chance.free"));
         expected += f2;
         dist = Dist.plus(dist, frost);
     }
-    String pn = sn.isEmpty() && isPoweredStaff(loadout) && loadout.getWeapon() != null ? loadout.getWeapon().name : "";
+    String pn = sn.isEmpty() && powered(kit) && kit.weapon() != null ? kit.weapon().name : "";
     String attackType = sn.isEmpty() ? pn.isEmpty() ? "magic" : "magic: " + pn : er.spell.attack;
-    return new Dps(loadout, expected / (speed * SECONDS_PER_TICK), accuracy, expected, mh, speed, attackType, ar, dr, loadout.cost, sn).withHd(dist);
+    return new Result(kit, expected / (speed * TICK), accuracy, expected, mh, speed, attackType, ar, dr, kit.cost, sn).withHd(dist);
 }
 
-int magicMaxHit(Req request, Kit loadout) {
-    Gear weapon = loadout.getWeapon();
+int magicMaxHit(Req request, Kit kit) {
+    Gear weapon = kit.weapon();
     String wn = name(weapon);
     int ml = request.getLevels().magic;
     Spell spell = request.spell;
-    boolean ps = isPoweredStaff(loadout);
+    boolean ps = powered(kit);
     if (spell != null && !ps) {
         if ("Magic Dart".equals(spell.name)) {
             int base = ml / 10 + 10;
-            return wearing(loadout, M_SLAYER_S_STAFF_E) ? ml / 6 + 13 : base;
+            return wearing(kit, M_SLAYER_S_STAFF_E) ? ml / 6 + 13 : base;
         }
-        return elementalSpellMax(spell, ml) + flatSpellBonus(loadout, spell);
+        return elementalSpellMax(spell, ml) + flatSpellBonus(kit, spell);
     }
     if (!ps) return 0;
     if (wn.contains("warped sceptre")) return max(1, (8 * ml + 96) / 37);
@@ -670,16 +670,16 @@ static final int[][] TIERS = {
 // Flat adds before the magic damage %: chaos gauntlets +3 on bolts,
 // elemental amulet +2 on every element, amulet of X +2 on its own
 // (official-verified 2026-09-08).
-int flatSpellBonus(Kit loadout, Spell spell) {
+int flatSpellBonus(Kit kit, Spell spell) {
     String element = spell.element;
     if (element.isEmpty()) return 0;
     int bonus = 0;
-    if ("Bolt".equals(spell.word2) && wearing(loadout, M_CHAOS_GAUNTLETS)) {
+    if ("Bolt".equals(spell.word2) && wearing(kit, M_CHAOS_GAUNTLETS)) {
         counted("chaos gauntlets", "+3 max hit on bolt spells");
         bonus += 3;
     }
-    String amulet = wearing(loadout, M_ELEMENTAL_AMULET) ? "elemental amulet" : spell.amulet;
-    if (wearing(loadout, amulet)) {
+    String amulet = wearing(kit, M_ELEMENTAL_AMULET) ? "elemental amulet" : spell.amulet;
+    if (wearing(kit, amulet)) {
         counted(amulet, "+2 max hit");
         bonus += 2;
     }
@@ -699,7 +699,7 @@ static boolean isPlainElemental(Spell spell) {
     return !spell.element.isEmpty() && spell.word2 != null && isElementWord(spell.nameFirstWord);
 }
 
-long npcDef(Monster monster, String attackType, Gear weapon) {
+long npcDef(Mob monster, String attackType, Gear weapon) {
     // Most NPCs defend magic with their Magic level; a curated list
     // (vendored from the official calc) uses Defence level instead.
     int level = "magic".equals(attackType) && !magicDefenceUsesDefenceLevel(monster) ? monster.magic : monster.defence;
@@ -727,17 +727,17 @@ static String rangedDefenceType(Gear weapon) {
     return "standard";
 }
 
-static int effectiveRangedStrength(Kit loadout) {
-    int rs = loadout.bonuses.rangedStrength;
-    Gear ammo = loadout.get(AMMO);
-    if (ammo != null && ammo.bonuses.rangedStrength > 0 && !RangedAmmo.strengthApplies(ammo, loadout.getWeapon())) rs -= ammo.bonuses.rangedStrength;
+static int effectiveRangedStrength(Kit kit) {
+    int rs = kit.bonuses.rangedStrength;
+    Gear ammo = kit.get(AMMO);
+    if (ammo != null && ammo.bonuses.rangedStrength > 0 && !RangedAmmo.strengthApplies(ammo, kit.weapon())) rs -= ammo.bonuses.rangedStrength;
     return rs;
 }
 
-static int attackSpeed(Kit loadout, Style style) {
-    Gear weapon = loadout.getWeapon();
+static int attackSpeed(Kit kit, Style style) {
+    Gear weapon = kit.weapon();
     if (weapon == null || weapon.speed <= 0) return style == MAGIC ? 5 : 4;
-    if (style == MAGIC && !isPoweredStaff(loadout)) {
+    if (style == MAGIC && !powered(kit)) {
         // Casting a spell is 5 ticks regardless of the staff's melee
         // speed (upstream billed autocasts at the wand's 4 ticks - a
         // 25% dps overstatement). Harmonised nightmare staff: 4 ticks
@@ -752,19 +752,19 @@ static int attackSpeed(Kit loadout, Style style) {
 // The melee chain for one side (damage = the max hit, else the roll):
 // void, the pre rules, avarice/salve/slayer, the post rules, and the
 // inquisitor set on crush.
-long applyMelee(Req request, Kit loadout, long value, long base, String attackType, boolean damage) {
+long applyMelee(Req request, Kit kit, long value, long base, String attackType, boolean damage) {
     String what = damage ? "damage" : "accuracy";
-    if (isWearingMeleeVoid(loadout)) value = step(value, "void set", what, Factor.PLUS_10);
-    value = applyRules(request, loadout, value, base, damage ? MELEE_DAMAGE_PRE : MELEE_ACCURACY_PRE);
-    value = salveOrSlayer(request, loadout, value, what, MELEE, false);
-    value = applyRules(request, loadout, value, base, damage ? MELEE_DAMAGE_POST : MELEE_ACCURACY_POST);
-    if (!damage) value = VampyreRules.accuracy(request.monster, loadout, value);
-    return "crush".equals(attackType) ? applyInquisitorBonus(loadout, value) : value;
+    if (isWearingMeleeVoid(kit)) value = step(value, "void set", what, Factor.PLUS_10);
+    value = applyRules(request, kit, value, base, damage ? MELEE_DAMAGE_PRE : MELEE_ACCURACY_PRE);
+    value = salveOrSlayer(request, kit, value, what, MELEE, false);
+    value = applyRules(request, kit, value, base, damage ? MELEE_DAMAGE_POST : MELEE_ACCURACY_POST);
+    if (!damage) value = VampyreRules.accuracy(request.monster, kit, value);
+    return "crush".equals(attackType) ? applyInquisitorBonus(kit, value) : value;
 }
 
 // The ranged chain for one side: the far Titans' accuracy, the crystal
 // set, avarice/salve/slayer, the post rules and the twisted bow.
-long applyRanged(Req request, Kit loadout, long value, boolean damage) {
+long applyRanged(Req request, Kit kit, long value, boolean damage) {
     String what = damage ? "damage" : "accuracy";
     // Royal Titans out of melee distance (wiki, ref'd to Mod Husky):
     // hidden +500% ranged accuracy - a 6x multiplier against their
@@ -782,8 +782,8 @@ long applyRanged(Req request, Kit loadout, long value, boolean damage) {
     // x(20+n)/20 accuracy, x(40+n)/40 damage: each helm/legs/body
     // weight is +5% accuracy and +2.5% damage (the label in tenths of a
     // percent so 7.5 prints exactly, 15 prints without .0).
-    if (wearsAny(loadout, CRYSTAL_BOW, true)) {
-        int pieces = setWeight(loadout, CRYSTAL, true);
+    if (wearsAny(kit, CRYSTAL_BOW, true)) {
+        int pieces = setWeight(kit, CRYSTAL, true);
         int den = damage ? 40 : 20;
         if (pieces > 0) {
             int tenths = pieces * (damage ? 25 : 50);
@@ -791,26 +791,26 @@ long applyRanged(Req request, Kit loadout, long value, boolean damage) {
         }
         value = multiply(value, den + pieces, den);
     }
-    value = salveOrSlayer(request, loadout, value, what, RANGED, damage && wearing(loadout, M_ECLIPSE_ATLATL));
-    value = applyRules(request, loadout, value, 0, damage ? RANGED_DAMAGE_POST : RANGED_ACCURACY_POST);
-    if (wearing(loadout, M_TWISTED_BOW)) return floorDiv(value * tbowScaling(request, !damage, what), 100);
+    value = salveOrSlayer(request, kit, value, what, RANGED, damage && wearing(kit, M_ECLIPSE_ATLATL));
+    value = applyRules(request, kit, value, 0, damage ? RANGED_DAMAGE_POST : RANGED_ACCURACY_POST);
+    if (wearing(kit, M_TWISTED_BOW)) return floorDiv(value * tbowScaling(request, !damage, what), 100);
     return value;
 }
 
-long applyMagicAccuracyBonuses(Req request, Kit loadout, long roll) {
+long applyMagicAccuracyBonuses(Req request, Kit kit, long roll) {
     // The elemental-weakness bonus adds severity% OF THIS BASE ROLL
     // after every conditional multiplier (official-verified 2026-07-23:
     // multiplying the boosted roll instead over-credited an Iron dragon
     // Earth Surge by ~1.4% dps - field cross-check via the Wiki calc
     // button, its first catch).
     long br = roll;
-    roll = salveOrSlayer(request, loadout, roll, "accuracy", MAGIC, false);
-    roll = applyRules(request, loadout, roll, br, MAGIC_ACCURACY_POST);
+    roll = salveOrSlayer(request, kit, roll, "accuracy", MAGIC, false);
+    roll = applyRules(request, kit, roll, br, MAGIC_ACCURACY_POST);
     roll = weakness(request, roll, br, "% of base accuracy");
     // Only the water tome adds accuracy; fire and earth boost damage alone
     // (the three wiki pages, 2026-10-19; a field follow-up).
-    if (tomeMatches(request, loadout) && "water".equals(request.spell.element)) roll = step(roll, loadout.get(SHIELD).lname, "accuracy", Factor.PLUS_10);
-    return demonbaneSpell(request, loadout, roll, 40, 80, "accuracy");
+    if (tomeMatches(request, kit) && "water".equals(request.spell.element)) roll = step(roll, kit.get(SHIELD).norm, "accuracy", Factor.PLUS_10);
+    return demonbaneSpell(request, kit, roll, 40, 80, "accuracy");
 }
 
 // The elemental-weakness bonus adds severity% OF THE BASE value after
@@ -834,20 +834,20 @@ long weakness(Req request, long value, long base, String label) {
 // by the monster's demonbane vulnerability like every other demonbane
 // (field 2026-08-21: the spells bypassed the table, +31% vs the
 // 70%-resistant Duke).
-long demonbaneSpell(Req request, Kit loadout, long value, int plain, int purging, String what) {
-    if (!request.monster.hasAttribute("demon") || request.spell == null
+long demonbaneSpell(Req request, Kit kit, long value, int plain, int purging, String what) {
+    if (!request.monster.is("demon") || request.spell == null
         || !request.spell.name.contains("Demonbane")) {
         return value;
     }
-    return demonbane(request, value, wearing(loadout, M_PURGING_STAFF) ? purging : plain, what, text("demonbane.spell"));
+    return demonbane(request, value, wearing(kit, M_PURGING_STAFF) ? purging : plain, what, text("demonbane.spell"));
 }
 
-int applyMagicDamageBonuses(Req request, Kit loadout, int mh) {
+int applyMagicDamageBonuses(Req request, Kit kit, int mh) {
     int bmh = mh;
     smh = 0;
-    int md = loadout.bonuses.magicDamage;
-    if (wearing(loadout, M_TUMEKEN)) md = min(1000, md * (inToa(request) ? 4 : 3));
-    if (wearsAny(loadout, SMOKE_STAVES, false) && request.spell != null
+    int md = kit.bonuses.magicDamage;
+    if (wearing(kit, M_TUMEKEN)) md = min(1000, md * (inToa(request) ? 4 : 3));
+    if (wearsAny(kit, SMOKE_STAVES, false) && request.spell != null
         && "standard".equalsIgnoreCase(request.spell.spellbook)) {
         md += 100;
     }
@@ -856,25 +856,25 @@ int applyMagicDamageBonuses(Req request, Kit loadout, int mh) {
     // separate 6/5 multiplier COMPOUNDED with gear magic damage,
     // +6% on a Vorkath fire surge). The slayer head stays a separate
     // 23/20 factor AFTER the pool - exactly their blackMaskBonus.
-    boolean undead = request.monster.hasAttribute("undead");
-    Gear head = isSlayerTaskEligible(request) ? slayerHead(loadout, true) : null;
+    boolean undead = request.monster.is("undead");
+    Gear head = isSlayerTaskEligible(request) ? slayerHead(kit, true) : null;
     boolean shb = false;
-    if (isRevenant(request) && wearing(loadout, M_AMULET_OF_AVARICE)) {
+    if (isRevenant(request) && wearing(kit, M_AMULET_OF_AVARICE)) {
         counted("amulet of avarice", "+20% damage");
         md += 200;
-    } else if (undead && wearing(loadout, M_SALVE_AMULET_EI)) {
+    } else if (undead && wearing(kit, M_SALVE_AMULET_EI)) {
         counted("salve amulet(ei)", "+20% damage");
         md += 200;
-    } else if (undead && wearing(loadout, M_SALVE_AMULET_I)) {
+    } else if (undead && wearing(kit, M_SALVE_AMULET_I)) {
         counted("salve amulet(i)", "+15% damage");
         md += 150;
     } else if (head != null) {
-        counted(head.lname, "+15% damage");
+        counted(head.norm, "+15% damage");
         shb = true;
     }
     mh = (int) floor(mh * (1.0 + (md + request.prayers.magicDamagePercent * 10.0) / 1000.0));
     if (shb) mh = (int) multiply(mh, 23, 20);
-    mh = (int) applyRules(request, loadout, mh, bmh, MAGIC_DAMAGE_POST);
+    mh = (int) applyRules(request, kit, mh, bmh, MAGIC_DAMAGE_POST);
     mh = (int) weakness(request, mh, bmh, "% base damage");
     // Sunfire runes (wiki; field report 2026-10-19): a landed fire spell deals
     // at least a tenth of the max hit - the official calc takes the
@@ -885,17 +885,17 @@ int applyMagicDamageBonuses(Req request, Kit loadout, int mh) {
     }
     // The tome multiplies the whole max hit and roll, weakness included
     // (official calc, vector watersurge-tome-drake 2026-10-18).
-    if (tomeMatches(request, loadout)) mh = (int) step(mh, loadout.get(SHIELD).lname, "damage", Factor.PLUS_10);
-    return (int) demonbaneSpell(request, loadout, mh, 25, 50, "damage");
+    if (tomeMatches(request, kit)) mh = (int) step(mh, kit.get(SHIELD).norm, "damage", Factor.PLUS_10);
+    return (int) demonbaneSpell(request, kit, mh, 25, 50, "damage");
 }
 
 static final int[] SMOKE_STAVES = bits(List.of("twinflame", "smoke battlestaff", "mystic smoke staff"));
 
 // Any worn item's name holds the marker. Markers are lower-case where
 // they are written (code and data), so no per-call lower-casing.
-static boolean wearing(Kit loadout, String marker) { return loadout.wears(marker, false); }
+static boolean wearing(Kit kit, String marker) { return kit.wears(marker, false); }
 
-static boolean wearing(Kit loadout, int bit) { return loadout.wears(bit, false); }
+static boolean wearing(Kit kit, int bit) { return kit.wears(bit, false); }
 
 // Every literal marker's bit, resolved once (the per-check map lookup
 // was a quarter of a raid search, 2026-10-30).
@@ -920,20 +920,20 @@ static boolean isRevenant(Req request) { return request.monster.isRevenantMonste
 // chain). Keyed on the REQUEST's in-Wilderness flag - name membership
 // alone buffed Catacombs hellhounds and Taverley dungeon staples
 // (audit A3.1); wilderness-exclusive monsters default the flag on.
-static boolean revWeaponBuff(Req request, Kit loadout, String... weapons) {
-    if (!request.inWilderness) return false;
-    Gear weapon = loadout.get(WEAPON);
+static boolean revWeaponBuff(Req request, Kit kit, String... weapons) {
+    if (!request.wild) return false;
+    Gear weapon = kit.get(WEAPON);
     if (weapon == null || !"charged".equals(weapon.ver)) return false;
-    for (String name : weapons) if (weapon.lname.equals(name)) return true;
+    for (String name : weapons) if (weapon.norm.equals(name)) return true;
     return false;
 }
 
-static String name(Gear item) { return item == null ? "" : item.lname; }
+static String name(Gear item) { return item == null ? "" : item.norm; }
 
 // Set membership by name fragment (gear_sets.json): the pieces a set
 // effect needs, the alternatives one role accepts, and the piece
 // weights of the scaling sets.
-static final JsonObject SETS = objectOrThrow("gear_sets.json");
+static final JsonObject SETS = obj("gear_sets.json");
 static final int[] BLOOD_MOON = set("all", "bloodMoon"), ECLIPSE_MOON = set("all", "eclipseMoon"),
     BLUE_MOON = set("all", "blueMoon"), VERAC = set("all", "verac"), ELITE_VOID = set("all", "eliteVoid"),
     CRYSTAL_BOW = set("any", "crystalBow"), VOID_TOP = set("any", "voidTop"), VOID_ROBE = set("any", "voidRobe");
@@ -952,23 +952,23 @@ static int[] set(String group, String key) {
 }
 
 // Every piece worn (the list order is the check's short-circuit order).
-static boolean wearsAll(Kit loadout, int[] pieces) {
-    for (int piece : pieces) if (!loadout.wears(piece, false)) return false;
+static boolean wearsAll(Kit kit, int[] pieces) {
+    for (int piece : pieces) if (!kit.wears(piece, false)) return false;
     return true;
 }
 
 // Any of the alternatives worn; active = "Inactive" versions never count.
 // Indexed: the lists are of two kinds (List.of and ArrayList), so the
 // for-each iterator escaped and was 13% of a roster's allocation.
-static boolean wearsAny(Kit loadout, int[] bits, boolean active) {
-    for (int bit : bits) if (loadout.wears(bit, active)) return true;
+static boolean wearsAny(Kit kit, int[] bits, boolean active) {
+    for (int bit : bits) if (kit.wears(bit, active)) return true;
     return false;
 }
 
 // The summed weight of the set's worn pieces.
-static int setWeight(Kit loadout, Map<String, Integer> weights, boolean active) {
+static int setWeight(Kit kit, Map<String, Integer> weights, boolean active) {
     int total = 0;
-    for (var piece : weights.entrySet()) if (loadout.wears(piece.getKey(), active)) total += piece.getValue();
+    for (var piece : weights.entrySet()) if (kit.wears(piece.getKey(), active)) total += piece.getValue();
     return total;
 }
 
@@ -1024,7 +1024,7 @@ static List<Rule> rules(String key) {
 
 // The gated multiplier rules, resolved once (they sit on the beam's
 // path): pre runs before the avarice/salve/slayer chain, post after.
-static final JsonObject BONUSES = objectOrThrow("conditional_bonuses.json");
+static final JsonObject BONUSES = obj("conditional_bonuses.json");
 static final List<Rule> MELEE_ACCURACY_PRE = rules("melee.accuracy.pre"),
     MELEE_ACCURACY_POST = rules("melee.accuracy.post"), MELEE_DAMAGE_PRE = rules("melee.damage.pre"),
     MELEE_DAMAGE_POST = rules("melee.damage.post"), RANGED_ACCURACY_POST = rules("ranged.accuracy.post"),
@@ -1040,8 +1040,8 @@ static final List<Rule> MELEE_ACCURACY_PRE = rules("melee.accuracy.pre"),
 // then multiplies by num/den, adds num/den of the phase's BASE value
 // instead (the obsidian set), or applies a vulnerability-scaled
 // demonbane percent that labels itself.
-long applyRules(Req request, Kit loadout, long value, long base, List<Rule> rules) {
-    Monster mob = request.monster;
+long applyRules(Req request, Kit kit, long value, long base, List<Rule> rules) {
+    Mob mob = request.monster;
     if (mob != rulesMob) {
         cutRules.clear();
         rulesMob = mob;
@@ -1049,15 +1049,15 @@ long applyRules(Req request, Kit loadout, long value, long base, List<Rule> rule
     List<Rule> cut = cutRules.get(rules);
     if (cut == null) {
         cut = new ArrayList<>();
-        for (Rule rule : rules) if (rule.attr == null || mob.hasAttribute(rule.attr)) cut.add(rule);
+        for (Rule rule : rules) if (rule.attr == null || mob.is(rule.attr)) cut.add(rule);
         cutRules.put(rules, cut);
     }
     String applied = null;
     for (Rule rule : cut) {
         if (rule.group != null && rule.group.equals(applied)
-            || rule.rev != null && !revWeaponBuff(request, loadout, rule.rev) || rule.any != null && !wearsAny(loadout, rule.any, false)
-            || rule.anySet != null && !wearsAny(loadout, rule.anySet, false)
-            || rule.allSet != null && !wearsAll(loadout, rule.allSet)) {
+            || rule.rev != null && !revWeaponBuff(request, kit, rule.rev) || rule.any != null && !wearsAny(kit, rule.any, false)
+            || rule.anySet != null && !wearsAny(kit, rule.anySet, false)
+            || rule.allSet != null && !wearsAll(kit, rule.allSet)) {
             continue;
         }
         applied = rule.group;
@@ -1071,16 +1071,16 @@ long applyRules(Req request, Kit loadout, long value, long base, List<Rule> rule
     return value;
 }
 
-static boolean isWearingMeleeVoid(Kit loadout) {
-    return wearing(loadout, M_VOID_MELEE_HELM) && voidRobes(loadout);
+static boolean isWearingMeleeVoid(Kit kit) {
+    return wearing(kit, M_VOID_MELEE_HELM) && voidRobes(kit);
 }
 
-static boolean isWearingRangedVoid(Kit loadout) {
-    return wearing(loadout, M_VOID_RANGER_HELM) && voidRobes(loadout);
+static boolean isWearingRangedVoid(Kit kit) {
+    return wearing(kit, M_VOID_RANGER_HELM) && voidRobes(kit);
 }
 
-static boolean voidRobes(Kit loadout) {
-    return wearsAny(loadout, VOID_TOP, false) && wearsAny(loadout, VOID_ROBE, false) && wearing(loadout, M_VOID_KNIGHT_GLOVES);
+static boolean voidRobes(Kit kit) {
+    return wearsAny(kit, VOID_TOP, false) && wearsAny(kit, VOID_ROBE, false) && wearing(kit, M_VOID_KNIGHT_GLOVES);
 }
 
 // A charged elemental tome worn with a standard-spellbook spell of its
@@ -1088,18 +1088,18 @@ static boolean voidRobes(Kit loadout) {
 // accuracy too (wiki, the three tome pages; rakaykhan1512's drakes,
 // a field follow-up). Empty tomes, off-element spells and Ancients
 // get nothing.
-static boolean tomeMatches(Req request, Kit loadout) {
-    Gear shield = loadout.get(SHIELD);
+static boolean tomeMatches(Req request, Kit kit) {
+    Gear shield = kit.get(SHIELD);
     Spell spell = request.spell;
     // "charged" first: the name test builds a string, once per magic trial
     // with any shield before.
     return shield != null && spell != null && spell.element != null && "standard".equalsIgnoreCase(spell.spellbook)
-        && "charged".equals(shield.ver) && shield.lname.equals("tome of " + spell.element);
+        && "charged".equals(shield.ver) && shield.norm.equals("tome of " + spell.element);
 }
 
 // The twisted bow's magic-level scaling, counted on the card.
 int tbowScaling(Req request, boolean accuracy, String what) {
-    int cap = request.monster.hasAttribute("xerician") ? 350 : 250;
+    int cap = request.monster.is("xerician") ? 350 : 250;
     int magic = min(cap, max(request.monster.magic, request.monster.offensiveMagic));
     int bonus = tbowBonus(magic, accuracy);
     counted("twisted bow scaling", (bonus >= 100 ? "+" : "") + (bonus - 100) + "% " + what);
@@ -1138,26 +1138,26 @@ long step(long value, String source, String what, Factor factor) {
 // atlatl: the eclipse atlatl's melee-side damage accepts the UNIMBUED
 // melee salve variants (official calc scalesWithStr branches) and a
 // bare black mask at the melee 7/6 - an imbued head keeps 23/20.
-long salveOrSlayer(Req request, Kit loadout, long value, String what, Style style, boolean atl) {
+long salveOrSlayer(Req request, Kit kit, long value, String what, Style style, boolean atl) {
     boolean melee = style == MELEE;
-    if (isRevenant(request) && wearing(loadout, M_AMULET_OF_AVARICE)) return step(value, "amulet of avarice", what, Factor.PLUS_20);
-    if (request.monster.hasAttribute("undead")) {
-        if (wearing(loadout, M_SALVE_AMULET_EI)) {
+    if (isRevenant(request) && wearing(kit, M_AMULET_OF_AVARICE)) return step(value, "amulet of avarice", what, Factor.PLUS_20);
+    if (request.monster.is("undead")) {
+        if (wearing(kit, M_SALVE_AMULET_EI)) {
             // Named WITHOUT a space, unlike "salve amulet (e)" - a contains
             // match on the (e) string misses it and demotes it a tier.
             return step(value, "salve amulet(ei)", what, Factor.PLUS_20);
         }
-        if ((melee || atl) && wearing(loadout, M_SALVE_AMULET_E)) {
+        if ((melee || atl) && wearing(kit, M_SALVE_AMULET_E)) {
             // The unimbued (e) is a melee-only 20%; ranged and magic fall to salve(i).
             return step(value, "salve amulet (e)", what, Factor.PLUS_20);
         }
-        if (!melee && wearing(loadout, M_SALVE_AMULET_I)) return step(value, "salve amulet(i)", what, style == MAGIC ? Factor.PLUS_15 : Factor.PLUS_16_7);
-        if ((melee || atl) && wearing(loadout, M_SALVE_AMULET)) return step(value, "salve amulet", what, Factor.PLUS_16_7);
+        if (!melee && wearing(kit, M_SALVE_AMULET_I)) return step(value, "salve amulet(i)", what, style == MAGIC ? Factor.PLUS_15 : Factor.PLUS_16_7);
+        if ((melee || atl) && wearing(kit, M_SALVE_AMULET)) return step(value, "salve amulet", what, Factor.PLUS_16_7);
     }
     if (isSlayerTaskEligible(request)) {
-        Gear head = slayerHead(loadout, !melee);
-        if (head != null) return step(value, head.lname, what, melee ? Factor.PLUS_16_7 : Factor.PLUS_15);
-        if (atl && wearing(loadout, M_BLACK_MASK)) return step(value, "black mask", what, Factor.PLUS_16_7);
+        Gear head = slayerHead(kit, !melee);
+        if (head != null) return step(value, head.norm, what, melee ? Factor.PLUS_16_7 : Factor.PLUS_15);
+        if (atl && wearing(kit, M_BLACK_MASK)) return step(value, "black mask", what, Factor.PLUS_16_7);
     }
     return value;
 }
@@ -1166,8 +1166,8 @@ long salveOrSlayer(Req request, Kit loadout, long value, String what, Style styl
 // the imbue ranged and magic need), or null - the counted-bonus line
 // names the ACTUAL item (a bare black mask must not be reported as
 // "slayer helmet").
-static Gear slayerHead(Kit loadout, boolean imbued) {
-    for (Gear item : loadout.getGear().values()) if (item != null && (imbued ? item.imbuedHead() : item.isSlayerHead())) return item;
+static Gear slayerHead(Kit kit, boolean imbued) {
+    for (Gear item : kit.getGear().values()) if (item != null && (imbued ? item.imbuedHead() : item.isSlayerHead())) return item;
     return null;
 }
 
@@ -1176,17 +1176,17 @@ static boolean inToa(Req request) {
 }
 
 static boolean isSlayerTaskEligible(Req request) {
-    return request.onSlayerTask && request.monster.slayerMonster;
+    return request.onTask && request.monster.slayerMonster;
 }
 
-static boolean isPoweredStaff(Kit loadout) { return isPoweredStaff(loadout.getWeapon()); }
+static boolean powered(Kit kit) { return powered(kit.weapon()); }
 
 // THE powered-staff check - the optimizer must agree with the
 // calculator or a staff gets evaluated down the wrong path (the
 // optimizer once had its own copy missing eye of ayak). The rule
 // itself is precomputed per item (Gear ctor) - this ran the
 // name-fragment chain per trial and topped the profile.
-static boolean isPoweredStaff(Gear weapon) { return weapon != null && weapon.poweredStaff; }
+static boolean powered(Gear weapon) { return weapon != null && weapon.poweredStaff; }
 
 // Apply a demonbane bonus scaled by the monster's effectiveness
 // (Duke resists: +70% lands as +49%; Yama amplifies). The source
@@ -1204,8 +1204,8 @@ long demonbane(Req request, long value, int bonusPercent, String what, String so
 // group variant carries the attribute; the base near-phase rows never
 // do).
 static boolean isFarTitan(Req request) {
-    Monster monster = request.monster;
-    if (monster == null || !monster.hasAttribute("immune_melee")) return false;
+    Mob monster = request.monster;
+    if (monster == null || !monster.is("immune_melee")) return false;
     String name = monster.name.toLowerCase();
     return name.contains("branda") || name.contains("eldric");
 }
@@ -1216,10 +1216,10 @@ static boolean isFarTitan(Req request) {
 // grasps, "even if it does not bind a target". Expected bonus damage
 // per cast = chance x the spear's plain melee expected hit (stab, no
 // melee prayer - you are on a magic prayer while casting).
-double frostweaverBonus(Req request, Kit loadout) {
+double frostweaverBonus(Req request, Kit kit) {
     Spell spell = request.spell;
     // Frostweaver: all three blue moon pieces + the spear.
-    if (spell == null || !wearsAll(loadout, BLUE_MOON)) return 0;
+    if (spell == null || !wearsAll(kit, BLUE_MOON)) return 0;
     String sn = spell.name;
     String book = spell.spellbook == null ? "" : Names.lower(spell.spellbook);
     double chance;
@@ -1233,10 +1233,10 @@ double frostweaverBonus(Req request, Kit loadout) {
     } else return 0;
     Levels levels = request.getLevels();
     int effAttack = effectiveLevel(levels.attack, 1.0, 0);
-    long meleeRoll = ar(effAttack, loadout.offensive.getAttackBonus("stab"));
+    long meleeRoll = ar(effAttack, kit.offensive.getAttackBonus("stab"));
     int effStrength = effectiveLevel(levels.strength, 1.0, 0);
-    int meleeMax = maxHitFromEffective(effStrength, loadout.bonuses.strength);
-    long dr = npcDef(request.monster, "stab", loadout.getWeapon());
+    int meleeMax = maxHitFromEffective(effStrength, kit.bonuses.strength);
+    long dr = npcDef(request.monster, "stab", kit.weapon());
     double meleeAccuracy = normalAccuracy(meleeRoll, dr);
     frost = Dist.mix(new double[]{1}, chance, roll(meleeAccuracy, 0, meleeMax, 0));
     return chance * normalExpectedHit(meleeAccuracy, meleeMax);
@@ -1250,8 +1250,8 @@ static int applyFlatArmour(Req request, int hit) {
 // vector inqfull-cow: the old model TRIPLED the factor with the
 // mace - the cow BiS ran +4.3% hot): crush accuracy AND damage,
 // helm +1 / hauberk +2 / plateskirt +2 over 200, mace-agnostic.
-static long applyInquisitorBonus(Kit loadout, long value) {
-    int bonus = setWeight(loadout, INQUISITOR, false);
+static long applyInquisitorBonus(Kit kit, long value) {
+    int bonus = setWeight(kit, INQUISITOR, false);
     return bonus == 0 ? value : multiply(value, 200 + bonus, 200);
 }
 

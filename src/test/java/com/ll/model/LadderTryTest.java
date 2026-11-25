@@ -3,7 +3,7 @@ package com.ll.model;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -77,7 +77,7 @@ class LadderTryTest {
 			new CompanionLink());
 		engine.setStoreOps(ops);
 		engine.setOwnedCheck(id -> owned);
-		Monster mob = data.searchMonsters("abyssal demon", 1).get(0);
+		Mob mob = data.searchMonsters("abyssal demon", 1).get(0);
 		assertTrue(engine.execute("select", Map.of("id", mob.getId())));
 		return engine;
 	}

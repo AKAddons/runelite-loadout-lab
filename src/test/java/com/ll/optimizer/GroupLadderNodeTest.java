@@ -41,7 +41,7 @@ class GroupLadderNodeTest {
 		Service.Ladder ladder = new Service.Ladder(Service.OptimizeMode.MAX_DPS, 5.0, 0,
 			List.of(up), List.of());
 		ladder.group = true;
-		ladder.basePerMob = new double[]{6.0, 4.0};
+		ladder.perMob = new double[]{6.0, 4.0};
 		ladder.all = List.of(up, farRung);
 
 		Map<String, Object> node = RenderModel.ladderNode(ladder, 1);

@@ -5,7 +5,7 @@ import com.ll.data.Tables;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -23,7 +23,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void optimizerReturnsLegalStandardGear() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("zulrah", 1).get(0);
+		Mob monster = data.searchMonsters("zulrah", 1).get(0);
 		Req request = TestRequests.of(
 			monster,
 			Style.RANGED,
@@ -37,24 +37,24 @@ public class LoadoutOptimizerTest {
 			Owned.EMPTY,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.get(0).getDps() > 0.0);
 		Assert.assertTrue(results.get(0).getPurchaseCost() <= 10_000_000);
-		results.get(0).getLoadout().getGear().values().forEach(item -> Assert.assertTrue(item.isStandardGear()));
+		results.get(0).getKit().getGear().values().forEach(item -> Assert.assertTrue(item.isStandardGear()));
 	}
 
 	@Test
 	public void betterPicksTheHigherDpsAndTheFirstOnTiesOrNulls() {
-		Dps low = new Dps(null, 1.0, 0.5, 1.0, 10, 4, "stab", 100, 100);
-		Dps high = new Dps(null, 2.0, 0.5, 2.0, 20, 4, "stab", 100, 100);
-		Dps tie = new Dps(null, 2.0, 0.5, 2.0, 20, 4, "slash", 100, 100);
-		Assert.assertSame(high, Dps.better(low, high));
-		Assert.assertSame(high, Dps.better(high, low));
-		Assert.assertSame(high, Dps.better(high, tie));
-		Assert.assertSame(high, Dps.better(null, high));
-		Assert.assertSame(high, Dps.better(high, null));
-		Assert.assertNull(Dps.better(null, null));
+		Result low = new Result(null, 1.0, 0.5, 1.0, 10, 4, "stab", 100, 100);
+		Result high = new Result(null, 2.0, 0.5, 2.0, 20, 4, "stab", 100, 100);
+		Result tie = new Result(null, 2.0, 0.5, 2.0, 20, 4, "slash", 100, 100);
+		Assert.assertSame(high, Result.better(low, high));
+		Assert.assertSame(high, Result.better(high, low));
+		Assert.assertSame(high, Result.better(high, tie));
+		Assert.assertSame(high, Result.better(null, high));
+		Assert.assertSame(high, Result.better(high, null));
+		Assert.assertNull(Result.better(null, null));
 	}
 
 	@Test
@@ -62,7 +62,7 @@ public class LoadoutOptimizerTest {
 		// The pool-taking overload must be indistinguishable from
 		// optimize(data, request) for the same request.
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("general graardor", 1).get(0);
+		Mob monster = data.searchMonsters("general graardor", 1).get(0);
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
 		for (Style style : new Style[]{Style.RANGED, Style.MAGIC}) {
 			Req request = TestRequests.of(
@@ -76,20 +76,20 @@ public class LoadoutOptimizerTest {
 		}
 	}
 
-	private static void assertSameResults(List<Dps> expected, List<Dps> actual) {
+	private static void assertSameResults(List<Result> expected, List<Result> actual) {
 		Assert.assertEquals(expected.size(), actual.size());
 		for (int i = 0; i < expected.size(); i++) {
 			Assert.assertEquals(expected.get(i).getDps(), actual.get(i).getDps(), 0.0);
 			Assert.assertEquals(expected.get(i).getSpellName(), actual.get(i).getSpellName());
 			Assert.assertEquals(expected.get(i).getPurchaseCost(), actual.get(i).getPurchaseCost());
-			Assert.assertEquals(expected.get(i).getLoadout().getGear(), actual.get(i).getLoadout().getGear());
+			Assert.assertEquals(expected.get(i).getKit().getGear(), actual.get(i).getKit().getGear());
 		}
 	}
 
 	@Test
 	public void anyStyleReturnsBestConcreteSetups() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("zulrah", 1).get(0);
+		Mob monster = data.searchMonsters("zulrah", 1).get(0);
 		Req request = TestRequests.of(
 			monster,
 			Style.ANY,
@@ -103,7 +103,7 @@ public class LoadoutOptimizerTest {
 			Owned.EMPTY,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.stream().allMatch(result -> result.getDps() > 0.0));
 	}
@@ -120,7 +120,7 @@ public class LoadoutOptimizerTest {
 		// undead slayer targets where the raw beam went backwards on ranged.
 		Tables data = new DataService().load();
 		for (String name : new String[]{"vorkath", "vet'ion", "alchemical hydra"}) {
-			Monster monster = data.searchMonsters(name, 1).get(0);
+			Mob monster = data.searchMonsters(name, 1).get(0);
 			for (Style style : Style.concreteValues()) {
 				double off = taskBestDps(data, monster, style, false);
 				double on = taskBestDps(data, monster, style, true);
@@ -130,13 +130,13 @@ public class LoadoutOptimizerTest {
 		}
 	}
 
-	private static double taskBestDps(Tables data, Monster monster,
+	private static double taskBestDps(Tables data, Mob monster,
 		Style style, boolean onTask) {
 		Req req = TestRequests.of(
 			monster, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, onTask, Owned.EMPTY, 1);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new LoadoutOptimizer().optimize(data, req);
 		return out.isEmpty() ? 0 : out.get(0).getDps();
 	}
 
@@ -149,7 +149,7 @@ public class LoadoutOptimizerTest {
 		// the higher set utility (defence; the helmet has plenty, the bare
 		// mask none).
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("general graardor", 1).get(0);
+		Mob monster = data.searchMonsters("general graardor", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(nameToId(data, "abyssal whip"), 1);
 		owned.put(nameToId(data, "black mask"), 1);
@@ -167,12 +167,12 @@ public class LoadoutOptimizerTest {
 			new Owned(owned, true),
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Gear head = results.get(0).getLoadout().get(Slot.HEAD);
+		Gear head = results.get(0).getKit().get(Slot.HEAD);
 		Assert.assertNotNull("a slayer head must be worn on task", head);
 		Assert.assertEquals("the helmet must win its stat tie with the bare mask",
-			"slayer helmet", head.getLname());
+			"slayer helmet", head.getNorm());
 	}
 
 	private static int nameToId(Tables data, String name) {
@@ -202,7 +202,7 @@ public class LoadoutOptimizerTest {
 		// pass must repair the DISPLAYED set: same DPS, higher utility
 		// (prayer + defence) wins the slot.
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("general graardor", 1).get(0);
+		Mob monster = data.searchMonsters("general graardor", 1).get(0);
 		Gear torva = data.getGear(nameToId(data, "torva platebody"));
 		Gear bloodMoon = null;
 		for (Gear item : data.getGearItems()) {
@@ -236,18 +236,18 @@ public class LoadoutOptimizerTest {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, data.getGear(4151));
 		gear.put(Slot.BODY, bloodMoon);
-		Dps shown = new Calc().calculate(request, new Kit(gear));
+		Result shown = new Calc().calculate(request, new Kit(gear));
 		Assert.assertNotNull(shown);
 		// Raw calculate() results carry the loadout's MARKET value as the
 		// purchase cost; the real pipeline overwrites it with the tracked
 		// spend (0 for an owned set) before the fill pass ever runs.
 		shown = shown.withPurchaseCost(0);
 
-		Dps polished = optimizer.fillDpsNeutralSlots(data, request, shown);
+		Result polished = optimizer.fillDpsNeutralSlots(data, request, shown);
 		Assert.assertTrue("the swap must never drop the DPS",
 			polished.getDps() >= shown.getDps() - 1e-9);
 		Assert.assertEquals("the higher-utility stat tie must win the body slot",
-			torva.getId(), polished.getLoadout().get(Slot.BODY).getId());
+			torva.getId(), polished.getKit().get(Slot.BODY).getId());
 	}
 
 	@Test
@@ -257,7 +257,7 @@ public class LoadoutOptimizerTest {
 		// swapped a DPS leg for a pure-prayer tank leg on a floored DPS tie.
 		// The offense guard must keep the strength leg.
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Gear bloodMoonLegs = data.getGear(29045); // +2 str
 		Gear proselyte = data.getGear(9678);      // 0 str, +6 prayer
 		Assert.assertTrue("blood moon legs carry strength",
@@ -276,11 +276,11 @@ public class LoadoutOptimizerTest {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, data.getGear(4151));
 		gear.put(Slot.LEGS, bloodMoonLegs);
-		Dps shown = new Calc().calculate(request, new Kit(gear)).withPurchaseCost(0);
+		Result shown = new Calc().calculate(request, new Kit(gear)).withPurchaseCost(0);
 
-		Dps polished = new LoadoutOptimizer().fillDpsNeutralSlots(data, request, shown);
+		Result polished = new LoadoutOptimizer().fillDpsNeutralSlots(data, request, shown);
 		Assert.assertEquals("the strength leg must survive the fill pass",
-			29045, polished.getLoadout().get(Slot.LEGS).getId());
+			29045, polished.getKit().get(Slot.LEGS).getId());
 	}
 
 	@Test
@@ -291,7 +291,7 @@ public class LoadoutOptimizerTest {
 		// damage tie-break must hand the slot to the strictly-dominating
 		// (max) (better melee + ranged strength on top of the tied magic).
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("ankou", 1).get(0);
+		Mob monster = data.searchMonsters("ankou", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(11907, 1);  // trident of the seas - the magic weapon
 		owned.put(31093, 1);  // Avernic treads (et)
@@ -300,9 +300,9 @@ public class LoadoutOptimizerTest {
 			monster, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, new Owned(owned, true), 10);
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Gear feet = results.get(0).getLoadout().get(Slot.FEET);
+		Gear feet = results.get(0).getKit().get(Slot.FEET);
 		Assert.assertNotNull("both tread kits are owned - one must be worn", feet);
 		Assert.assertEquals("Avernic treads (max)", feet.getName());
 	}
@@ -310,7 +310,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void ownedGearDoesNotConsumePurchaseBudget() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		Req request = TestRequests.of(
@@ -326,16 +326,16 @@ public class LoadoutOptimizerTest {
 			new Owned(owned, true),
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertEquals(0, results.get(0).getPurchaseCost());
-		Assert.assertTrue(results.get(0).getLoadout().getCost() > 0);
+		Assert.assertTrue(results.get(0).getKit().getCost() > 0);
 	}
 
 	@Test
 	public void untradeablesMustBeCachedAndEnabled() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		owned.put(6570, 1);
@@ -365,16 +365,16 @@ public class LoadoutOptimizerTest {
 			new Owned(owned, true),
 			10);
 
-		Dps withoutUntradeable = new LoadoutOptimizer().optimize(data, disabled).get(0);
-		Dps withUntradeable = new LoadoutOptimizer().optimize(data, enabled).get(0);
-		Assert.assertNull(withoutUntradeable.getLoadout().get(Slot.CAPE));
-		Assert.assertEquals(6570, withUntradeable.getLoadout().get(Slot.CAPE).getId());
+		Result withoutUntradeable = new LoadoutOptimizer().optimize(data, disabled).get(0);
+		Result withUntradeable = new LoadoutOptimizer().optimize(data, enabled).get(0);
+		Assert.assertNull(withoutUntradeable.getKit().get(Slot.CAPE));
+		Assert.assertEquals(6570, withUntradeable.getKit().get(Slot.CAPE).getId());
 	}
 
 	@Test
 	public void useMyLevelsBlocksGearAboveCurrentLevel() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		Req request = new Req(
@@ -391,14 +391,14 @@ public class LoadoutOptimizerTest {
 			requirements(1, Collections.emptySet()),
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertTrue(results.isEmpty());
 	}
 
 	@Test
 	public void questRequirementsBlockLockedQuestGear() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4587, 1);
 		Req locked = new Req(
@@ -437,7 +437,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void magicAutomaticallyChoosesBestAvailableSpell() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(1381, 1);
 		Req request = new Req(
@@ -454,7 +454,7 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertNotNull(results.get(0).getSpellName());
 		Assert.assertTrue(results.get(0).getAttackType().startsWith("magic: "));
@@ -463,7 +463,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void autoMagicUsesPoweredStaffAttackInsteadOfCastingSpell() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(27275, 1); // Tumeken's shadow (Charged): charged versions only (ISS-01M5QQV2TGQ5X730T0JJ75S1RD)
 		Req request = new Req(
@@ -480,9 +480,9 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Assert.assertTrue(results.get(0).getLoadout().getWeapon().getName().contains("Tumeken"));
+		Assert.assertTrue(results.get(0).getKit().weapon().getName().contains("Tumeken"));
 		Assert.assertNull(results.get(0).getSpellName());
 		Assert.assertEquals(34, results.get(0).getMaxHit());
 	}
@@ -490,7 +490,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void thrownWeaponsDoNotBorrowProjectileAmmoStrength() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Gear knife = data.getGear(22804);
 		Gear javelin = data.getGear(19484);
 		Req request = new Req(
@@ -535,7 +535,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void magicDamageBonusUsesTenthsOfAPercent() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Spell earthSurge = data.getSpells().stream()
 			.filter(spell -> spell.getName().equals("Earth Surge"))
 			.findFirst()
@@ -569,7 +569,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void autoMagicDoesNotUseDemonbaneOnNonDemon() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Req request = new Req(
 			monster,
 			Style.MAGIC,
@@ -584,7 +584,7 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.get(0).getSpellName() == null
 			|| !results.get(0).getSpellName().contains("Demonbane"));
@@ -593,7 +593,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void superCombatBoostRaisesMeleeDps() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		Levels base = new Levels(70, 70, 70, 70, 70, 70, 70);
@@ -646,7 +646,7 @@ public class LoadoutOptimizerTest {
 		// Abomination is not an assignable slayer monster. (Goblins ARE -
 		// the upstream fixture used one and only passed because the old
 		// snapshot had is_slayer_monster stripped from the data.)
-		Monster monster = data.searchMonsters("abomination", 1).get(0);
+		Mob monster = data.searchMonsters("abomination", 1).get(0);
 		Assert.assertFalse(monster.isSlayerMonster());
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
@@ -665,15 +665,15 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Assert.assertNull(results.get(0).getLoadout().get(Slot.HEAD));
+		Assert.assertNull(results.get(0).getKit().get(Slot.HEAD));
 	}
 
 	@Test
 	public void slayerTaskCanChooseMeleeSlayerHead() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("aberrant spectre", 1).get(0);
+		Mob monster = data.searchMonsters("aberrant spectre", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		owned.put(8901, 1);
@@ -691,16 +691,16 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Assert.assertNotNull(results.get(0).getLoadout().get(Slot.HEAD));
-		Assert.assertTrue(results.get(0).getLoadout().get(Slot.HEAD).isSlayerHead());
+		Assert.assertNotNull(results.get(0).getKit().get(Slot.HEAD));
+		Assert.assertTrue(results.get(0).getKit().get(Slot.HEAD).isSlayerHead());
 	}
 
 	@Test
 	public void slayerTaskCanChooseImbuedRangedSlayerHead() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("aberrant spectre", 1).get(0);
+		Mob monster = data.searchMonsters("aberrant spectre", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(861, 1);
 		owned.put(11864, 1);
@@ -723,16 +723,16 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Assert.assertNotNull(results.get(0).getLoadout().get(Slot.HEAD));
-		Assert.assertTrue(results.get(0).getLoadout().get(Slot.HEAD).imbuedHead());
+		Assert.assertNotNull(results.get(0).getKit().get(Slot.HEAD));
+		Assert.assertTrue(results.get(0).getKit().get(Slot.HEAD).imbuedHead());
 	}
 
 	@Test
 	public void slayerTaskCanChooseImbuedMagicSlayerHead() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("aberrant spectre", 1).get(0);
+		Mob monster = data.searchMonsters("aberrant spectre", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(1381, 1);
 		owned.put(11865, 1);
@@ -750,16 +750,16 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			10);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Assert.assertNotNull(results.get(0).getLoadout().get(Slot.HEAD));
-		Assert.assertTrue(results.get(0).getLoadout().get(Slot.HEAD).imbuedHead());
+		Assert.assertNotNull(results.get(0).getKit().get(Slot.HEAD));
+		Assert.assertTrue(results.get(0).getKit().get(Slot.HEAD).imbuedHead());
 	}
 
 	@Test
 	public void suggestionsNeverUseOrnamentVariants() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		// Own ONLY the ornamented whip: the canonicalized ownership credits
 		// the base whip, and the suggestion shows the base version.
 		Map<Integer, Integer> owned = data.canonicalizeOwned(Map.of(12773, 1));
@@ -777,11 +777,11 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			5);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Assert.assertEquals("Abyssal whip", results.get(0).getLoadout().getWeapon().getName());
-		for (Dps result : results) {
-			for (Gear item : result.getLoadout().getGear().values()) {
+		Assert.assertEquals("Abyssal whip", results.get(0).getKit().weapon().getName());
+		for (Result result : results) {
+			for (Gear item : result.getKit().getGear().values()) {
 				Assert.assertFalse("variant suggested: " + item.getName(), data.isVariant(item.getId()));
 			}
 		}
@@ -793,7 +793,7 @@ public class LoadoutOptimizerTest {
 		// query - untradeables (fire cape etc.) must count without ownership,
 		// or the ceiling silently means "best tradeable set".
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Req request = new Req(
 			monster,
 			Style.MELEE,
@@ -808,9 +808,9 @@ public class LoadoutOptimizerTest {
 			RequirementProfile.MAXED,
 			1);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Gear cape = results.get(0).getLoadout().get(Slot.CAPE);
+		Gear cape = results.get(0).getKit().get(Slot.CAPE);
 		Assert.assertNotNull(cape);
 		Assert.assertFalse("the best melee cape in the game is untradeable", cape.isTradeable());
 	}
@@ -818,7 +818,7 @@ public class LoadoutOptimizerTest {
 	@Test
 	public void dpsNeutralSlotsFillWithPrayerGearWithoutChangingDps() {
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("goblin", 1).get(0);
+		Mob monster = data.searchMonsters("goblin", 1).get(0);
 		Gear blessing = data.getGearItems().stream()
 			.filter(g -> g.getName().equalsIgnoreCase("Holy blessing"))
 			.findFirst().orElseThrow(AssertionError::new);
@@ -840,14 +840,14 @@ public class LoadoutOptimizerTest {
 			3);
 
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
-		List<Dps> results = optimizer.optimize(data, request);
+		List<Result> results = optimizer.optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
-		Dps bare = results.get(0);
+		Result bare = results.get(0);
 		// The results-level utility tie-break may seat the blessing straight
 		// from the main search (same DPS, +1 prayer beats an empty slot);
 		// the fill pass guarantees it either way, at unchanged DPS.
-		Dps filled = optimizer.fillDpsNeutralSlots(data, request, bare);
-		Assert.assertEquals(blessing.getId(), filled.getLoadout().get(Slot.AMMO).getId());
+		Result filled = optimizer.fillDpsNeutralSlots(data, request, bare);
+		Assert.assertEquals(blessing.getId(), filled.getKit().get(Slot.AMMO).getId());
 		Assert.assertEquals(bare.getDps(), filled.getDps(), 1e-9);
 	}
 

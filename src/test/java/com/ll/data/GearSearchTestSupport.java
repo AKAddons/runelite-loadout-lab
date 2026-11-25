@@ -30,7 +30,7 @@ public final class GearSearchTestSupport {
 		ArrayList<Gear> contains = new ArrayList<>();
 		for (Gear item : data.getGearItems()) {
 			String label = item.labelLower();
-			if (label.equals(text) || item.getLname().equals(text)
+			if (label.equals(text) || item.getNorm().equals(text)
 				|| String.valueOf(item.getId()).equals(text)) {
 				exact.add(item);
 			} else if (label.startsWith(text)) {

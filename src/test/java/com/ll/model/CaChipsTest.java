@@ -3,7 +3,7 @@ package com.ll.model;
 import com.ll.data.CombatAchievements;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import java.util.List;
 import java.util.Map;
@@ -90,12 +90,12 @@ class CaChipsTest {
         assertEquals("", state.pn().get("caPicks"), "a new search clears the task");
     }
 
-    private static Monster mob(String name) {
+    private static Mob mob(String name) {
         return data.getMonsters().stream().filter(m -> m.getName().equalsIgnoreCase(name))
             .findFirst().orElseThrow(AssertionError::new);
     }
 
-    private static List<Dps> best(String monster, Style style, Rules rules) {
+    private static List<Result> best(String monster, Style style, Rules rules) {
         Req request = new Req(mob(monster), style, Levels.MAXED,
             PrayerBonuses.bestAvailable(Levels.MAXED, new Prayers(true, true, true, true, true)),
             null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 3)
@@ -114,8 +114,8 @@ class CaChipsTest {
     @Test
     @DisplayName("Trying to fit in: magic casts with no weapon, since no Vampyrium weapon is a staff")
     void manualMagic() {
-        List<Dps> results = best("Maggot King", Style.MAGIC, CombatAchievements.byId(641).getRules());
+        List<Result> results = best("Maggot King", Style.MAGIC, CombatAchievements.byId(641).getRules());
         assertFalse(results.isEmpty());
-        assertNull(results.get(0).getLoadout().getWeapon());
+        assertNull(results.get(0).getKit().weapon());
     }
 }

@@ -4,9 +4,9 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.PvpRisk;
 import com.ll.optimizer.Service;
 import java.nio.file.Files;
@@ -49,7 +49,7 @@ public final class HeadlessQuery {
 		boolean wilderness = false;
 		String spellbook = "";
 		int lowRisk = -1;
-		int riskBudget = com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP;
+		int riskBudget = com.ll.engine.Req.RISK_GP;
 		int upgradeBudget = 0;
 		java.util.Set<Integer> excluded = new java.util.HashSet<>();
 		for (int i = 0; i < args.length; i++) {
@@ -78,11 +78,11 @@ public final class HeadlessQuery {
 			: PlayerProfile.fromJson(Files.readString(profilePath));
 
 		Tables data = new DataService().load();
-		java.util.List<Monster> hits = data.searchMonsters(monsterName.toString(), 1);
+		java.util.List<Mob> hits = data.searchMonsters(monsterName.toString(), 1);
 		if (hits.isEmpty()) {
 			return "No monster matches '" + monsterName + "'";
 		}
-		Monster monster = hits.get(0);
+		Mob monster = hits.get(0);
 
 		Service service = new Service(data);
 		try {
@@ -93,12 +93,12 @@ public final class HeadlessQuery {
 			for (Style style : Style.concreteValues()) {
 				excludedByStyle.put(style, excluded);
 			}
-			boolean inWilderness = wilderness
+			boolean wild = wilderness
 				|| com.ll.data.WildernessMonsters.isExclusive(monster);
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, profile.realLevels, profile.boostedLevels,
 				profile.prayerUnlocks, profile.requirements, profile.oi(),
 				profile.owned.hashCode(), f2p, slayer, spellbook,
-				excludedByStyle, lowRisk, riskBudget, antifirePotion, inWilderness,
+				excludedByStyle, lowRisk, riskBudget, antifirePotion, wild,
 				java.util.Collections.emptySet(), upgradeBudget,
 				java.util.Collections.emptyMap(), null, java.util.Collections.emptySet(),
 				results -> {
@@ -114,7 +114,7 @@ public final class HeadlessQuery {
 		}
 	}
 
-	private static String render(Monster monster,
+	private static String render(Mob monster,
 		Map<Style, Service.Pick> results, int lowRisk) {
 		StringBuilder sb = new StringBuilder("=== vs ").append(monster.label()).append(" ===\n");
 		for (Style style : new Style[]{Style.MELEE, Style.RANGED, Style.MAGIC}) {
@@ -123,11 +123,11 @@ public final class HeadlessQuery {
 			if (result == null || result.owned.isEmpty()) {
 				sb.append("  yours: no usable set\n");
 			} else {
-				Dps best = result.owned.get(0);
+				Result best = result.owned.get(0);
 				sb.append(String.format("  yours: %.2f dps (max %d, %.0f%% acc)  assumes: %s%n",
 					best.getDps(), best.getMaxHit(), best.getAccuracy() * 100, result.boostLabel));
 				for (Slot slot : Slot.values()) {
-					Gear item = best.getLoadout().get(slot);
+					Gear item = best.getKit().get(slot);
 					if (item != null) {
 						sb.append(String.format("    %-7s %s%n", slot, item.label()));
 					}
@@ -142,10 +142,10 @@ public final class HeadlessQuery {
 				if (result.incoming != null && result.incoming.protectPrayer != null) {
 					sb.append(String.format("    incoming ~%.2f dps praying %s (~%.2f unprayed)%n",
 						result.incoming.tot, result.incoming.protectPrayer,
-						result.incoming.unprayedDps));
+						result.incoming.unprayed));
 				}
 				if (lowRisk >= 0) {
-					PvpRisk.Assessment risk = PvpRisk.assess(best.getLoadout(), result.specWeapon, lowRisk);
+					PvpRisk.Assessment risk = PvpRisk.assess(best.getKit(), result.specWeapon, lowRisk);
 					sb.append(String.format("    risk    %s gp (%d kept)%n",
 						formatGp(risk.riskGp), lowRisk));
 				}

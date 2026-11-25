@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class VorkathDragonfireTest {
 	private static Tables data;
-	private static Monster vorkath;
+	private static Mob vorkath;
 
 	@BeforeAll
 	static void load() {
@@ -34,13 +34,13 @@ class VorkathDragonfireTest {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		if (shield != null) {
 			gear.put(Slot.SHIELD, data.getGearItems().stream()
-				.filter(g -> g.getLname().equals(shield) && g.isStandardGear())
+				.filter(g -> g.getNorm().equals(shield) && g.isStandardGear())
 				.findFirst().orElseThrow(AssertionError::new));
 		}
 		return new Kit(gear);
 	}
 
-	private static Incoming.StyleThreat dragonfire(Incoming.Result result) {
+	private static Incoming.StyleThreat dragonfire(Incoming.Taken result) {
 		return result.threats.stream().filter(t -> t.style.toLowerCase().contains("dragonfire"))
 			.findFirst().orElseThrow(() -> new AssertionError("no dragonfire row"));
 	}
@@ -48,7 +48,7 @@ class VorkathDragonfireTest {
 	@Test
 	@DisplayName("super antifire without a shield prays Magic: the dragonfire's 60 comes down to 10")
 	void superAntifireNoShieldPraysMagic() {
-		Incoming.Result r = Incoming.calculate(vorkath, wearing(null), 99, 99, 2);
+		Incoming.Taken r = Incoming.calculate(vorkath, wearing(null), 99, 99, 2);
 		assertEquals("Protect from Magic", r.protectPrayer);
 		Incoming.StyleThreat fire = dragonfire(r);
 		assertEquals(60, fire.maxHit);
@@ -59,7 +59,7 @@ class VorkathDragonfireTest {
 	@Test
 	@DisplayName("super antifire with an anti-dragon shield: no dragonfire damage, Protect from Missiles")
 	void superAntifireWithShield() {
-		Incoming.Result r = Incoming.calculate(vorkath, wearing("anti-dragon shield"), 99, 99, 2);
+		Incoming.Taken r = Incoming.calculate(vorkath, wearing("anti-dragon shield"), 99, 99, 2);
 		assertEquals(0, dragonfire(r).maxHit);
 		assertEquals("Protect from Missiles", r.protectPrayer);
 	}
@@ -67,7 +67,7 @@ class VorkathDragonfireTest {
 	@Test
 	@DisplayName("antifire with a shield: 10 under either prayer, Protect from Missiles")
 	void antifireWithShield() {
-		Incoming.Result r = Incoming.calculate(vorkath, wearing("anti-dragon shield"), 99, 99, 1);
+		Incoming.Taken r = Incoming.calculate(vorkath, wearing("anti-dragon shield"), 99, 99, 1);
 		Incoming.StyleThreat fire = dragonfire(r);
 		assertEquals(10, fire.maxHit);
 		assertFalse(fire.blocked);

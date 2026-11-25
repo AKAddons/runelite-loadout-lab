@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,7 +51,7 @@ class WildernessReportTest {
 			},
 			link);
 		assertTrue(engine.execute("select", Map.of("query", query)));
-		Monster mob = state.mob();
+		Mob mob = state.mob();
 		assertNotNull(mob, query + " selected");
 		engine.onResults(mob, styles(mob));
 		flushEdt();
@@ -60,13 +60,13 @@ class WildernessReportTest {
 	}
 
 	private static Map<com.ll.engine.Style,
-		com.ll.optimizer.Service.Pick> styles(Monster mob) {
+		com.ll.optimizer.Service.Pick> styles(Mob mob) {
 		return styles(data, mob);
 	}
 
 	/** Real per-style results for a mob - shared with WikiCalcExportTest. */
 	static Map<com.ll.engine.Style,
-		com.ll.optimizer.Service.Pick> styles(Tables data, Monster mob) {
+		com.ll.optimizer.Service.Pick> styles(Tables data, Mob mob) {
 		com.ll.optimizer.Service service =
 			new com.ll.optimizer.Service(data);
 		try {
@@ -82,7 +82,7 @@ class WildernessReportTest {
 				com.ll.engine.Owned.EMPTY, 0,
 				false, false, "",
 				new java.util.EnumMap<>(com.ll.engine.Style.class), -1,
-				com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP, false, false,
+				com.ll.engine.Req.RISK_GP, false, false,
 				java.util.Collections.emptySet(), 0,
 				java.util.Collections.emptyMap(), null, 0, java.util.Collections.emptySet(),
 				r -> {

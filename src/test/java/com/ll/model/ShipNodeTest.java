@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.ShipCannon;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +61,7 @@ class ShipNodeTest {
 		CommandEngine engine = engine(state, link);
 		engine.setRangedLevel(ranged);
 		engine.setSailingLevel(sailing);
-		Monster mob = data.searchMonsters(mobName, 1).get(0);
+		Mob mob = data.searchMonsters(mobName, 1).get(0);
 		engine.execute("select", Map.of("id", mob.getId()));
 		engine.onResults(mob, Map.of());
 		flushEdt();
@@ -175,8 +175,8 @@ class ShipNodeTest {
 		CaptureLink link = new CaptureLink();
 		CommandEngine engine = engine(state, link);
 		engine.setRangedLevel(99);
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
-		Monster shark = data.searchMonsters("hammerhead shark", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob shark = data.searchMonsters("hammerhead shark", 1).get(0);
 
 		state.setParam("lensIndex", 0);
 		engine.onRosterResults(List.of(graardor, shark), List.of(Map.of(), Map.of()));

@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -54,7 +54,7 @@ class RaidBoostPickerTest {
 
 	private static String boostLabel(Service service, Tables data, String name)
 		throws Exception {
-		Monster mob = data.searchMonsters(name, 1).get(0);
+		Mob mob = data.searchMonsters(name, 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1); // abyssal whip: a melee set exists, no potions banked
 		CountDownLatch done = new CountDownLatch(1);
@@ -62,7 +62,7 @@ class RaidBoostPickerTest {
 		ServiceCalls.bestPerStyle(service, mob, Levels.MAXED, Levels.MAXED,
 			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true),
 			owned.hashCode(), false, false, "", Collections.emptySet(), -1,
-			Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+			Req.RISK_GP, false, Collections.emptySet(), 0,
 			results -> {
 				got.set(results);
 				done.countDown();

@@ -3,7 +3,7 @@ package com.ll.engine;
 import static java.lang.Math.*;
 
 public class RollMath {
-static final double SECONDS_PER_TICK = 0.6;
+static final double TICK = 0.6;
 
 
 static double normalAccuracy(long ar, long dr) {
@@ -57,7 +57,7 @@ public static double venatorFactor(int maxHit) {
 // armour (Blood/Blue Moon's flat bonus) is an exact bound shift,
 // delegated so armour-free numbers stay bit-identical. Bounds are
 // RAW (pre-armour).
-static double expectedHitWithFlatArmour(double accuracy, int minHit, int maxHit, int armour) {
+static double flatArmourHit(double accuracy, int minHit, int maxHit, int armour) {
     if (armour <= 0) {
         // NEGATIVE armour is a flat damage BONUS, and their
         // transformer applies it after the accurate-zero rule (a
@@ -80,7 +80,7 @@ static double expectedHitWithFlatArmour(double accuracy, int minHit, int maxHit,
 
 // The best of several damage rolls on one landed hit (the Obligator's
 // Lunge): P(best = v) weights each roll's damage under the same flat
-// armour rule as expectedHitWithFlatArmour; best of one is that hit.
+// armour rule as flatArmourHit; best of one is that hit.
 static double bestOfExpected(double accuracy, int maxHit, int rolls, int armour) {
     if (maxHit <= 0 || accuracy <= 0.0) return 0.0;
     double total = 0;

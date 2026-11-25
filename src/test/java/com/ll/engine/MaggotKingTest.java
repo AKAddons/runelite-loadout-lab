@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -26,8 +26,8 @@ public class MaggotKingTest {
 		return data;
 	}
 
-	private static Monster version(String version) {
-		for (Monster monster : data().getMonsters()) {
+	private static Mob version(String version) {
+		for (Mob monster : data().getMonsters()) {
 			if ("Maggot King".equalsIgnoreCase(monster.getName())
 				&& version.equalsIgnoreCase(monster.getVersion())) {
 				return monster;
@@ -38,7 +38,7 @@ public class MaggotKingTest {
 
 	@Test
 	public void theFarPhaseIsMeleeImmuneTheOthersAreNot() {
-		Monster far = version("Far");
+		Mob far = version("Far");
 		Assert.assertTrue("Far is out of melee reach",
 			com.ll.engine.Immunity.styleImmune(far, Style.MELEE));
 		Assert.assertFalse(com.ll.engine.Immunity.styleImmune(far, Style.RANGED));
@@ -75,7 +75,7 @@ public class MaggotKingTest {
 	}
 
 	private static java.util.Map<Style, com.ll.optimizer.Service.Pick>
-		singleStyles(com.ll.optimizer.Service service, Monster mob)
+		singleStyles(com.ll.optimizer.Service service, Mob mob)
 		throws Exception {
 		java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
 		java.util.concurrent.atomic.AtomicReference<java.util.Map<Style,
@@ -85,7 +85,7 @@ public class MaggotKingTest {
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
 			RequirementProfile.MAXED, Owned.EMPTY, 0,
 			false, false, "", new java.util.EnumMap<>(Style.class), -1,
-			com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP, false, false,
+			com.ll.engine.Req.RISK_GP, false, false,
 			java.util.Collections.emptySet(), 0,
 			java.util.Collections.emptyMap(), null, 0, java.util.Collections.emptySet(),
 			r -> {

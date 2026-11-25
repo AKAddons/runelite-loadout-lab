@@ -8,7 +8,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import net.runelite.client.config.ConfigManager;
 import com.ll.model.CommandEngine;
-import static com.ll.data.Monster.*;
+import static com.ll.data.Mob.*;
 
 // Per-monster user profiles: the preferences the optimizer cannot infer,
 // remembered per mob. Each profile carries PINS (slot -> item the player
@@ -110,7 +110,7 @@ void load() {
         // 2026-10-14 every write keyed the lensed card's raw id) fold
         // into the real monster's profile; its own entry wins.
         stored.forEach((id, profile) -> {
-            if (id < SYNTHETIC_ID_BASE) profiles.put(id, profile);
+            if (id < SYNTHETIC) profiles.put(id, profile);
         });
         stored.forEach((id, profile) -> profiles.putIfAbsent(profileIdOf(id), profile));
     }

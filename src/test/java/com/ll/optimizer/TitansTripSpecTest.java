@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TitansTripSpecTest {
 	private static Tables data;
-	private static List<Monster> titans;
+	private static List<Mob> titans;
 
 	@BeforeAll
 	static void load() {
@@ -41,7 +41,7 @@ class TitansTripSpecTest {
 
 	private static Gear item(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
@@ -72,7 +72,7 @@ class TitansTripSpecTest {
 			for (int mob : new int[]{0, 1}) {
 				Service.Pick melee = result(roster, mob, Style.MELEE);
 				assertNotNull(melee.specWeapon, titans.get(mob).label() + " carries a spec");
-				assertTrue(melee.specWeapon.getLname().contains("crystal halberd"),
+				assertTrue(melee.specWeapon.getNorm().contains("crystal halberd"),
 					titans.get(mob).label() + ": " + melee.specWeapon.getName() + " adds " + melee.sda);
 			}
 			// One spec weapon per trip: out of reach, nothing melee can spec.

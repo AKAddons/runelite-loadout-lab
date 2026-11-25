@@ -16,19 +16,19 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TeamDrainsTest {
 	/** Not a demon, no floor: Defence 200, Magic 100 unless a test says otherwise. */
-	private static Monster dummy(int defence, int magic, String... attributes) {
-		return new Monster(1, "Test dummy", "", 100, 500, defence, magic, null, List.of(attributes));
+	private static Mob dummy(int defence, int magic, String... attributes) {
+		return new Mob(1, "Test dummy", "", 100, 500, defence, magic, null, List.of(attributes));
 	}
 
-	private static Monster withLevels(int id, int defence, int magic, int attack, int strength) {
+	private static Mob withLevels(int id, int defence, int magic, int attack, int strength) {
 		var offence = new MonsterOffence(attack, strength, 1, 1, 0, 0, 0, 0, 0, 0, 4, List.of());
-		return new Monster(id, "Test dummy", "", 100, 500, 1, defence, magic, 0, null, offence, List.of(), false, "", 0);
+		return new Mob(id, "Test dummy", "", 100, 500, 1, defence, magic, 0, null, offence, List.of(), false, "", 0);
 	}
 
 	@Test
 	@DisplayName("no spec, a blank spec and junk leave the monster untouched")
 	void nothingToApply() {
-		Monster mob = dummy(200, 100);
+		Mob mob = dummy(200, 100);
 		assertSame(mob, TeamDrains.apply(mob, null));
 		assertSame(mob, TeamDrains.apply(mob, ""));
 		assertSame(mob, TeamDrains.apply(mob, "dwh:0,nonsense,dwh:x"));
@@ -59,11 +59,11 @@ class TeamDrainsTest {
 	@Test
 	@DisplayName("vulnerability takes a tenth; the accursed sceptre takes 15% of defence and magic and replaces it")
 	void vulnerabilityOrAccursed() {
-		Monster vulnerable = TeamDrains.apply(dummy(200, 100), "vulnerability:1");
+		Mob vulnerable = TeamDrains.apply(dummy(200, 100), "vulnerability:1");
 		assertEquals(180, vulnerable.defence);
 		assertEquals(100, vulnerable.magic, "vulnerability leaves magic alone");
 
-		Monster accursed = TeamDrains.apply(dummy(200, 100), "vulnerability:1,accursed:1");
+		Mob accursed = TeamDrains.apply(dummy(200, 100), "vulnerability:1,accursed:1");
 		assertEquals(170, accursed.defence, "the sceptre's 15%, not 15% and then 10%");
 		assertEquals(85, accursed.magic);
 	}
@@ -89,15 +89,15 @@ class TeamDrainsTest {
 	@Test
 	@DisplayName("godsword damage comes off defence, then spills into strength, attack and magic")
 	void godswordSpills() {
-		Monster dented = TeamDrains.apply(withLevels(1, 50, 100, 10, 20), "bgs:40");
+		Mob dented = TeamDrains.apply(withLevels(1, 50, 100, 10, 20), "bgs:40");
 		assertEquals(10, dented.defence);
 		assertEquals(100, dented.magic, "nothing spills while defence is above 0");
 
-		Monster emptied = TeamDrains.apply(withLevels(1, 50, 100, 10, 20), "bgs:100");
+		Mob emptied = TeamDrains.apply(withLevels(1, 50, 100, 10, 20), "bgs:100");
 		assertEquals(0, emptied.defence);
 		assertEquals(80, emptied.magic, "100 less 50 defence, 20 strength and 10 attack leaves 20 for magic");
 
-		Monster stopped = TeamDrains.apply(withLevels(1, 50, 100, 10, 60), "bgs:100");
+		Mob stopped = TeamDrains.apply(withLevels(1, 50, 100, 10, 60), "bgs:100");
 		assertEquals(100, stopped.magic, "a skill that does not reach 0 stops the spill");
 	}
 
@@ -105,7 +105,7 @@ class TeamDrainsTest {
 	@DisplayName("a floored boss stops at its floor: Nex at 250, Verzik not at all")
 	void floorsHold() {
 		// Ids as defence_floors.json carries them (Nex 11278, floor 250; Verzik 8370, undrainable).
-		Monster nex = TeamDrains.apply(withLevels(11278, 260, 230, 300, 300), "dwh:3,bgs:200");
+		Mob nex = TeamDrains.apply(withLevels(11278, 260, 230, 300, 300), "dwh:3,bgs:200");
 		assertEquals(250, nex.defence);
 		assertEquals(230, nex.magic, "a godsword stopped by the floor spills nowhere");
 		assertEquals(200, TeamDrains.apply(withLevels(8370, 200, 100, 300, 300), "dwh:2,elderMaul:2").defence);
@@ -114,9 +114,9 @@ class TeamDrainsTest {
 	@Test
 	@DisplayName("the drains ride the monster: copies keep them, and a drained monster is never drained twice")
 	void drainsRideTheMonster() {
-		Monster drained = TeamDrains.apply(dummy(200, 100), "accursed:1,dwh:1");
+		Mob drained = TeamDrains.apply(dummy(200, 100), "accursed:1,dwh:1");
 		assertEquals("accursed:1,dwh:1", drained.team);
-		Monster copy = drained.withDefence(50);
+		Mob copy = drained.withDefence(50);
 		assertEquals(85, copy.magic, "our own spec's drain keeps the team's lowered magic");
 		assertEquals("accursed:1,dwh:1", copy.team);
 		assertSame(drained, TeamDrains.apply(drained, "accursed:1,dwh:1"));

@@ -33,7 +33,7 @@ class StatSimTest {
 
 	private static Gear item(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
@@ -85,6 +85,6 @@ class StatSimTest {
 	}
 
 	private static Set<String> names(Set<Integer> ids) {
-		return ids.stream().map(id -> data.getGear(id).getLname()).collect(Collectors.toSet());
+		return ids.stream().map(id -> data.getGear(id).getNorm()).collect(Collectors.toSet());
 	}
 }

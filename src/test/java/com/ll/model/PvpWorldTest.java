@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,8 +57,8 @@ class PvpWorldTest {
 	@Test
 	@DisplayName("a PvP world never switches on the wilderness weapon buff")
 	void pvpWorldIsNotTheWilderness() {
-		assertEquals(false, pvp(1).computeParams().inWilderness);
-		assertEquals(false, pvp(2).computeParams().inWilderness);
+		assertEquals(false, pvp(1).computeParams().wild);
+		assertEquals(false, pvp(2).computeParams().wild);
 	}
 
 	@Test
@@ -105,7 +105,7 @@ class PvpWorldTest {
 		engine.setSupplyDefaults(() -> Map.of(
 			com.ll.data.Trip.FOOD, "DETECT_BEST"));
 		engine.setMag(99);
-		Monster mob = data.searchMonsters("general graardor", 1).get(0);
+		Mob mob = data.searchMonsters("general graardor", 1).get(0);
 		state.setParam("pvpWorld", mode);
 		engine.execute("select", Map.of("id", mob.getId()));
 		assertEquals(mode, state.pn().get("pvpWorld"), "a selection keeps the world mode");

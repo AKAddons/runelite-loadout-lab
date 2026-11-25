@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TaskBraceletTest {
 	private static final Tables DATA = new DataService().load();
-	private static final Monster DEMON = DATA.searchMonsters("abyssal demon", 1).get(0);
-	private static final Monster ORCA = DATA.searchMonsters("orca", 1).get(0);
+	private static final Mob DEMON = DATA.searchMonsters("abyssal demon", 1).get(0);
+	private static final Mob ORCA = DATA.searchMonsters("orca", 1).get(0);
 
 	private static final int EXPEDITIOUS = 21177;
 	private static final int BARROWS_GLOVES = 7462;

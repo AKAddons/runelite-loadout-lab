@@ -28,12 +28,12 @@ static {
 }
 
 
-static boolean requiresRecoil(Monster monster) {
+static boolean requiresRecoil(Mob monster) {
     return monster != null && "zulrah".equalsIgnoreCase(monster.name);
 }
 
-public static boolean hasRecoil(Kit loadout) {
-    for (Gear item : loadout.getGear().values()) if (item != null && RECOIL_ACCESS.containsKey(item.id)) return true;
+public static boolean hasRecoil(Kit kit) {
+    for (Gear item : kit.getGear().values()) if (item != null && RECOIL_ACCESS.containsKey(item.id)) return true;
     return false;
 }
 

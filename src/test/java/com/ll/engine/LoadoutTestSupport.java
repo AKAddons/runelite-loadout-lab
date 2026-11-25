@@ -13,9 +13,9 @@ public final class LoadoutTestSupport {
 	}
 
 	/** Items in this set you would risk in PvP (tradeables). */
-	public static int tradeableCount(Kit loadout) {
+	public static int tradeableCount(Kit kit) {
 		int count = 0;
-		for (Gear item : loadout.getGear().values()) {
+		for (Gear item : kit.getGear().values()) {
 			if (item != null && item.isTradeable()) {
 				count++;
 			}

@@ -2,10 +2,10 @@ package com.ll.data;
 
 import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Kit;
 import com.ll.engine.LoadoutOptimizer;
-import com.ll.engine.MonsterMechanics;
+import com.ll.engine.Mechanics;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TfaStipulationsTest {
 	private static Tables data;
-	private static List<Monster> tfa;
+	private static List<Mob> tfa;
 
 	@BeforeAll
 	static void load() {
@@ -39,12 +39,12 @@ class TfaStipulationsTest {
 			.findFirst().orElseThrow().getMobs();
 	}
 
-	private static Monster member(String label) {
+	private static Mob member(String label) {
 		return tfa.stream().filter(m -> label.equals(m.getVersion()))
 			.findFirst().orElseThrow(() -> new AssertionError("no member " + label));
 	}
 
-	private static List<Dps> best(Monster mob, Style style) {
+	private static List<Result> best(Mob mob, Style style) {
 		Req request = TestRequests.of(mob, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD,
 			true, false, Owned.EMPTY, 3);
@@ -61,21 +61,21 @@ class TfaStipulationsTest {
 	@Test
 	@DisplayName("the shielded Guardian flies: a melee set must be a halberd")
 	void shieldFlies() {
-		Monster shield = member("Shield (flying)");
-		assertTrue(shield.hasAttribute("flying"));
-		for (Dps r : best(shield, Style.MELEE)) {
-			assertEquals("Polearm", r.getLoadout().getWeapon().getCategory(), r.getLoadout().getWeapon().getName());
+		Mob shield = member("Shield (flying)");
+		assertTrue(shield.is("flying"));
+		for (Result r : best(shield, Style.MELEE)) {
+			assertEquals("Polearm", r.getKit().weapon().getCategory(), r.getKit().weapon().getName());
 		}
 	}
 
 	@Test
 	@DisplayName("the grounded Guardian takes any melee weapon")
 	void groundedTakesMelee() {
-		Monster grounded = member("Grounded");
-		assertFalse(grounded.hasAttribute("flying"));
-		List<Dps> melee = best(grounded, Style.MELEE);
+		Mob grounded = member("Grounded");
+		assertFalse(grounded.is("flying"));
+		List<Result> melee = best(grounded, Style.MELEE);
 		assertFalse(melee.isEmpty());
-		assertNotEquals("Polearm", melee.get(0).getLoadout().getWeapon().getCategory());
+		assertNotEquals("Polearm", melee.get(0).getKit().weapon().getCategory());
 	}
 
 	@Test
@@ -95,18 +95,18 @@ class TfaStipulationsTest {
 		worn.put(Slot.WEAPON, data.getGear(21006));
 		Kit kodai = new Kit(worn);
 		for (String phase : new String[]{"Shield (flying)", "Grounded"}) {
-			Monster guardian = member(phase);
-			assertTrue(MonsterMechanics.isImmune(guardian, Style.MAGIC, kodai, barrage), phase);
-			assertFalse(MonsterMechanics.isImmune(guardian, Style.MAGIC, kodai, surge), phase);
+			Mob guardian = member(phase);
+			assertTrue(Mechanics.isImmune(guardian, Style.MAGIC, kodai, barrage), phase);
+			assertFalse(Mechanics.isImmune(guardian, Style.MAGIC, kodai, surge), phase);
 		}
 	}
 
 	@Test
 	@DisplayName("Ocellus is a demon in phases 1 and 3 only - the wiki leaves phase 2's attributes blank")
 	void ocellusDemonPhases() {
-		for (Monster m : tfa) {
+		for (Mob m : tfa) {
 			if (m.getName().equals("Ocellus")) {
-				assertEquals(!"Phase 2".equals(m.getVersion()), m.hasAttribute("demon"), m.getVersion());
+				assertEquals(!"Phase 2".equals(m.getVersion()), m.is("demon"), m.getVersion());
 			}
 		}
 	}

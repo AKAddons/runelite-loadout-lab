@@ -26,7 +26,7 @@ class RiskCapTruthTest {
 	@DisplayName("a cap equal to the engine's sentinel still binds")
 	void theSentinelValueIsStillARealCap() {
 		PageState state = wilderness();
-		state.setParam("riskBudgetGp", Req.DEFAULT_RISK_BUDGET_GP);
+		state.setParam("riskBudgetGp", Req.RISK_GP);
 		assertEquals(Boolean.TRUE, state.pn().get("riskCapped"),
 			"75k is a cap the player chose, not the absence of one");
 		assertEquals(3, state.computeParams().maxTr,
@@ -64,7 +64,7 @@ class RiskCapTruthTest {
 		assertEquals(Boolean.FALSE, state.pn().get("riskCapped"));
 
 		assertTrue(engine.execute("set-param", Map.of(
-			"param", "riskBudgetGp", "value", Req.DEFAULT_RISK_BUDGET_GP)));
+			"param", "riskBudgetGp", "value", Req.RISK_GP)));
 		assertEquals(Boolean.TRUE, state.pn().get("riskCapped"),
 			"typing 75k must bind a real cap");
 		assertEquals(3, state.computeParams().maxTr);

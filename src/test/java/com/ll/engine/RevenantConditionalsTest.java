@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class RevenantConditionalsTest {
 	private static Tables data;
-	private static Monster revDemon;
+	private static Mob revDemon;
 
 	@BeforeAll
 	static void load() {
@@ -30,7 +30,7 @@ class RevenantConditionalsTest {
 
 	private static Gear byName(String name, String version) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(name)
+			if (item.getNorm().equals(name)
 				&& (version == null || version.equalsIgnoreCase(item.getVer()))) {
 				return item;
 			}
@@ -46,7 +46,7 @@ class RevenantConditionalsTest {
 		return new Kit(gear);
 	}
 
-	private static Req request(Monster monster, Style style) {
+	private static Req request(Mob monster, Style style) {
 		return new Req(monster, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
@@ -76,7 +76,7 @@ class RevenantConditionalsTest {
 	@DisplayName("a charged craw's bow at revenants outputs more dps than the raw stats say")
 	void crawsBowBuffShowsUpInDps() {
 		Kit charged = worn(byName("craw's bow", "charged"));
-		Dps atRevs = new Calc().calculate(request(revDemon, Style.RANGED), charged);
+		Result atRevs = new Calc().calculate(request(revDemon, Style.RANGED), charged);
 		assertNotNull(atRevs);
 
 		// The same loadout against the same defensive stat sheet without
@@ -85,7 +85,7 @@ class RevenantConditionalsTest {
 		// and damage the charged bow must clear the strongest unbuffed
 		// owned-tier bow in the corpus at revs - the meta this models.
 		Kit msb = worn(byName("magic shortbow", null), byName("amethyst arrow", null));
-		Dps msbAtRevs = new Calc().calculate(request(revDemon, Style.RANGED), msb);
+		Result msbAtRevs = new Calc().calculate(request(revDemon, Style.RANGED), msb);
 		assertNotNull(msbAtRevs);
 		assertTrue(atRevs.getDps() > msbAtRevs.getDps() * 1.4,
 			"buffed craw's should dominate: craws=" + atRevs.getDps() + " msb=" + msbAtRevs.getDps());
@@ -102,8 +102,8 @@ class RevenantConditionalsTest {
 		Kit avarice = worn(byName("magic shortbow", null), byName("amethyst arrow", null),
 			byName("amulet of avarice", null));
 
-		Dps withFury = new Calc().calculate(request(revDemon, Style.RANGED), base);
-		Dps withAvarice = new Calc().calculate(request(revDemon, Style.RANGED), avarice);
+		Result withFury = new Calc().calculate(request(revDemon, Style.RANGED), base);
+		Result withAvarice = new Calc().calculate(request(revDemon, Style.RANGED), avarice);
 		assertTrue(withAvarice.getDps() > withFury.getDps(),
 			"avarice=" + withAvarice.getDps() + " fury=" + withFury.getDps());
 	}
@@ -121,10 +121,10 @@ class RevenantConditionalsTest {
 
 		Gear dpsHands = new LoadoutOptimizer()
 			.optimize(data, base)
-			.get(0).getLoadout().get(Slot.HANDS);
+			.get(0).getKit().get(Slot.HANDS);
 		assertNotNull(dpsHands);
-		assertEquals("barrows gloves", dpsHands.getLname(),
-			"Max DPS must keep the offensive gloves, got: " + dpsHands.getLname());
+		assertEquals("barrows gloves", dpsHands.getNorm(),
+			"Max DPS must keep the offensive gloves, got: " + dpsHands.getNorm());
 	}
 
 	@Test
@@ -133,13 +133,13 @@ class RevenantConditionalsTest {
 		Kit with = worn(byName("bracelet of ethereum", "charged"));
 		Kit without = worn(byName("bracelet of ethereum", "uncharged"));
 
-		Incoming.Result blocked =
+		Incoming.Taken blocked =
 			Incoming.calculate(revDemon, with, 99, 99, 0);
-		Incoming.Result normal =
+		Incoming.Taken normal =
 			Incoming.calculate(revDemon, without, 99, 99, 0);
 
 		assertEquals(0.0, blocked.tot);
-		assertEquals(0.0, blocked.unprayedDps);
-		assertTrue(normal.unprayedDps > 0, "uncharged bracelet does not block");
+		assertEquals(0.0, blocked.unprayed);
+		assertTrue(normal.unprayed > 0, "uncharged bracelet does not block");
 	}
 }

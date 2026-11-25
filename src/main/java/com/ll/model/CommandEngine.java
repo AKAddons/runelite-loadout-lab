@@ -35,7 +35,7 @@ import static javax.swing.SwingUtilities.*;
 public class CommandEngine {
 // The plugin's compute path, in ComputeHook argument order.
 public interface Compute {
-    void compute(Monster monster, ComputeParams p, Runnable onDone);
+    void compute(Mob monster, ComputeParams p, Runnable onDone);
 }
 
 Tables data;
@@ -135,7 +135,7 @@ volatile StoreOps storeOps;
 // plugin wires the network side (shortlink POST + browser). Unset,
 // the command refuses and the button does nothing.
 public interface WikiCalcOpener {
-    void open(Monster mob, Dps shown, int di, String assumes, boolean onSlayerTask, boolean inWilderness);
+    void open(Mob mob, Result shown, int di, String assumes, boolean onTask, boolean wild);
 }
 
 @Setter
@@ -143,7 +143,7 @@ volatile WikiCalcOpener wikiCalcOpener;
 
 // The plugin's roster compute path (ComputeHook.computeRoster).
 public interface RosterCompute {
-    void computeRoster(List<Monster> mobs, ComputeParams p, Runnable onDone);
+    void computeRoster(List<Mob> mobs, ComputeParams p, Runnable onDone);
 }
 
 // Wrench-panel supply defaults (category -> config enum name),
@@ -239,7 +239,7 @@ void seed(Map seeds, List<String> only) {
 // Classic Detect: the best owned antifire tier (0/1/2) for a
 // fire-breathing selection - supplied by the plugin (owned scan).
 @Setter
-volatile Function<List<Monster>, Integer> antifireResolver;
+volatile Function<List<Mob>, Integer> antifireResolver;
 
 @Setter
 volatile RosterCompute rosterCompute;
@@ -264,7 +264,7 @@ CommandHistory history = new CommandHistory();
 @lombok.AllArgsConstructor
 static class Snapshot {
     Map page;
-    List<Monster> mobs;
+    List<Mob> mobs;
     List<Map<Style, Pick>> pm;
 }
 
@@ -294,7 +294,7 @@ boolean recorded(String description, Runnable apply, Runnable revert) {
 
 boolean record(Command cmd) {
     Map before = link.lastPage();
-    List<Monster> beforeMobs = lmobs;
+    List<Mob> beforeMobs = lmobs;
     List<Map<Style, Pick>> beforePerMob = lastPerMob;
     boolean ok = history.execute(cmd);
     if (ok) {
@@ -349,9 +349,9 @@ public boolean execute(String name, Map args) {
                 // dropdown sends its row's version; a bare id (link-
                 // ins) takes the best-ranked id match via search.
                 String version = str(args, "version", null);
-                Monster first = monster(m -> m.id == wanted);
+                Mob first = monster(m -> m.id == wanted);
                 if (first == null) return false;
-                Monster exact = version == null ? null
+                Mob exact = version == null ? null
                     : monster(m -> m.id == wanted && version.equalsIgnoreCase(m.version));
                 // No version, or a version this corpus no longer
                 // spells the same way: take the row the SEARCH ranks
@@ -367,9 +367,9 @@ public boolean execute(String name, Map args) {
             // mirrors the classic search's dropdown priorities loosely;
             // a group named like the query opens the roster.
             MonsterGroup group = groupFor(query);
-            Monster next = null;
+            Mob next = null;
             if (group == null) {
-                List<Monster> matches = data.searchMonsters(query, 1);
+                List<Mob> matches = data.searchMonsters(query, 1);
                 if (matches.isEmpty()) return false;
                 next = matches.get(0);
                 if (next.id == (state.mob() == null ? -1 : state.mob().id)) {
@@ -382,12 +382,12 @@ public boolean execute(String name, Map args) {
         case "add-mob": {
             String query = str(args, "query", null);
             if (query == null || query.isBlank() || !state.hasSelection()) return false;
-            List<Monster> matches = data.searchMonsters(query, 1);
+            List<Mob> matches = data.searchMonsters(query, 1);
             if (matches.isEmpty()) return false;
-            Monster added = matches.get(0);
-            List<Monster> current = selectedMobs();
+            Mob added = matches.get(0);
+            List<Mob> current = selectedMobs();
             if (current.stream().anyMatch(m -> m.id == added.id)) return false;
-            List<Monster> combined = new ArrayList<>(current);
+            List<Mob> combined = new ArrayList<>(current);
             combined.add(added);
             Object[] prevSel = state.selectionSnapshot();
             return recorded("Add " + added.name + " to result",
@@ -410,12 +410,12 @@ public boolean execute(String name, Map args) {
             // follow the row it was on, and undo puts both back.
             Integer index = intArg(args, "index");
             Object delta = arg(args, "delta");
-            List<Monster> current = state.rmobs();
+            List<Mob> current = state.rmobs();
             if (index == null || !(delta instanceof Number) || current == null) return false;
             int at = index;
             int to = at + ((Number) delta).intValue();
             if (at < 0 || at >= current.size() || to < 0 || to >= current.size() || to == at) return false;
-            List<Monster> reordered = new ArrayList<>(current);
+            List<Mob> reordered = new ArrayList<>(current);
             reordered.add(to, reordered.remove(at));
             Object[] prevSel = state.selectionSnapshot();
             int lens = intParam("lensIndex");
@@ -438,12 +438,12 @@ public boolean execute(String name, Map args) {
             // A single-mob view shows its own row with an X (field ask
             // 2026-08-22) - there is no roster behind it, so the lone
             // selection stands in as a one-mob list.
-            List<Monster> current = selectedMobs();
+            List<Mob> current = selectedMobs();
             if (index == null || current == null) return false;
             int at = index;
             if (at < 0 || at >= current.size()) return false;
-            Monster removed = current.get(at);
-            List<Monster> remaining = new ArrayList<>(current);
+            Mob removed = current.get(at);
+            List<Mob> remaining = new ArrayList<>(current);
             remaining.remove(at);
             Object[] prevSel = state.selectionSnapshot();
             return record(of("Remove " + removed.name + " from result", () -> {
@@ -524,13 +524,13 @@ public boolean execute(String name, Map args) {
         }
         case "path-to": {
             // A link out, like ner-open - never recorded in history.
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             if (mob == null || !pathable(mob)) return false;
             pathOpen.accept(mob.name);
             return true;
         }
         case "toggle-degradable": {
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             if (ops == null || mob == null) return false;
             ops.mobs().setSkipDegradable(mob.id, !ops.skipDegradable(mob.id));
             recompute();
@@ -546,10 +546,10 @@ public boolean execute(String name, Map args) {
         }
         case "wiki-calc": {
             WikiCalcOpener opener = wikiCalcOpener;
-            List<Monster> mobs = lmobs;
+            List<Mob> mobs = lmobs;
             List<Map<Style, Pick>> pm = lastPerMob;
             if (opener == null || mobs == null || pm == null) return false;
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             int at = -1;
             for (int i = 0; mob != null && i < mobs.size(); i++) {
                 if (mobs.get(i).label().equals(mob.label())) {
@@ -575,14 +575,14 @@ public boolean execute(String name, Map args) {
             } else {
                 double best = -1;
                 for (Pick candidate : pm.get(at).values()) {
-                    Dps side = shown(candidate, bis);
+                    Result side = shown(candidate, bis);
                     if (side != null && side.dps > best) {
                         best = side.dps;
                         result = candidate;
                     }
                 }
             }
-            Dps shown = shown(result, bis);
+            Result shown = shown(result, bis);
             if (shown == null) return false;
             // The blowpipe's loaded dart rides the attackType string
             // (same parse as the RenderModel fact).
@@ -603,7 +603,7 @@ public boolean execute(String name, Map args) {
         case "detect-antifire": {
             // The dragonfire plate's Detect best (Andrew 2026-10-18): the
             // selection-time detection, run again on demand.
-            List<Monster> selected = selectedMobs();
+            List<Mob> selected = selectedMobs();
             if (antifireResolver == null || selected == null) return false;
             seedAntifire(selected);
             recompute();
@@ -643,7 +643,7 @@ public boolean execute(String name, Map args) {
             Map<Integer, List<Object[]>> dropped = new HashMap<>();
             BooleanSupplier toggle = () -> {
                 if (!(exclusion ? ops.toggleExclusion(id) : ops.toggleSim(id))) return false;
-                Monster mob = shownMob();
+                Mob mob = shownMob();
                 if (!exclusion && !dropped.isEmpty()) {
                     dropped.forEach((mi, pins) -> restorePins(ops, mi, id, pins));
                     dropped.clear();
@@ -676,7 +676,7 @@ public boolean execute(String name, Map args) {
             // 2026-10-21: "Sim + pin for this mob"): sim it here when it is
             // not yours yet AND pin it into its slot - one undo step that
             // takes the sim back and restores the slot's earlier pin.
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             String slot = str(args, "slot", null);
             Integer itemId = intArg(args, "itemId");
             if (ops == null || mob == null || slot == null || itemId == null) return false;
@@ -703,7 +703,7 @@ public boolean execute(String name, Map args) {
         case "clear-mob-list": {
             // Andrew, 2026-09-18: "for each of the exclude/sim/item filters can
             // you have a reset all in list option". One recompute, one undo step.
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             String kind = str(args, "kind", null);
             if (ops == null || mob == null || kind == null) return false;
             int mi = mob.id;
@@ -731,12 +731,12 @@ public boolean execute(String name, Map args) {
             // whole group but not pin a melee chest for mob that has a range
             // swap"): sim it on every member - each member's own answer
             // decides whether it wears it - one undo step, no pin.
-            List<Monster> group = state.rmobs();
+            List<Mob> group = state.rmobs();
             Integer itemId = intArg(args, "itemId");
             if (ops == null || group == null || group.isEmpty() || itemId == null) return false;
             int id = itemId;
             String what = str(args, "label", "item");
-            List<Integer> added = group.stream().map(Monster::getId).distinct()
+            List<Integer> added = group.stream().map(Mob::getId).distinct()
                 .filter(mi -> !hasId(ops.mobSims(mi), id)).collect(toList());
             if (added.isEmpty()) return false;
             return recorded("Sim " + what + " - group", () -> {
@@ -760,7 +760,7 @@ public boolean execute(String name, Map args) {
             // click used to do nothing there (ISS-01M5HANBV7VC08XCH850AW7Q39,
             // Andrew 2026-10-22: Unpin weapon on Araxxor - "Nothing
             // changed at all").
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             Integer itemId = intArg(args, "itemId");
             boolean adding = "pin".equals(name) || "pin-for-mob".equals(name);
             if (ops == null || mob == null || adding && itemId == null) return false;
@@ -811,7 +811,7 @@ public boolean execute(String name, Map args) {
             // which also drops the item's pins when it is not yours
             // (Andrew's 2026-10-22 rule), and redo puts them back with
             // the sim.
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             Integer itemId = intArg(args, "itemId");
             if (ops == null || mob == null || itemId == null) return false;
             int id = itemId;
@@ -827,7 +827,7 @@ public boolean execute(String name, Map args) {
         }
         case "set-supply-override": {
             String category = str(args, "category", null);
-            Monster lensed = lmob();
+            Mob lensed = lmob();
             if (ops == null || lensed == null || category == null) return false;
             ops.mobs().setSupplyOverride(lensed.profileId(), category, str(args, "choice", "DETECT"));
             // A cure choice can camp Lunar (Cure Me): the lock rides the compute.
@@ -841,7 +841,7 @@ public boolean execute(String name, Map args) {
         case "set-note": {
             // The LENS mob on rosters (field report 2026-08-15: notes
             // never saved on a trip - state.mob() is null there).
-            Monster mob = shownMob();
+            Mob mob = shownMob();
             if (ops == null || mob == null) return false;
             if ("set-pinned-spell".equals(name)) {
                 ops.mobs().setPinnedSpell(mob.id, str(args, "name", ""));
@@ -975,8 +975,8 @@ void refreshAfterStoreToggle() {
 void recompute(boolean silent) {
     cancelled = false;
     if (restoringSnapshot) return;
-    Monster mob = state.mob();
-    List<Monster> roster = state.rmobs();
+    Mob mob = state.mob();
+    List<Mob> roster = state.rmobs();
     RosterCompute rp = rosterCompute;
     if (mob == null && (roster == null || rp == null)) return;
     if (!silent) {
@@ -993,9 +993,9 @@ void recompute(boolean silent) {
     ComputeParams p = state.computeParams();
     p.thralls = membersFlag("thralls");
     p.raid = flag("raidSelection");
-    List<Monster> computed = roster != null ? roster : List.of(mob);
+    List<Mob> computed = roster != null ? roster : List.of(mob);
     p.antifirePotion &= computed.stream().anyMatch(DragonfireRules::breathesFire);
-    Monster lensed = shownMob();
+    Mob lensed = shownMob();
     String pinnedSpell = storeOps == null || lensed == null ? "" : storeOps.mobs().pinnedSpell(lensed.id);
     if (cureMe(computed)) {
         p.spellbookLock = "lunar";
@@ -1003,7 +1003,7 @@ void recompute(boolean silent) {
         // The fight book is the autocast lock too (Andrew 2026-10-15: the
         // Sire's magic set cast Dark Demonbane while the plate said Ancients).
         // The player's own lock or pinned spell wins.
-        for (Monster m : computed) {
+        for (Mob m : computed) {
             String book = bookFor(m);
             if (book != null && !book.isEmpty()) {
                 p.spellbookLock = book;
@@ -1026,14 +1026,14 @@ void recompute(boolean silent) {
 // the classic panel applies before every compute.
 // The teammate drains ride the same seam, after the raid scaling (the
 // official calculator's order); members' weapons, so the F2P lock vetoes them.
-Monster atInvocation(Monster mob) {
-    return TeamDrains.apply(MonsterMechanics.toaScaled(mob) ? MonsterMechanics.atToaInvocation(mob, state.toaInvocation()) : mob,
+Mob atInvocation(Mob mob) {
+    return TeamDrains.apply(Mechanics.toaScaled(mob) ? Mechanics.atToaInvocation(mob, state.toaInvocation()) : mob,
         state.f2pLocked() ? "" : (String) state.pn().get("team"));
 }
 
 // What the team's drains did to the shown mob - the Team chip's hover; null with none on it.
 String teamNote() {
-    Monster base = shownMob(), drained = base == null ? null : atInvocation(base);
+    Mob base = shownMob(), drained = base == null ? null : atInvocation(base);
     if (drained == null || drained.team.isEmpty()) return null;
     return "Defence " + base.defence + " -> " + drained.defence + (drained.magic < base.magic ? ", Magic " + base.magic + " -> " + drained.magic : "");
 }
@@ -1060,7 +1060,7 @@ MonsterGroup groupFor(String query) {
     return null;
 }
 
-volatile List<Monster> lmobs;
+volatile List<Mob> lmobs;
 volatile List<Map<Style, Pick>> lastPerMob;
 // The one book the last roster computed under ("" = none pinned) and
 // why (ISS-01M5PB4R0MP149NXWNFSEEHVP8).
@@ -1072,7 +1072,7 @@ volatile boolean cancelled;
 // Every single-mob compute lands here (engine-driven or old-panel
 // driven) - assemble the page, attach the params the state holds,
 // and publish.
-public void onResults(Monster mob, Map<Style, Pick> results) {
+public void onResults(Mob mob, Map<Style, Pick> results) {
     onRosterResults(List.of(mob), List.of(results), "", "");
 }
 
@@ -1085,8 +1085,8 @@ public void onResults(Monster mob, Map<Style, Pick> results) {
 static Object arg(Map args, String key) { return args == null ? null : args.get(key); }
 
 void republishReordered() {
-    List<Monster> order = state.rmobs();
-    List<Monster> had = lmobs;
+    List<Mob> order = state.rmobs();
+    List<Mob> had = lmobs;
     List<Map<Style, Pick>> pm = lastPerMob;
     if (order == null || had == null || pm == null || had.size() != order.size()
         || pm.size() != had.size() || !new HashSet<>(had).equals(new HashSet<>(order))) {
@@ -1094,16 +1094,16 @@ void republishReordered() {
         return;
     }
     List<Map<Style, Pick>> moved = new ArrayList<>();
-    for (Monster mob : order) moved.add(pm.get(had.indexOf(mob)));
+    for (Mob mob : order) moved.add(pm.get(had.indexOf(mob)));
     onRosterResults(order, moved);
 }
 
 // A reorder republishes under the book the results were computed with.
-public void onRosterResults(List<Monster> mobs, List<Map<Style, Pick>> pm) {
+public void onRosterResults(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     onRosterResults(mobs, pm, groupBook, bookReason);
 }
 
-public void onRosterResults(List<Monster> mobs, List<Map<Style, Pick>> pm, String book, String reason) {
+public void onRosterResults(List<Mob> mobs, List<Map<Style, Pick>> pm, String book, String reason) {
     if (cancelled) return;
     lmobs = mobs;
     lastPerMob = pm;
@@ -1121,7 +1121,7 @@ public void onRosterResults(List<Monster> mobs, List<Map<Style, Pick>> pm, Strin
 // the lock, thralls and Death Charge follow. A pinned spell or a lock
 // to another book means the setup relies on that book - Cure Me
 // steps aside there (and is not offered).
-boolean reliesOnAnotherBook(Monster mob) {
+boolean reliesOnAnotherBook(Mob mob) {
     String pinned = storeOps == null || mob == null ? "" : storeOps.mobs().pinnedSpell(mob.id);
     String lock = String.valueOf(state.pn().get("spellbookLock"));
     String fb = mob == null ? "" : String.valueOf(bookFor(mob));
@@ -1130,13 +1130,13 @@ boolean reliesOnAnotherBook(Monster mob) {
 }
 
 // The cure category a mob needs: anti-venom, antipoison, or "".
-static String cureCategory(Monster mob) {
+static String cureCategory(Mob mob) {
     return inflictsVenom(mob) ? ANTIVENOM : inflictsPoison(mob) ? ANTIPOISON : "";
 }
 
 // The mob's resolved cure choice ("" when it neither poisons nor
 // envenoms); Cure Me under another book falls back to Detect best.
-String antivenomMode(Monster mob) {
+String antivenomMode(Mob mob) {
     Supplier<Map<String, String>> ds = supplyDefaults;
     StoreOps ops = storeOps;
     String category = cureCategory(mob);
@@ -1146,15 +1146,15 @@ String antivenomMode(Monster mob) {
     return "CURE_ME".equals(mode) && reliesOnAnotherBook(mob) ? "DETECT_BEST" : mode;
 }
 
-boolean cureMe(Monster mob) { return "CURE_ME".equals(antivenomMode(mob)); }
+boolean cureMe(Mob mob) { return "CURE_ME".equals(antivenomMode(mob)); }
 
-boolean cureMe(List<Monster> mobs) { return mobs != null && mobs.stream().anyMatch(this::cureMe); }
+boolean cureMe(List<Mob> mobs) { return mobs != null && mobs.stream().anyMatch(this::cureMe); }
 
 
 // Arceuus casts (thralls, Death Charge) stand down: Cure Me camps Lunar,
 // or the fight book is elsewhere (the Sire's Ancients) with no Spellbook
 // Swap to reach Arceuus (Andrew 2026-09-09).
-boolean arceuusBlocked(Monster mob) {
+boolean arceuusBlocked(Mob mob) {
     if (cureMe(mob)) return true;
     String fb = mob == null ? null : bookFor(mob);
     Supplier<Map<String, String>> defaults = supplyDefaults;
@@ -1163,11 +1163,11 @@ boolean arceuusBlocked(Monster mob) {
 }
 
 boolean fightBookElsewhere() {
-    List<Monster> mobs = lmobs != null ? lmobs : shownMob() == null ? List.of() : List.of(shownMob());
+    List<Mob> mobs = lmobs != null ? lmobs : shownMob() == null ? List.of() : List.of(shownMob());
     return mobs.stream().map(MonsterSpellbooks::bookFor) .anyMatch(b -> b != null && !b.isEmpty() && !"arceuus".equals(b));
 }
 
-boolean arceuusBlocked(List<Monster> mobs) {
+boolean arceuusBlocked(List<Mob> mobs) {
     return mobs != null && mobs.stream().anyMatch(this::arceuusBlocked);
 }
 
@@ -1203,15 +1203,15 @@ boolean flag(String key) { return Boolean.TRUE.equals(state.pn().get(key)); }
 int intParam(String key) { return ((Number) state.pn().get(key)).intValue(); }
 
 // The selection as a list: the roster, the single mob, or null.
-List<Monster> selectedMobs() {
+List<Mob> selectedMobs() {
     return state.rmobs() != null ? state.rmobs() : state.mob() == null ? null : List.of(state.mob());
 }
 
 // Classic Detect: the best owned antifire tier for the selection,
 // seeded at every selection and again on demand (nothing when the
 // plugin has not wired a resolver).
-void seedAntifire(List<Monster> selected) {
-    Function<List<Monster>, Integer> resolve = antifireResolver;
+void seedAntifire(List<Mob> selected) {
+    Function<List<Mob>, Integer> resolve = antifireResolver;
     if (resolve != null) state.setParam("antifireMode", resolve.apply(selected));
 }
 
@@ -1271,7 +1271,7 @@ static void pinMagicCards(List<?> mobNodes, String book, String reason) {
 
 // The trip runs ONE book for every card: a raid, or the book is the
 // player's lock, Cure Me or a fight book (the Sire's Ancients).
-boolean oneTrip(List<Monster> mobs) {
+boolean oneTrip(List<Mob> mobs) {
     String lock = String.valueOf(state.pn().get("spellbookLock"));
     return flag("raidSelection") || !lock.isEmpty() && !"null".equals(lock) || cureMe(mobs)
         || mobs.stream().anyMatch(m -> bookFor(m) != null && !bookFor(m).isEmpty());
@@ -1280,7 +1280,7 @@ boolean oneTrip(List<Monster> mobs) {
 // A raid on a book other than Arceuus casts no summons: its trip packs
 // none of their runes (the "runes for thralls" half of the report).
 boolean raidBookElsewhere() {
-    List<Monster> mobs = lmobs;
+    List<Mob> mobs = lmobs;
     return flag("raidSelection") && mobs != null && mobs.size() > 1 && !groupBook.isEmpty() && !"arceuus".equals(groupBook);
 }
 
@@ -1450,7 +1450,7 @@ void publishPending() {
         invokeLater(this::publishPending);
         return;
     }
-    List<Monster> mobs = selectedMobs();
+    List<Mob> mobs = selectedMobs();
     if (mobs == null) return;
     Map entry = entry(mobs, Collections.nCopies(mobs.size(), Map.of()));
     entry.put("params", state.pn());
@@ -1479,7 +1479,7 @@ void republish() {
         invokeLater(this::republish);
         return;
     }
-    List<Monster> mobs = lmobs;
+    List<Mob> mobs = lmobs;
     List<Map<Style, Pick>> pm = lastPerMob;
     if (mobs == null || pm == null) return;
     Map params = state.pn();
@@ -1595,14 +1595,14 @@ static final int SCROLL_BOOK = 21389;
 // The wrench choice for a drop the mob leaves (ashes, bones): Detect
 // best keeps the item; a castable offering replaces it with the spell's
 // runes (not castable, the item stays); None drops it.
-void offering(List<Map> out, Monster stats, String holds, String item,
+void offering(List<Map> out, Mob stats, String holds, String item,
     String spellKey, int magic, String spell) {
     Supplier<Map<String, String>> d = supplyDefaults;
     String mode = d == null ? null : d.get().get(holds);
     if (mode == null || mode.startsWith("DETECT") || stats == null || !LootContainers.drops(stats, holds)) return;
     boolean cast = spellKey.equals(mode) && arceuus.test(magic) && !arceuusBlocked(stats);
     if (cast || "NONE".equals(mode)) out.removeIf(r -> item.equals(r.get("name")));
-    if (cast) addUtilityRunes(out, spell, spell + text("per.cast") + Names.lower(item));
+    if (cast) addRunes(out, spell, spell + text("per.cast") + Names.lower(item));
 }
 
 // Which combat achievement tasks the player has done, by the wiki's task
@@ -1613,10 +1613,10 @@ volatile IntPredicate caDone = id -> false;
 // The combat achievement tasks of the mobs on the page, for the chips.
 List<Map> caTasks() {
     List<Map> out = new ArrayList<>();
-    List<Monster> mobs = state.rmobs() != null ? state.rmobs()
+    List<Mob> mobs = state.rmobs() != null ? state.rmobs()
         : state.mob() != null ? List.of(state.mob()) : List.of();
     Set<Integer> seen = new HashSet<>();
-    for (Monster mob : mobs) {
+    for (Mob mob : mobs) {
         for (CombatAchievements.Task t : CombatAchievements.tasksFor(mob)) {
             if (!seen.add(t.getId())) continue; // a group's members share a task once
             Map node = new LinkedHashMap<>(Map.of("id", t.getId(), "name", t.getName(), "tier", t.getTier(), "desc", t.getDesc()));
@@ -1627,7 +1627,7 @@ List<Map> caTasks() {
     return out;
 }
 
-boolean pathable(Monster mob) {
+boolean pathable(Mob mob) {
     return mob != null && pathAvailable.getAsBoolean() && MobLocations.of(mob.name) != null;
 }
 
@@ -1638,14 +1638,14 @@ public boolean set(String param, Object value) {
 
 // Shared by query- and id-resolved selects: the undoable command
 // with detect-antifire at selection, exactly like the classic.
-boolean selectResolved(Monster mp, MonsterGroup groupPick) {
+boolean selectResolved(Mob mp, MonsterGroup groupPick) {
     Object[] prev = state.selectionSnapshot();
     boolean hadSelection = state.hasSelection();
     return record(of("vs " + (groupPick != null ? groupPick.getName() : mp.label()), () -> {
         if (groupPick != null) {
             state.selectRoster(groupPick.getMobs(), groupPick.getName(), groupPick.isRaid());
         } else state.select(mp);
-        List<Monster> selected = groupPick != null ? groupPick.getMobs() : List.of(mp);
+        List<Mob> selected = groupPick != null ? groupPick.getMobs() : List.of(mp);
         seedAntifire(selected);
         seedSunfire();
         // A fresh selection resets the tab so the default (the
@@ -1683,7 +1683,7 @@ boolean selectResolved(Monster mp, MonsterGroup groupPick) {
         // the COMPUTE derived tradeables=-1 from the raw param and
         // ran unconstrained).
         boolean aw = false;
-        for (Monster m : selected) {
+        for (Mob m : selected) {
             slayer |= m.slayerMonster || SlayerLockedMonsters.isTaskOnly(m);
             aw |= WildernessMonsters.isWilderness(m);
             if (WildernessMonsters.isExclusive(m)) state.setParam("inWilderness", true);
@@ -1712,7 +1712,7 @@ boolean selectResolved(Monster mp, MonsterGroup groupPick) {
         // route's gods are the chips (ISS-01M67DQ9ATHSQSJA7QGDKAQGPT): the
         // trip's protection, shown and removable.
         List<String> gg = new ArrayList<>();
-        for (Monster m : selected) for (String god : GwdProtection.godsFor(m)) if (!gg.contains(god)) gg.add(god);
+        for (Mob m : selected) for (String god : GwdProtection.godsFor(m)) if (!gg.contains(god)) gg.add(god);
         state.setParam("requirements", GwdProtection.chipsFor(gg));
         state.setParam("maxSwaps", groupPick != null && groupPick.getInventory() > 0 ? groupPick.getInventory()
                 : !gg.isEmpty() ? 2 + gg.size() : selected.size() > 1 ? 4 : 1 + swaps(selected.get(0)).size());
@@ -1737,7 +1737,7 @@ public List<Map> searchOptions(String query) {
     String q = query == null ? "" : query.trim();
     if (q.length() < 2) return options;
     for (MonsterGroup group : MonsterGroups.search(groups(), q, 3)) options.add(map("label", group.label(), "group", group.getName()));
-    for (Monster m : data.searchMonsters(q, 25)) {
+    for (Mob m : data.searchMonsters(q, 25)) {
         Map node = map("label", m.label(), "id", m.id);
         if (nav(m.name)) node.put("naval", true);
         // Versions can share an npc id - the picker must say WHICH
@@ -1810,7 +1810,7 @@ boolean combineRunes() {
 // A ladder step tried: sim the item here when it is not yours yet AND
 // put it in place (its slot's pin, or the mob's spec) - one undo step
 // that takes the sim back and restores what was there.
-boolean tryStep(StoreOps ops, Monster mob, int id, String what, Runnable put, Runnable restore) {
+boolean tryStep(StoreOps ops, Mob mob, int id, String what, Runnable put, Runnable restore) {
     int mi = mob.id;
     boolean sim = ownedCheck == null || !ownedCheck.test(id);
     return recorded("Try " + what + " - " + mob.name, () -> {
@@ -1876,7 +1876,7 @@ List<Object[]> dropPinsIfNotYours(StoreOps ops, int mi, int itemId) {
 
 // Clear all pins on the mob - one undo step that puts each back in
 // its scope.
-boolean clearPins(StoreOps ops, Monster mob) {
+boolean clearPins(StoreOps ops, Mob mob) {
     int mi = mob.id;
     String mn = mob.name;
     Map<String, Map<Slot, Integer>> pins = ops.mobs().allPins(mi);
@@ -1887,16 +1887,16 @@ boolean clearPins(StoreOps ops, Monster mob) {
         () -> pins.forEach((scope, slots) -> slots.forEach((slot, id) -> ops.mobs().pin(mi, scope, slot, id))));
 }
 
-Monster shownMob() { return state.mob() != null ? state.mob() : lmob(); }
+Mob shownMob() { return state.mob() != null ? state.mob() : lmob(); }
 
 // The lens-selected mob (supply overrides key off its profile).
-Monster lmob() {
-    List<Monster> roster = state.rmobs();
+Mob lmob() {
+    List<Mob> roster = state.rmobs();
     return roster == null ? state.mob() : lensOf(roster);
 }
 
 // The row the lens is on, clamped to the list.
-Monster lensOf(List<Monster> mobs) {
+Mob lensOf(List<Mob> mobs) {
     return mobs.get(min(max(intParam("lensIndex"), 0), mobs.size() - 1));
 }
 
@@ -1917,7 +1917,7 @@ static boolean hasId(List<Map> rows, int id) {
 }
 
 // The first corpus monster matching, or null.
-Monster monster(Predicate<Monster> test) {
+Mob monster(Predicate<Mob> test) {
     return data.monsters.stream().filter(test).findFirst().orElse(null);
 }
 
@@ -1943,11 +1943,11 @@ static Map<String, List<String>> wildyCarriedFates(int pouch, boolean cape, List
     return Map.of("kept", kept, "lost", lost);
 }
 
-List<Map> suppliesNode(List<Monster> mobs) {
+List<Map> suppliesNode(List<Mob> mobs) {
     Supplier<Map<String, String>> ds = supplyDefaults;
     StoreOps ops = storeOps;
     IntPredicate owns = ownedCheck;
-    Monster lensed = lmob();
+    Mob lensed = lmob();
     List<Map> nodes = new ArrayList<>();
     // The dragonfire assumption is a supply too (Andrew 2026-10-18: "when
     // the super antifire is selected it should be put into the inventory").
@@ -2026,9 +2026,9 @@ List<Map> suppliesNode(List<Monster> mobs) {
 List<Map> utilityRunesFor(Map mob) {
     List<Map> out = new ArrayList<>();
     Object name = mob.get("name");
-    Monster stats = monster(m -> m.name.equals(name));
+    Mob stats = monster(m -> m.name.equals(name));
     String fs = spellFor(stats);
-    if (fs != null) addUtilityRunes(out, fs, fs + " (fight mechanic)");
+    if (fs != null) addRunes(out, fs, fs + " (fight mechanic)");
     // The slayer item the kill needs - listed even when not owned
     // (Andrew 2026-10-22: "show them as necessary even when the player
     // doesn't own those items").
@@ -2047,7 +2047,7 @@ List<Map> utilityRunesFor(Map mob) {
     if (!sm && membersFlag("thralls") && !lc) {
         String tier = thrallTier(mag);
         if (tier != null) {
-            addUtilityRunes(out, "Resurrect " + tier + " Ghost", tier + " thrall (per resurrection)");
+            addRunes(out, "Resurrect " + tier + " Ghost", tier + " thrall (per resurrection)");
             // The book the thrall is cast from (mrapw 2026-10-18: the
             // kit had the runes but not the book; any weapon casts it).
             out.add(map("id", BOOK_OF_THE_DEAD, "name", "Book of the Dead", "qty", 1,
@@ -2056,16 +2056,16 @@ List<Map> utilityRunesFor(Map mob) {
     }
     int dc = intParam("deathCharge");
     boolean f2pl = state.f2pLocked();
-    if (!f2pl && !lc && dc > 0 && DefenceFloors.deathChargeWorks(stats)) addUtilityRunes(out, "Death Charge", "Death Charge (per cast)");
+    if (!f2pl && !lc && dc > 0 && DefenceFloors.deathChargeWorks(stats)) addRunes(out, "Death Charge", "Death Charge (per cast)");
     // Ward of Arceuus where the drain is demonic (ISS-01M5VCXYGF51P5NJCDNC1QJZD1, Andrew 2026-10-25:
     // "ward of arceuss and the spectral spirit shield ... by default").
-    if (!sm && !lc && arceuus.test(73) && ward(stats)) addUtilityRunes(out, "Ward of Arceuus", text("ward.arceuus"));
+    if (!sm && !lc && arceuus.test(73) && ward(stats)) addRunes(out, "Ward of Arceuus", text("ward.arceuus"));
     if (flag("spellbookSwap")) {
         // Supplies only (field ask 2026-08-22): the trip carries the
         // runes to keep Vengeance up. Vengeance does return damage,
         // but modelling that is its own problem - this is purely
         // "bring more runes".
-        addUtilityRunes(out, "Vengeance", "Vengeance (per cast)");
+        addRunes(out, "Vengeance", "Vengeance (per cast)");
         // The SWAP is only needed when something else wants another
         // book. Vengeance alone - no thralls, no Death Charge, no
         // fight book - is a perfectly good setup and must not drag
@@ -2074,12 +2074,12 @@ List<Map> utilityRunesFor(Map mob) {
         boolean elsewhere = fb != null && !fb.isEmpty() && !"lunar".equalsIgnoreCase(fb);
         elsewhere |= !sm && !lc && membersFlag("thralls");
         elsewhere |= !f2pl && !lc && dc > 0;
-        if (elsewhere) addUtilityRunes(out, "Spellbook Swap", "Spellbook Swap (per swap)");
+        if (elsewhere) addRunes(out, "Spellbook Swap", "Spellbook Swap (per swap)");
     }
     return combineRunes() ? combineCombos(out) : out;
 }
 
-static void addUtilityRunes(List<Map> out, String spell, String why) {
+static void addRunes(List<Map> out, String spell, String why) {
     List<Map> runes = costFor(spell, null, null);
     if (runes == null) return;
     for (Map rune : runes) {
@@ -2095,7 +2095,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
     StoreOps ops = storeOps;
     Object mobsNode = entry.get("mobs");
     if (ops == null || !(mobsNode instanceof List)) return;
-    Monster lensed = lmob();
+    Mob lensed = lmob();
     for (Object node : (List<?>) mobsNode) {
         if (node instanceof Map) {
             Map mob = (Map) node;
@@ -2240,13 +2240,13 @@ Map assumeOptions() {
 // player-fired cannon borrows the worn ranged bonuses of the engine's
 // best owned ranged set (weapon/shield/ammo excluded, per the wiki);
 // crew cannons price bare.
-Map shipNode(List<Monster> mobs, List<Map<Style, Pick>> pm) {
+Map shipNode(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     if (mobs == null || mobs.isEmpty()) return null;
     Map params = state.pn();
     // The LENSED mob decides (REQ-SC-7): a mixed roster prices cannons
     // only while a sea mob is under the lens.
     int lens = intParam("lensIndex");
-    Monster lensed = lensOf(mobs);
+    Mob lensed = lensOf(mobs);
     if (!nav(lensed.name)) return null;
     int count = intParam("cannonCount");
     String ap = String.valueOf(params.get("cannonAmmo"));
@@ -2291,7 +2291,7 @@ Map shipNode(List<Monster> mobs, List<Map<Style, Pick>> pm) {
     Pick rr = pm == null || pm.size() <= gl || pm.get(gl) == null ? null
         : pm.get(gl).get(Style.RANGED);
     if (rr != null && rr.overallBest != null) {
-        Kit worn = rr.overallBest.loadout;
+        Kit worn = rr.overallBest.kit;
         for (Slot slot : Slot.values()) {
             if (slot == Slot.WEAPON || slot == Slot.SHIELD || slot == Slot.AMMO) continue;
             Gear item = worn.get(slot);
@@ -2352,7 +2352,7 @@ Map shipNode(List<Monster> mobs, List<Map<Style, Pick>> pm) {
         // One roll per roster mob (Andrew 2026-09-03: sea rows show
         // player + cannon): the max hit is shared, the accuracy is not.
         for (int m = 0; m < mobs.size(); m++) {
-            Monster target = mobs.get(m);
+            Mob target = mobs.get(m);
             if (nav(target.name)) bm[m] += dps(mh, hitChance(level, acc, target.defence, target.defensive.get("heavy")));
         }
         double chance = hitChance(level, acc, lensed.defence, lensed.defensive.get("heavy"));

@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class SunfireTest {
 	private static Tables data;
-	private static Monster araxxor;
+	private static Mob araxxor;
 
 	@BeforeAll
 	static void load() {
@@ -38,11 +38,11 @@ class SunfireTest {
 			.findFirst().orElseThrow(AssertionError::new);
 	}
 
-	private static Gear item(String lname, String ver) {
+	private static Gear item(String norm, String ver) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname)
+			.filter(g -> g.getNorm().equals(norm)
 				&& (ver == null ? g.isStandardGear() : g.getVer().equals(ver)))
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + lname));
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + norm));
 	}
 
 	/** A magic-damage set, so the fixture's max hits sit where the tenth
@@ -51,7 +51,7 @@ class SunfireTest {
 	private static final String[] MAGIC_SET = {"kodai wand", "occult necklace",
 		"tormented bracelet", "ancestral hat", "ancestral robe top", "ancestral robe bottom"};
 
-	private static Dps cast(Spell spell, boolean sunfire, boolean fireTome) {
+	private static Result cast(Spell spell, boolean sunfire, boolean fireTome) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (String name : MAGIC_SET) {
 			Gear piece = item(name, null);
@@ -65,7 +65,7 @@ class SunfireTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED), spell, 0,
 			CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, RequirementProfile.MAXED, 1).withSunfireRunes(sunfire);
-		Dps result = new Calc().calculate(request, new Kit(gear));
+		Result result = new Calc().calculate(request, new Kit(gear));
 		assertNotNull(result);
 		return result;
 	}
@@ -73,8 +73,8 @@ class SunfireTest {
 	@Test
 	@DisplayName("sunfire runes give Fire Surge a minimum hit of a tenth of its max, priced uniform over [min, max]")
 	void sunfireRunesRaiseTheFloor() {
-		Dps plain = cast(spell("Fire Surge"), false, false);
-		Dps sunfire = cast(spell("Fire Surge"), true, false);
+		Result plain = cast(spell("Fire Surge"), false, false);
+		Result sunfire = cast(spell("Fire Surge"), true, false);
 		assertEquals(plain.getMaxHit(), sunfire.getMaxHit(), "the max hit is untouched");
 		assertEquals(plain.getAccuracy(), sunfire.getAccuracy(), 1e-12, "accuracy is untouched");
 		int min = sunfire.getMaxHit() / 10;
@@ -87,8 +87,8 @@ class SunfireTest {
 	@Test
 	@DisplayName("the floor is a tenth of the pre-tome max: a charged tome of fire lifts the max, not the minimum")
 	void floorIsTakenBeforeTheTome() {
-		Dps bare = cast(spell("Fire Wave"), true, false);
-		Dps tome = cast(spell("Fire Wave"), true, true);
+		Result bare = cast(spell("Fire Wave"), true, false);
+		Result tome = cast(spell("Fire Wave"), true, true);
 		assertTrue(tome.getMaxHit() > bare.getMaxHit(), "the charged fire tome adds damage");
 		int floor = bare.getMaxHit() / 10;
 		assertNotEquals(tome.getMaxHit() / 10, floor,
@@ -100,8 +100,8 @@ class SunfireTest {
 	@Test
 	@DisplayName("the flag does nothing to a water spell")
 	void waterSpellsIgnoreTheFlag() {
-		Dps plain = cast(spell("Water Surge"), false, false);
-		Dps flagged = cast(spell("Water Surge"), true, false);
+		Result plain = cast(spell("Water Surge"), false, false);
+		Result flagged = cast(spell("Water Surge"), true, false);
 		assertEquals(plain.getDps(), flagged.getDps(), 1e-12);
 		assertEquals(plain.getEh(), flagged.getEh(), 1e-12);
 	}

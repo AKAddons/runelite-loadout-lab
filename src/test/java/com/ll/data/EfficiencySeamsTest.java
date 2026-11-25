@@ -31,7 +31,7 @@ class EfficiencySeamsTest {
 	@Test
 	@DisplayName("gear name markers are bits: a lower-case marker matches by name fragment, any other trips the -ea guard")
 	void nameMarkersAreBits() {
-		Gear salve = data.gearItems.stream().filter(g -> g.lname.equals("salve amulet(ei)")).findFirst().get();
+		Gear salve = data.gearItems.stream().filter(g -> g.norm.equals("salve amulet(ei)")).findFirst().get();
 		java.util.function.Predicate<String> has = marker -> {
 			int bit = Gear.markerBit(marker);
 			return (Gear.marks(new Gear[]{salve}, false)[1 + (bit >> 5)] >>> bit & 1) != 0;

@@ -10,7 +10,7 @@ import static com.ll.engine.Style.*;
 // damage-modifier rules. The id lists are vendored from the official
 // calculator's constants (game facts, regenerated with the data - see
 // scripts/official-harness/README.md); the weapon rules are wiki-sourced.
-public class MonsterMechanics {
+public class Mechanics {
 static final JsonObject ROOT = Json.gz("/com/ll/data/npc_mechanics.json.gz").getAsJsonObject();
 
 // A file id list as a bitset: a Set<Integer> read boxed per trial.
@@ -46,21 +46,21 @@ static final Set<String> ZOGRES = Set.of("zogre", "skogre", "slash bash");
 // Gear a monster's own rule needs, kept past the pool's score cut: a
 // pickaxe for Slagilith, the comp ogre bow and brutal arrows for zogres,
 // ice arrows for the Fire Warrior (ISS-01M5RVDTMR5XG16HM6G2JTF7FF).
-static boolean keepInPool(Monster monster, Gear item) {
+static boolean keepInPool(Mob monster, Gear item) {
     if (monster == null) return false;
-    String name = monster.lname;
-    String it = item.lname;
+    String name = monster.norm;
+    String it = item.norm;
     return "slagilith".equals(name) && "Pickaxe".equals(item.category)
         || ZOGRES.contains(name) && (it.equals("comp ogre bow") || it.contains("brutal"))
         || "fire warrior of lesarkus".equals(name) && it.equals("ice arrows");
 }
 
-public static boolean isImmune(Monster monster, Style style, Kit loadout, Spell spell) {
+public static boolean isImmune(Mob monster, Style style, Kit kit, Spell spell) {
     if (monster == null) return false;
-    String name = monster.lname;
+    String name = monster.norm;
     String element = spell == null || spell.element == null ? "" : spell.element;
-    Gear ammo = loadout.get(Slot.AMMO);
-    String ammoName = ammo == null ? "" : ammo.lname;
+    Gear ammo = kit.get(Slot.AMMO);
+    String ammoName = ammo == null ? "" : ammo.norm;
     // Reference isImmune (Fareed, the Fire Warrior) and the wiki (Kamil:
     // fire spells only, no powered staves) - ISS-01M5RVDTMR5XG16HM6G2JTF7FF.
     if ("fareed".equals(name) && (style == MAGIC && !"water".equals(element) || style == RANGED && !ammoName.contains("arrow"))
@@ -68,15 +68,15 @@ public static boolean isImmune(Monster monster, Style style, Kit loadout, Spell 
         || "fire warrior of lesarkus".equals(name) && (style != RANGED || !"ice arrows".equals(ammoName))) {
         return true;
     }
-    if (VampyreRules.immune(monster, style, loadout)) return true;
+    if (VampyreRules.immune(monster, style, kit)) return true;
     // Tables-driven immunity (synthetic group variants) gates the
     // calculator too - no loadout reaches a shielded style. One
     // exception: a PRAYER-based melee immunity (KQ's airborne form) is
     // pierced by Verac's set - the flail gates entry here, and the
     // calculator prices set-complete-or-zero.
-    if (monster.hasAttribute(IMMUNE_ATTR[style.ordinal()])) {
-        boolean veracPierce = style == MELEE && monster.hasAttribute("prayer_immunity")
-            && loadout.getWeapon() != null && loadout.getWeapon().lname.contains("verac");
+    if (monster.is(IMMUNE_ATTR[style.ordinal()])) {
+        boolean veracPierce = style == MELEE && monster.is("prayer_immunity")
+            && kit.weapon() != null && kit.weapon().norm.contains("verac");
         if (!veracPierce) return true;
     }
     // Boat combat (wiki, verified 2026-08-31): "only ranged and magic
@@ -86,7 +86,7 @@ public static boolean isImmune(Monster monster, Style style, Kit loadout, Spell 
     // scorch curiosity is deliberately unmodeled.)
     if (style == MELEE && NavalCombat.nav(monster.name)) return true;
     int id = monster.id;
-    Gear weapon = loadout.getWeapon();
+    Gear weapon = kit.weapon();
     String category = weapon == null ? "" : weapon.category;
     if (style == MAGIC && IMMUNE_MAGIC.contains(id)) return true;
     // By the real id, so phase variants inherit it (Archive Guardian).
@@ -97,7 +97,7 @@ public static boolean isImmune(Monster monster, Style style, Kit loadout, Spell 
     if (SALARIN.contains(id)) return style != MAGIC || !salarinDamagingSpell(spell);
     if (style == RANGED && IMMUNE_RANGED.contains(id)) return true;
     if (style == MELEE && meleeBarred(id, category)) return true;
-    return monster.hasAttribute("leafy") && !leafBladed(style, loadout, spell);
+    return monster.is("leafy") && !leafBladed(style, kit, spell);
 }
 
 // The id-list melee bars: the melee-immune rows (Zulrah can be reached
@@ -110,13 +110,13 @@ static boolean meleeBarred(int id, String category) {
 }
 
 // Leafy monsters (turoths/kurasks): leaf-bladed melee, broad ammo, or Magic Dart.
-static boolean leafBladed(Style style, Kit loadout, Spell spell) {
-    Gear weapon = loadout.getWeapon();
-    String weaponName = weapon == null ? "" : weapon.lname;
+static boolean leafBladed(Style style, Kit kit, Spell spell) {
+    Gear weapon = kit.weapon();
+    String weaponName = weapon == null ? "" : weapon.norm;
     if (style == MELEE) return weaponName.startsWith("leaf-bladed");
     if (style == RANGED) {
-        Gear ammo = loadout.get(Slot.AMMO);
-        String ammoName = ammo == null ? "" : ammo.lname;
+        Gear ammo = kit.get(Slot.AMMO);
+        String ammoName = ammo == null ? "" : ammo.norm;
         return ammoName.contains("broad");
     }
     return spell != null && "Magic Dart".equals(spell.name);
@@ -124,20 +124,20 @@ static boolean leafBladed(Style style, Kit loadout, Spell spell) {
 
 // The weapon-level bars a worn weapon faces at this monster (vampyre
 // tiers, flying, rat bone) - the calculator's gate and the pool share it.
-static boolean weaponUsable(Monster monster, Style style, Gear weapon) {
+static boolean weaponUsable(Mob monster, Style style, Gear weapon) {
     return VampyreRules.canDamage(monster, style, weapon) && FlyingRules.canReach(monster, style, weapon)
         && RatBoneRules.canUse(monster, weapon);
 }
 
 // Weapon-level pre-filter for candidate selection (conservative: only
 // prunes when the weapon alone decides; ammo/spell-dependent cases pass).
-static boolean weaponCanEverWork(Monster monster, Style style, Gear weapon) {
+static boolean weaponCanEverWork(Mob monster, Style style, Gear weapon) {
     if (monster == null || style != MELEE) return true;
     int id = monster.id;
     // Salarin: strike spells only - no melee weapon ever works.
     return !(meleeBarred(id, weapon == null ? "" : weapon.category)
         || RESPIRATORY_SYSTEMS.contains(id) && !ventMeleeLands(weapon) || SALARIN.contains(id)
-        || monster.hasAttribute("leafy") && !weapon.lname.startsWith("leaf-bladed"));
+        || monster.is("leafy") && !weapon.norm.startsWith("leaf-bladed"));
 }
 
 // The walk between the Sire's four vents, amortised per kill - the
@@ -150,7 +150,7 @@ static final int VENT_MELEE_WALK_TICKS = 5;
 // it lands straight on the attack interval. The vents sit apart
 // across the arena; ranged and magic one-shot each from one spot,
 // which is why the bow "drastically cuts the time between kills".
-static int meleeReachPenaltyTicks(Monster monster) {
+static int meleeReachPenaltyTicks(Mob monster) {
     return isRespiratorySystem(monster) ? VENT_MELEE_WALK_TICKS : 0;
 }
 
@@ -164,12 +164,12 @@ static boolean ventMeleeLands(Gear weapon) {
 
 // The Inferno's nibblers - the mob whose whole role is being
 // barraged: three spawn per wave and one AoE cast clears the set.
-static boolean isNibbler(Monster monster) {
+static boolean isNibbler(Mob monster) {
     return monster != null && NIBBLERS.contains(monster.id);
 }
 
 // Salarin the twisted - strike-spells-only, flat damage.
-static boolean isSalarin(Monster monster) {
+static boolean isSalarin(Mob monster) {
     return monster != null && SALARIN.contains(monster.id);
 }
 
@@ -185,11 +185,11 @@ static boolean salarinDamagingSpell(Spell spell) {
 // One fight per seed, totem, casket or entry (Hespori, Skotizo, the
 // Mimic, Jad, Zuk, the Hunllefs, Obor, Bryophyta): the spec bar opens
 // full, so burst specs count there (DES-01M5914JFX6HHTNSAP0HANN5GA).
-public static boolean startsWithFullBar(Monster monster) {
+public static boolean startsWithFullBar(Mob monster) {
     return monster != null && FRESH_BAR.contains(monster.id);
 }
 
-static boolean isWardenCore(Monster monster) {
+static boolean isWardenCore(Mob monster) {
     return monster != null && WARDEN_CORES.contains(monster.id) && monster.versionStartsWith("Core-ejected");
 }
 
@@ -201,35 +201,35 @@ static boolean isWardenCore(Monster monster) {
 // a spec-only member (the Warden's Core, ISS-01M5QEFMBSZXAHV84ZXF1YZHWY,
 // Andrew 2026-10-24: "we dont care about he backup melee weapon for it"):
 // its main weapon has no say in any kit, swap or strip.
-public static double kitWeight(Monster monster) {
-    return monster != null && monster.hasAttribute("spec_only") ? 0 : specWeight(monster);
+public static double kitWeight(Mob monster) {
+    return monster != null && monster.is("spec_only") ? 0 : specWeight(monster);
 }
 
 // HP times the group's weight - the trip's spec currency, a spec-only
 // member at full weight ("we should only be measuring the spec hits of DDS").
-public static double specWeight(Monster monster) {
+public static double specWeight(Mob monster) {
     String w = monster == null ? null : monster.attributeValue("weight:");
     return Math.max(1, monster == null ? 1 : monster.hitpoints) * (w == null ? 1 : Integer.parseInt(w));
 }
 
 // The spec weapon family a group stipulates for this mob, or null.
-public static String specStipulation(Monster monster) {
+public static String specStipulation(Mob monster) {
     return monster == null ? null : monster.attributeValue("spec:");
 }
 
-public static boolean toaScaled(Monster monster) {
+public static boolean toaScaled(Mob monster) {
     return monster != null && TOA_INVOCATION_SCALED.contains(monster.profileId());
 }
 
 // The monster priced at a raid level: a factored copy for scaled ToA
 // rows (level 0 clears an earlier factor), the monster itself
 // otherwise.
-public static Monster atToaInvocation(Monster monster, int level) {
+public static Mob atToaInvocation(Mob monster, int level) {
     return toaScaled(monster) ? monster.withToaInvocation(level) : monster;
 }
 
 // The Sire's vents (per-monster rules live on the id set).
-static boolean isRespiratorySystem(Monster monster) {
+static boolean isRespiratorySystem(Mob monster) {
     return monster != null && RESPIRATORY_SYSTEMS.contains(monster.id);
 }
 
@@ -247,7 +247,7 @@ static boolean isDemonbane(Gear weapon) { return weapon != null && weapon.demonb
 static boolean isMeleeDemonbane(Gear weapon) { return weapon != null && weapon.meleeDemonbane; }
 
 // Some NPCs' magic defence rolls use their Defence level, not Magic.
-static boolean magicDefenceUsesDefenceLevel(Monster monster) {
+static boolean magicDefenceUsesDefenceLevel(Mob monster) {
     return monster != null && MAGIC_DEFENCE_BY_DEF_LEVEL.contains(monster.id);
 }
 
@@ -256,11 +256,11 @@ static boolean magicDefenceUsesDefenceLevel(Monster monster) {
 // magic; Kraken takes 1/7 from ranged; Tekton 1/5 from magic; the CoX Ice
 // demon 1/3 unless fire spells or demonbane; Slagilith 1/3 without a
 // pickaxe; zogres quarter damage (Crumble Undead: half).
-static double damageFactor(Monster monster, Style style, Kit loadout, String attackType, Spell spell) {
+static double damageFactor(Mob monster, Style style, Kit kit, String attackType, Spell spell) {
     if (monster == null) return 1.0;
-    String name = monster.lname;
-    Gear weapon = loadout.getWeapon();
-    String weaponName = weapon == null ? "" : weapon.lname;
+    String name = monster.norm;
+    Gear weapon = kit.weapon();
+    String weaponName = weapon == null ? "" : weapon.norm;
     // The Sire's vents: standard melee does NOTHING (wiki). The pool
     // already filters on the SAME predicate in weaponCanEverWork, but
     // re-shows (the kit pass, shared-set evaluation) call calculate()
@@ -278,9 +278,9 @@ static double damageFactor(Monster monster, Style style, Kit loadout, String att
     if (ZOGRES.contains(name)) {
         if (spell != null && "Crumble Undead".equals(spell.name)) return 0.5;
         // Brutal arrows from a comp ogre bow land in full (reference; ISS-01M5RVDTMR5XG16HM6G2JTF7FF).
-        Gear ammo = loadout.get(Slot.AMMO);
+        Gear ammo = kit.get(Slot.AMMO);
         boolean brutal = style == RANGED && weaponName.equals("comp ogre bow") && ammo != null
-            && ammo.lname.contains("brutal");
+            && ammo.norm.contains("brutal");
         return brutal ? 1.0 : 0.25;
     }
     return 1.0;

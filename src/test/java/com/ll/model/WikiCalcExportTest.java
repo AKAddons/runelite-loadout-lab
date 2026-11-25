@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeAll;
@@ -32,7 +32,7 @@ class WikiCalcExportTest {
 		}
 	}
 
-	private static Monster exported(String query, int invocation) throws Exception {
+	private static Mob exported(String query, int invocation) throws Exception {
 		PageState state = new PageState();
 		CommandEngine engine = new CommandEngine(data, state,
 			(mob, p, onDone) -> {
@@ -40,14 +40,14 @@ class WikiCalcExportTest {
 			new CaptureLink());
 		engine.setStoreOps(new TestStoreOps());
 		assertTrue(engine.execute("select", Map.of("query", query)));
-		Monster mob = state.mob();
+		Mob mob = state.mob();
 		assertNotNull(mob, query + " selected");
 		state.setParam("toaInvocation", invocation);
 		engine.onResults(mob, WildernessReportTest.styles(data, mob));
 		javax.swing.SwingUtilities.invokeAndWait(() -> {
 		});
-		AtomicReference<Monster> got = new AtomicReference<>();
-		engine.setWikiCalcOpener((m, shown, dartId, assumes, onTask, inWilderness) -> got.set(m));
+		AtomicReference<Mob> got = new AtomicReference<>();
+		engine.setWikiCalcOpener((m, shown, dartId, assumes, onTask, wild) -> got.set(m));
 		// The helper computes with an empty bank: the game-best side is the one with a set.
 		assertTrue(engine.execute("wiki-calc", Map.of("bis", true)), "the link fires");
 		assertNotNull(got.get(), "the opener saw a mob");

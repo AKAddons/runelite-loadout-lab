@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.Assert;
@@ -19,7 +19,7 @@ public class SlayerInvariantTest {
 	@Test
 	public void slayerTaskNeverLowersTheAnswer() {
 		Tables data = new DataService().load();
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (Gear g : data.getGearItems()) {
 			String n = g.getName().toLowerCase();
@@ -34,7 +34,7 @@ public class SlayerInvariantTest {
 			onTask >= offTask - 1e-9);
 	}
 
-	private static double best(Tables data, Monster monster, Map<Integer, Integer> owned, boolean task) {
+	private static double best(Tables data, Mob monster, Map<Integer, Integer> owned, boolean task) {
 		Req request = new Req(
 			monster, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,

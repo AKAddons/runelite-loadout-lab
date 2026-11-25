@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -26,14 +26,14 @@ class HesporiDowntimeTest {
 	@Test
 	@DisplayName("Hespori adds 18 s of flower rounds to every kill, keeps full uptime, and still prices its damage taken")
 	void flowerRounds() {
-		Monster hespori = data.searchMonsters("hespori", 1).get(0);
+		Mob hespori = data.searchMonsters("hespori", 1).get(0);
 		assertEquals(18, BossIncomingOverrides.of(hespori).downtime, 1e-9);
 		assertTrue(BossIncomingOverrides.of(hespori).downtimeNote.contains("flower"));
 		assertEquals(1, BossIncomingOverrides.of(hespori).uptime, 1e-9);
 		assertFalse(BossIncomingOverrides.heals(hespori));
-		Incoming.Result in = Incoming.calculate(hespori, new Kit(Map.of()), 85, 89, 0);
+		Incoming.Taken in = Incoming.calculate(hespori, new Kit(Map.of()), 85, 89, 0);
 		assertTrue(in.tot > 0, "the corpus styles still price Hespori: " + in.tot);
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		assertEquals(0, BossIncomingOverrides.of(graardor).downtime, 1e-9);
 	}
 }

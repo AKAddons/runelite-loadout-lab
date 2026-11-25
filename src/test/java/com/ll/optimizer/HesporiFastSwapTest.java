@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.RequiredGear;
 import com.ll.engine.*;
 import java.util.Collections;
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class HesporiFastSwapTest {
 	private static Tables data;
-	private static Monster hespori;
+	private static Mob hespori;
 
 	@BeforeAll
 	static void load() {
@@ -36,7 +36,7 @@ class HesporiFastSwapTest {
 	}
 
 	private static int id(String name) {
-		return data.getGearItems().stream().filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+		return data.getGearItems().stream().filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError(name)).getId();
 	}
 

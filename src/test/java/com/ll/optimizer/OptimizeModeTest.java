@@ -4,10 +4,10 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Incoming;
 import com.ll.engine.LoadoutOptimizer;
 import com.ll.engine.Req;
@@ -45,7 +45,7 @@ class OptimizeModeTest {
 
 	private static Service.Pick run(String mob, Style style,
 		Service.OptimizeMode mode) throws Exception {
-		Monster monster = data.searchMonsters(mob, 1).get(0);
+		Mob monster = data.searchMonsters(mob, 1).get(0);
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
@@ -70,13 +70,13 @@ class OptimizeModeTest {
 
 	private static double dtps(String mob, Service.Pick result) {
 		return Incoming.calculate(data.searchMonsters(mob, 1).get(0),
-			result.owned.get(0).getLoadout(), 99, 99, 0).tot;
+			result.owned.get(0).getKit(), 99, 99, 0).tot;
 	}
 
 	@Test
 	@DisplayName("a defense-weighted beam can pick pure-defence gear (ring of suffering over archers ring)")
 	void weightedBeamSeesDefenceGear() {
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(861, 1);    // magic shortbow
 		owned.put(892, 500);  // rune arrows
@@ -86,10 +86,10 @@ class OptimizeModeTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, new Owned(data.canonicalizeOwned(owned), true), 1);
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
-		Gear offence = optimizer.optimize(data, base).get(0).getLoadout().get(Slot.RING);
-		Dps tanky = optimizer.optimize(data, base.withDefenseWeight(50)).get(0);
+		Gear offence = optimizer.optimize(data, base).get(0).getKit().get(Slot.RING);
+		Result tanky = optimizer.optimize(data, base.withDefenseWeight(50)).get(0);
 		assertEquals("Archers ring (i)", offence.getName());
-		assertEquals("Ring of suffering (i)", tanky.getLoadout().get(Slot.RING).getName());
+		assertEquals("Ring of suffering (i)", tanky.getKit().get(Slot.RING).getName());
 	}
 
 	@Test

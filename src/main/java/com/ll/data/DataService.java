@@ -42,7 +42,7 @@ static {
 public Tables load() {
     List<Gear> gear = priceChargedTwins(loadGear());
     priceComponents(gear);
-    List<Monster> monsters = normalizeQuestVersions(loadMonsters());
+    List<Mob> monsters = normalizeQuestVersions(loadMonsters());
     List<Spell> spells = loadSpells();
     Map<Integer, Gear> gbi = new HashMap<>();
     gear.forEach(item -> gbi.put(item.id, item));
@@ -69,7 +69,7 @@ Map<Integer, Integer> loadAliases(List<Gear> gear) {
 // "charged" one, else active, normal, fixed or regular, else the first.
 static Map<Gear, Gear> chargedTwins(List<Gear> gear) {
     Map<String, List<Gear>> weapons = new HashMap<>();
-    for (Gear item : gear) if (item.slot == Slot.WEAPON) weapons.computeIfAbsent(item.lname, k -> new ArrayList<>()).add(item);
+    for (Gear item : gear) if (item.slot == Slot.WEAPON) weapons.computeIfAbsent(item.norm, k -> new ArrayList<>()).add(item);
     Map<Gear, Gear> twins = new HashMap<>();
     for (List<Gear> family : weapons.values()) {
         Gear charged = null;
@@ -106,9 +106,9 @@ static List<Gear> priceChargedTwins(List<Gear> gear) {
 // Ferocious gloves "(8M cost)" - their Hydra leather).
 static void priceComponents(List<Gear> gear) {
     Map<String, Integer> prices = read(COMPONENT_RESOURCE, new TypeToken<Map<String, Integer>>() {}.getType());
-    for (Gear item : gear) if (item.tradeable && item.estimatedPrice != null) prices.merge(item.lname, item.getPriceOrZero(), Math::min);
+    for (Gear item : gear) if (item.tradeable && item.estimatedPrice != null) prices.merge(item.norm, item.cost(), Math::min);
     for (Gear item : gear) {
-        String name = item.lname;
+        String name = item.norm;
         String base = prices.containsKey(name) && !item.tradeable ? name : name.contains("slayer helmet") ? "black mask" : name.endsWith(" (i)") ? name.substring(0, name.length() - 4) : null;
         if (base != null) item.componentPrice = prices.getOrDefault(base, 0);
     }
@@ -217,14 +217,14 @@ static GearRequirements requirementsFor(int id, String name, String version, Map
 // Vorkath's 'Dragon Slayer II' next to 'Post-quest' - the sibling
 // that is not the post-quest fight). versionTier already sorts
 // anything containing "quest" to the bottom of a bare-name search.
-static List<Monster> normalizeQuestVersions(List<Monster> monsters) {
-    Map<String, List<Monster>> bn = new LinkedHashMap<>();
-    for (Monster monster : monsters) bn.computeIfAbsent(monster.lname, k -> new ArrayList<>()).add(monster);
-    List<Monster> out = new ArrayList<>(monsters.size());
-    for (List<Monster> group : bn.values()) {
+static List<Mob> normalizeQuestVersions(List<Mob> monsters) {
+    Map<String, List<Mob>> bn = new LinkedHashMap<>();
+    for (Mob monster : monsters) bn.computeIfAbsent(monster.norm, k -> new ArrayList<>()).add(monster);
+    List<Mob> out = new ArrayList<>(monsters.size());
+    for (List<Mob> group : bn.values()) {
         boolean pairWithPostQuest = group.size() == 2 && group.stream()
             .anyMatch(m -> Names.lower(m.version).contains("post-quest"));
-        for (Monster monster : group) {
+        for (Mob monster : group) {
             String version = monster.version;
             if (version == null || version.isEmpty()) {
                 out.add(monster);
@@ -282,7 +282,7 @@ static class MonsterRow {
     }
 }
 
-List<Monster> loadMonsters() {
+List<Mob> loadMonsters() {
     MonsterRow[] rows = read(MONSTER_RESOURCE, MonsterRow[].class);
     // The wiki data lists one row per SPAWN - Tormented Demon (1)..(4)
     // are four combat-identical rows. Collapse same-name rows whose
@@ -301,7 +301,7 @@ List<Monster> loadMonsters() {
     }
 
     Set<String> emitted = new HashSet<>();
-    List<Monster> result = new ArrayList<>(rows.length);
+    List<Mob> result = new ArrayList<>(rows.length);
     for (MonsterRow row : rows) {
         if (row.echo()) continue;
         String nk = Names.lower(row.name);
@@ -333,7 +333,7 @@ List<Monster> loadMonsters() {
         // 2026-08-06). Size is the one stat the always-max rule still
         // reads (halberd sweep, scythe cleave).
         int size = "Core-ejected".equals(row.version) ? 1 : row.size;
-        result.add(new Monster(row.id, nz(row.name), distinctVersions ? nz(row.version) : "", mlbg.get(groupKey), v(row.skills, "hp", 1),
+        result.add(new Mob(row.id, nz(row.name), distinctVersions ? nz(row.version) : "", mlbg.get(groupKey), v(row.skills, "hp", 1),
             size, v(row.skills, "def", 1), v(row.skills, "magic", 1), v(row.offensive, "magic", 0),
             parseMonsterDefences(row.defensive), new MonsterOffence(v(row.skills, "atk", 1),
                 v(row.skills, "str", 1), v(row.skills, "ranged", 1), v(row.skills, "magic", 1),
@@ -344,7 +344,7 @@ List<Monster> loadMonsters() {
             row.is_slayer_monster || knownSlayerMonster(row.name),
             row.weakness == null ? "" : nz((String) row.weakness.get("element")), v(row.weakness, "severity", 0)));
     }
-    result.sort(Comparator.comparing(Monster::getName).thenComparing(Monster::getVersion).thenComparingInt(Monster::getId));
+    result.sort(Comparator.comparing(Mob::getName).thenComparing(Mob::getVersion).thenComparingInt(Mob::getId));
     return result;
 }
 

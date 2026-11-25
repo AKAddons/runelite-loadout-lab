@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class WardenCoreTest {
 	private static Tables data;
-	private static Monster core;
+	private static Mob core;
 
 	@BeforeAll
 	static void load() {
@@ -29,28 +29,28 @@ class WardenCoreTest {
 		core = data.searchMonsters("tumeken's warden", 8).stream()
 			.filter(m -> m.getVersion().startsWith("Core-ejected"))
 			.findFirst().orElseThrow();
-		assertTrue(MonsterMechanics.isWardenCore(core), "test premise: the core row");
+		assertTrue(Mechanics.isWardenCore(core), "test premise: the core row");
 		assertEquals(1, core.getSize(), "the ejected core is a 1x1 target - the"
 			+ " Warden-frame size 5 handed the chally sweep a phantom second hit"
 			+ " (field report 2026-08-06)");
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)) {
+			if (item.getNorm().equals(norm)) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
-	private static Kit wielding(String lname) {
+	private static Kit wielding(String norm) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
-		gear.put(Slot.WEAPON, byName(lname));
+		gear.put(Slot.WEAPON, byName(norm));
 		return new Kit(gear);
 	}
 
-	private static Req req(Monster monster) {
+	private static Req req(Mob monster) {
 		return TestRequests.of(monster,
 			Style.MELEE, Levels.MAXED, PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
@@ -59,7 +59,7 @@ class WardenCoreTest {
 	@Test
 	@DisplayName("melee at the core always deals its max: accuracy 1, expectation = max")
 	void meleeAlwaysMaxes() {
-		Dps whip = new Calc().calculate(req(core), wielding("abyssal whip"));
+		Result whip = new Calc().calculate(req(core), wielding("abyssal whip"));
 		assertNotNull(whip);
 		assertEquals(1.0, whip.getAccuracy(), 1e-9, "no accuracy roll at the core");
 		assertEquals(whip.getMaxHit(), whip.getEh(), 1e-9,
@@ -73,7 +73,7 @@ class WardenCoreTest {
 	@Test
 	@DisplayName("the DDS spec prices as both boosted hits at max - the classic dump")
 	void ddsSpecIsTwoMaxHits() {
-		Dps base = new Calc().calculate(req(core), wielding("dragon dagger"));
+		Result base = new Calc().calculate(req(core), wielding("dragon dagger"));
 		assertNotNull(base);
 		SpecialAttack spec = SpecialAttack.match(byName("dragon dagger"));
 		assertNotNull(spec, "the corpus must carry the DDS spec");
@@ -85,8 +85,8 @@ class WardenCoreTest {
 	@Test
 	@DisplayName("the always-max rule stays at the core - a goblin still rolls normally")
 	void ruleIsScopedToTheCore() {
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
-		Dps base = new Calc().calculate(req(goblin), wielding("dragon dagger"));
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
+		Result base = new Calc().calculate(req(goblin), wielding("dragon dagger"));
 		assertNotNull(base);
 		SpecialAttack spec = SpecialAttack.match(byName("dragon dagger"));
 		double expected = spec.expectedDamage(base, goblin, Levels.MAXED);

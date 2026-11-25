@@ -79,7 +79,7 @@ public static JsonObject object(String resource) {
 // missing or malformed. For tables where an empty map would silently
 // change results (rather than merely degrade a display), which is the one
 // case the fail-soft object() above must not be used for.
-public static JsonObject objectOrThrow(String resource) {
+public static JsonObject obj(String resource) {
     JsonObject root = object(resource);
     if (root == null) throw new IllegalStateException("Could not load " + resource);
     return root;

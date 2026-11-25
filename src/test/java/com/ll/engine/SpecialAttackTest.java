@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.List;
 import org.junit.Assert;
@@ -28,7 +28,7 @@ public class SpecialAttackTest {
 	}
 
 	private static Req request(Style style) {
-		Monster monster = data().searchMonsters("goblin", 1).get(0);
+		Mob monster = data().searchMonsters("goblin", 1).get(0);
 		return new Req(
 			monster,
 			style,
@@ -44,7 +44,7 @@ public class SpecialAttackTest {
 			1);
 	}
 
-	private static Dps calculate(Style style, Gear... items) {
+	private static Result calculate(Style style, Gear... items) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (Gear item : items) {
 			gear.put(item.getSlot(), item);
@@ -55,7 +55,7 @@ public class SpecialAttackTest {
 	@Test
 	public void voidwakerSpecAveragesExactlyTheMaxHit() {
 		Gear voidwaker = byName("Voidwaker");
-		Dps base = calculate(Style.MELEE, voidwaker);
+		Result base = calculate(Style.MELEE, voidwaker);
 		SpecialAttack spec = SpecialAttack.match(voidwaker, Style.MELEE);
 		Assert.assertNotNull(spec);
 		// Guaranteed hit, uniform 50-150% of max: the mean IS the max hit,
@@ -67,7 +67,7 @@ public class SpecialAttackTest {
 	@Test
 	public void dragonDaggerSpecBeatsTwoUnboostedHits() {
 		Gear dagger = byName("Dragon dagger");
-		Dps base = calculate(Style.MELEE, dagger);
+		Result base = calculate(Style.MELEE, dagger);
 		SpecialAttack spec = SpecialAttack.match(dagger, Style.MELEE);
 		Assert.assertNotNull(spec);
 		// Two hits, both accuracy and damage boosted 15%: strictly better
@@ -85,7 +85,7 @@ public class SpecialAttackTest {
 		gear.put(Slot.WEAPON, claws);
 		// Fabricated rolls: astronomically accurate -> first cascade tier
 		// dominates, expected total ~ 1.5 * max - 1.
-		Dps sureHit = new Dps(new Kit(gear), 0, 0, 0, 40, 4, "melee: slash",
+		Result sureHit = new Result(new Kit(gear), 0, 0, 0, 40, 4, "melee: slash",
 			1_000_000_000L, 1L);
 		double expected = spec.expectedDamage(sureHit, null, Levels.MAXED);
 		Assert.assertEquals(1.5 * 40 - 1, expected, 0.5);
@@ -113,10 +113,10 @@ public class SpecialAttackTest {
 	 * exact hit chances for these: (1_000_000_000, 1) is ~1,
 	 * (1, 0) is exactly 0.5, (0, 1) is exactly 0.
 	 */
-	private static Dps fabricated(Gear weapon, int maxHit, long ar, long dr) {
+	private static Result fabricated(Gear weapon, int maxHit, long ar, long dr) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, weapon);
-		return new Dps(new Kit(gear), 0, 0, 0, maxHit, 4, "melee: slash",
+		return new Result(new Kit(gear), 0, 0, 0, maxHit, 4, "melee: slash",
 			ar, dr);
 	}
 
@@ -248,7 +248,7 @@ public class SpecialAttackTest {
 		Gear staff = byName("Volatile nightmare staff");
 		SpecialAttack spec = SpecialAttack.match(staff, Style.MAGIC);
 		Assert.assertNotNull(spec);
-		Dps sureHit = fabricated(staff, 30, 1_000_000_000L, 1L);
+		Result sureHit = fabricated(staff, 30, 1_000_000_000L, 1L);
 		// Level 84: spell max min(floor(58*84/99) + 1, 58) = 50; the staff's
 		// 15% magic damage takes it to 57. Expected = mean = 28.5.
 		Levels magic84 = new Levels(99, 99, 99, 99, 84, 99, 99);

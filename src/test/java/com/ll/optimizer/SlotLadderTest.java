@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
 import com.ll.engine.Owned;
@@ -37,16 +37,16 @@ class SlotLadderTest {
 		data = new DataService().load();
 	}
 
-	private static int id(String lname) {
+	private static int id(String norm) {
 		// Exact name first, else the first base item the name starts
 		// (the corpus spells some charged/bonus forms with a suffix).
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst()
 			.or(() -> data.getGearItems().stream()
-				.filter(g -> g.getLname().startsWith(lname) && g.isStandardGear() && !data.isVariant(g.getId()))
+				.filter(g -> g.getNorm().startsWith(norm) && g.isStandardGear() && !data.isVariant(g.getId()))
 				.findFirst())
-			.orElseThrow(() -> new AssertionError("corpus is missing " + lname)).getId();
+			.orElseThrow(() -> new AssertionError("corpus is missing " + norm)).getId();
 	}
 
 	/** Specs off unless a test turns them on (the spec swaps). */
@@ -61,7 +61,7 @@ class SlotLadderTest {
 		return run(style, data.searchMonsters(mob, 1).get(0), mode, Map.of(), java.util.Set.of(), owned);
 	}
 
-	private static Service.Pick run(Style style, Monster monster, String mode,
+	private static Service.Pick run(Style style, Mob monster, String mode,
 		Map<Slot, Integer> pins, java.util.Set<Integer> dreams, String... owned) throws Exception {
 		Map<Integer, Integer> bank = new HashMap<>();
 		for (String name : owned) {
@@ -93,7 +93,7 @@ class SlotLadderTest {
 	void maxDpsLadder() throws Exception {
 		Service.Pick melee = run("abyssal demon", "MAX_DPS",
 			"abyssal whip", "dragon scimitar", "rune scimitar", "fighter torso", "dragon defender");
-		assertEquals("Abyssal whip", melee.owned.get(0).getLoadout().getWeapon().getName());
+		assertEquals("Abyssal whip", melee.owned.get(0).getKit().weapon().getName());
 		Service.Ladder weapon = melee.ladder.get(Slot.WEAPON);
 		assertNotNull(weapon, "the weapon slot has a ladder");
 		double worn = melee.owned.get(0).getDps();
@@ -164,15 +164,15 @@ class SlotLadderTest {
 	void bowfaToTwistedBow() throws Exception {
 		Service.Pick ranged = run(Style.RANGED, "zulrah", "MAX_DPS",
 			"bow of faerdhinen", "crystal helm", "crystal body", "crystal legs", "dragon arrow");
-		assertTrue(ranged.owned.get(0).getLoadout().getWeapon().getLname().startsWith("bow of faerdhinen"));
+		assertTrue(ranged.owned.get(0).getKit().weapon().getNorm().startsWith("bow of faerdhinen"));
 		Service.Ladder weapon = ranged.ladder.get(Slot.WEAPON);
 		assertNotNull(weapon);
 		Service.Step tbow = weapon.up.stream()
-			.filter(r -> r.item.getLname().equals("twisted bow")).findFirst()
+			.filter(r -> r.item.getNorm().equals("twisted bow")).findFirst()
 			.orElseThrow(() -> new AssertionError("no twisted bow above the bowfa: "
 				+ weapon.up.stream().map(r -> r.item.getName()).collect(java.util.stream.Collectors.toList())));
 		assertNotNull(tbow.with, "the twisted bow needs arrows");
-		assertTrue(tbow.with.getLname().startsWith("dragon arrow"), tbow.with.getName());
+		assertTrue(tbow.with.getNorm().startsWith("dragon arrow"), tbow.with.getName());
 		Map<String, Object> node = com.ll.model.RenderModel.ladderNode(weapon);
 		assertTrue(((List<?>) node.get("up")).stream()
 			.anyMatch(r -> String.valueOf(((Map<?, ?>) r).get("with")).startsWith("Dragon arrow")),
@@ -184,10 +184,10 @@ class SlotLadderTest {
 	void twistedBowToBowfa() throws Exception {
 		Service.Pick ranged = run(Style.RANGED, "zulrah", "MAX_DPS",
 			"twisted bow", "dragon arrow", "bow of faerdhinen");
-		assertEquals("twisted bow", ranged.owned.get(0).getLoadout().getWeapon().getLname());
+		assertEquals("twisted bow", ranged.owned.get(0).getKit().weapon().getNorm());
 		Service.Ladder weapon = ranged.ladder.get(Slot.WEAPON);
 		assertNotNull(weapon);
-		assertTrue(weapon.down.stream().anyMatch(r -> r.item.getLname().startsWith("bow of faerdhinen")),
+		assertTrue(weapon.down.stream().anyMatch(r -> r.item.getNorm().startsWith("bow of faerdhinen")),
 			weapon.down.stream().map(r -> r.item.getName()).collect(java.util.stream.Collectors.toList()).toString());
 	}
 
@@ -212,7 +212,7 @@ class SlotLadderTest {
 	@DisplayName("equal-DPS boots of yours stand side by side, best stats first - not the no-stats pair")
 	void tiedBootsUnfold() throws Exception {
 		Service.Pick melee = baba("MAX_DPS", Map.of());
-		assertEquals("Primordial boots", melee.owned.get(0).getLoadout().get(Slot.FEET).getName());
+		assertEquals("Primordial boots", melee.owned.get(0).getKit().get(Slot.FEET).getName());
 		Service.Ladder feet = melee.ladder.get(Slot.FEET);
 		assertEquals(List.of("Dragon boots", "Rune boots"), names(feet.down),
 			"Dragon, Rune and Climbing boots tie at one max hit - the strongest two show (Rune: same +2 str as Climbing, more defence), not Boots of the Eye");
@@ -222,7 +222,7 @@ class SlotLadderTest {
 	@DisplayName("a body tied on DPS but with better stats is a 'same' step up")
 	void tiedBetterStatsStepUp() throws Exception {
 		Service.Pick melee = baba("MAX_DPS", Map.of());
-		Gear bandos = melee.owned.get(0).getLoadout().get(Slot.BODY);
+		Gear bandos = melee.owned.get(0).getKit().get(Slot.BODY);
 		assertEquals("Bandos chestplate", bandos.getName());
 		double worn = melee.owned.get(0).getDps();
 		Service.Ladder body = melee.ladder.get(Slot.BODY);
@@ -240,7 +240,7 @@ class SlotLadderTest {
 		Service.Ladder body = melee.ladder.get(Slot.BODY);
 		Service.Step top = body.up.get(body.up.size() - 1);
 		Service.Pick tried = baba("MAX_DPS", Map.of(Slot.BODY, top.item.getId()));
-		assertEquals(top.item.getId(), tried.owned.get(0).getLoadout().get(Slot.BODY).getId());
+		assertEquals(top.item.getId(), tried.owned.get(0).getKit().get(Slot.BODY).getId());
 		assertTrue(tried.owned.get(0).getDps() >= top.dps - 1e-6,
 			top.item.getName() + " promised " + top.dps + ", the card shows " + tried.owned.get(0).getDps());
 	}
@@ -289,11 +289,11 @@ class SlotLadderTest {
 		// Andrew 2026-10-22: "evaluate the weapon + shield as one slot because
 		// it competes directly against the 2h options" - scored alone, an
 		// empty shield slot skewed the strip toward two-handers.
-		Monster demon = data.searchMonsters("abyssal demon", 1).get(0);
+		Mob demon = data.searchMonsters("abyssal demon", 1).get(0);
 		Service.Pick melee = run(Style.MELEE, demon, "MAX_DPS",
 			Map.of(Slot.WEAPON, id("saradomin sword")), java.util.Set.of(),
 			"saradomin sword", "abyssal whip", "dragon defender", "fighter torso");
-		assertTrue(melee.owned.get(0).getLoadout().getWeapon().isTwoh(), "the pinned two-hander is worn");
+		assertTrue(melee.owned.get(0).getKit().weapon().isTwoh(), "the pinned two-hander is worn");
 		Service.Ladder weapon = melee.ladder.get(Slot.WEAPON);
 		assertNotNull(weapon);
 		List<Service.Step> oneHanded = new java.util.ArrayList<>();

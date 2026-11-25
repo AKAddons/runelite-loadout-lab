@@ -51,10 +51,10 @@ static {
 // The containers this monster's drops are worth that you own, each a
 // trip-kit row: id (the one you own), name, qty, why. The looting bag
 // rides on a wilderness trip.
-public static List<Map> picks(Monster monster, IntPredicate owns, boolean wilderness) {
+public static List<Map> picks(Mob monster, IntPredicate owns, boolean wilderness) {
     List<Map> out = new ArrayList<>();
     if (monster == null || owns == null) return out;
-    String key = monster.lname;
+    String key = monster.norm;
     for (Container container : CONTAINERS) {
         Double rate = container.perKill.get(key);
         int id = rate == null ? -1 : ownedId(container, owns);
@@ -72,8 +72,8 @@ public static List<Map> picks(Monster monster, IntPredicate owns, boolean wilder
 
 // Whether the monster drops enough of what a container holds, by its
 // holds word ("ashes": the Demonic Offering book, ISS-01M5TQ977R0MXBMSQ3VBHS29GB).
-public static boolean drops(Monster monster, String holds) {
-    String key = monster.lname;
+public static boolean drops(Mob monster, String holds) {
+    String key = monster.norm;
     return CONTAINERS.stream().anyMatch(c -> c.holds.equals(holds) && c.perKill.containsKey(key));
 }
 

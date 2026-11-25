@@ -5,7 +5,7 @@ import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterDefences;
 import com.ll.data.MonsterOffence;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
 import com.ll.engine.Incoming;
@@ -47,7 +47,7 @@ class IncomingPrayerTest {
 		service.shutdown();
 	}
 
-	private static Service.ComputeContext context(Map<Style, String> prayerPicks) {
+	private static Service.Context context(Map<Style, String> prayerPicks) {
 		ComputeParams p = new ComputeParams();
 		p.prayerPicks = prayerPicks;
 		return service.buildContext(Levels.MAXED, Levels.MAXED, Prayers.ALL, RequirementProfile.MAXED,
@@ -58,7 +58,7 @@ class IncomingPrayerTest {
 	@Test
 	@DisplayName("Blood Moon's damage taken on a melee card is the calculator's at Defence 123 under Zeal, 118 under a Chivalry pick, 99 prayerless")
 	void meleeCards() {
-		Monster moon = data.searchMonsters("blood moon", 1).get(0);
+		Mob moon = data.searchMonsters("blood moon", 1).get(0);
 		double zeal = Service.inc(moon, NAKED, context(Map.of()), Style.MELEE).tot;
 		double chivalry = Service.inc(moon, NAKED,
 			context(Map.of(Style.MELEE, "Chivalry")), Style.MELEE).tot;
@@ -73,12 +73,12 @@ class IncomingPrayerTest {
 	@Test
 	@DisplayName("a mage's spells on a magic card roll against Augury's Magic and Defence: 99 and 99 read 123 and 123")
 	void auguryCard() {
-		Monster mage = new Monster(1, "Test mage", "", 300, 255, 1, 1, 200, 0,
+		Mob mage = new Mob(1, "Test mage", "", 300, 255, 1, 1, 200, 0,
 			MonsterDefences.ZERO, new MonsterOffence(1, 1, 1, 200, 0, 0, 0, 0, 0, 0, 4, List.of("Magic")),
 			Collections.emptyList(), false, "", 0);
 		// Unprayed: Protect from Magic blocks a lone magic style outright.
-		double augury = Service.inc(mage, NAKED, context(Map.of()), Style.MAGIC).unprayedDps;
-		assertEquals(Incoming.calculate(mage, NAKED, 123, 123, 0).unprayedDps, augury, 1e-12);
-		assertTrue(augury < Incoming.calculate(mage, NAKED, 99, 99, 0).unprayedDps);
+		double augury = Service.inc(mage, NAKED, context(Map.of()), Style.MAGIC).unprayed;
+		assertEquals(Incoming.calculate(mage, NAKED, 123, 123, 0).unprayed, augury, 1e-12);
+		assertTrue(augury < Incoming.calculate(mage, NAKED, 99, 99, 0).unprayed);
 	}
 }

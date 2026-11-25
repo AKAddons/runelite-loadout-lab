@@ -1,6 +1,6 @@
 package com.ll.engine;
 
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 
 /**
@@ -17,7 +17,7 @@ public final class TestRequests {
 
 	/** A request with the requirement profile defaulted to MAXED. */
 	public static Req of(
-		Monster monster,
+		Mob monster,
 		Style style,
 		Levels levels,
 		PrayerBonuses prayers,
@@ -25,7 +25,7 @@ public final class TestRequests {
 		int budget,
 		CandidateMode candidateMode,
 		boolean includeUntradeables,
-		boolean onSlayerTask,
+		boolean onTask,
 		Owned oi,
 		int resultLimit) {
 		return new Req(
@@ -37,7 +37,7 @@ public final class TestRequests {
 			budget,
 			candidateMode,
 			includeUntradeables,
-			onSlayerTask,
+			onTask,
 			oi,
 			RequirementProfile.MAXED,
 			resultLimit);

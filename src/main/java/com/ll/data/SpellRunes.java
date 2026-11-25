@@ -49,16 +49,16 @@ public static boolean premiumRunesOwned(String spellName, Owned owned) {
 // "staff of air", "air battlestaff", "mystic fire staff", "tome of fire"
 // - the element word is the signal, but only on staves and tomes (an
 // "earth warrior" style name never reaches here: gear names only).
-static List<String> covers(String lname) {
+static List<String> covers(String norm) {
     List<String> out = new ArrayList<>(2);
-    if (lname == null) return out;
+    if (norm == null) return out;
     for (String[] staff : STAVES) {
-        if (lname.contains(staff[0])) {
+        if (norm.contains(staff[0])) {
             out.addAll(Arrays.asList(staff).subList(1, staff.length));
             return out;
         }
     }
-    for (String element : new String[]{"air", "water", "earth", "fire"}) if (lname.contains(element) && (lname.contains("staff") || lname.contains("tome"))) out.add(element);
+    for (String element : new String[]{"air", "water", "earth", "fire"}) if (norm.contains(element) && (norm.contains("staff") || norm.contains("tome"))) out.add(element);
     return out;
 }
 

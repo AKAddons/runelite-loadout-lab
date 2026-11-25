@@ -21,7 +21,7 @@ TaskBracelet(int itemId) { this.itemId = itemId; }
 // slayer monster on task counts - the task param can outlive the chip
 // (Andrew 2026-10-18: Orca wore the bracelet).
 public static Map<Style, Map<Slot, Integer>> overlay(
-    Map<Style, Map<Slot, Integer>> pins, Monster monster, boolean onTask, TaskBracelet choice) {
+    Map<Style, Map<Slot, Integer>> pins, Mob monster, boolean onTask, TaskBracelet choice) {
     if (!onTask || monster == null || !monster.slayerMonster || choice == null || choice == NONE) return pins;
     var out = new EnumMap<Style, Map<Slot, Integer>>(Style.class);
     out.putAll(pins);

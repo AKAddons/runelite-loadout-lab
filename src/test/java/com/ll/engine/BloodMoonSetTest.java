@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class BloodMoonSetTest {
 	private static Tables data;
-	private static Monster ankou;
+	private static Mob ankou;
 
 	@BeforeAll
 	static void load() {
@@ -32,14 +32,14 @@ class BloodMoonSetTest {
 		ankou = data.searchMonsters("ankou", 1).get(0);
 	}
 
-	private static Gear byNameVersion(String lname, String version) {
+	private static Gear byNameVersion(String norm, String version) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)
+			if (item.getNorm().equals(norm)
 				&& (version == null || version.equalsIgnoreCase(item.getVersion()))) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname + " " + version);
+		throw new AssertionError("corpus is missing: " + norm + " " + version);
 	}
 
 	private static Req request() {
@@ -49,7 +49,7 @@ class BloodMoonSetTest {
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
 	}
 
-	private static Dps calc(boolean fullSet) {
+	private static Result calc(boolean fullSet) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, byNameVersion("dual macuahuitl", null));
 		if (fullSet) {
@@ -63,7 +63,7 @@ class BloodMoonSetTest {
 	@Test
 	@DisplayName("the macuahuitl's second hit is chained - expected damage is below a single roll of the full max")
 	void chainedHitsExpectation() {
-		Dps result = calc(false);
+		Result result = calc(false);
 		double acc = result.getAccuracy();
 		int max = result.getMaxHit();
 		int firstMax = max / 2;
@@ -79,13 +79,13 @@ class BloodMoonSetTest {
 	@Test
 	@DisplayName("Bloodrager: the full blood moon set speeds the macuahuitl up by acc/3 + acc^2*2/9 ticks")
 	void bloodragerExpectedSpeed() {
-		Dps bare = calc(false);
-		Dps set = calc(true);
+		Result bare = calc(false);
+		Result set = calc(true);
 		double acc = set.getAccuracy();
 		double proc = acc / 3.0 + acc * acc * 2.0 / 9.0;
 		// dps identity: expected damage over the EXPECTED interval, while
 		// the displayed speed stays the base 4t.
-		assertEquals(set.getEh() / ((4 - proc) * RollMath.SECONDS_PER_TICK),
+		assertEquals(set.getEh() / ((4 - proc) * RollMath.TICK),
 			set.getDps(), 1e-9);
 		assertEquals(4, set.getAttackSpeed());
 		// The set effect is a real dps gain over the same weapon bare
@@ -107,7 +107,7 @@ class BloodMoonSetTest {
 		gear.put(Slot.HEAD, byNameVersion("blood moon helm", "Broken"));
 		gear.put(Slot.BODY, byNameVersion("blood moon chestplate", "Used"));
 		gear.put(Slot.LEGS, byNameVersion("blood moon tassets", "Broken"));
-		Dps result = new Calc().calculate(request(), new Kit(gear));
+		Result result = new Calc().calculate(request(), new Kit(gear));
 		assertTrue(result.getCountedBonuses().stream()
 			.anyMatch(line -> line.toLowerCase().contains("bloodrager")));
 	}

@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Stats;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,12 +28,12 @@ class IncomingHygieneTest {
 		data = new DataService().load();
 	}
 
-	private static Monster mob(String name, String version) {
+	private static Mob mob(String name, String version) {
 		return data.getMonsters().stream()
 			.filter(m -> m.getName().equals(name) && (version == null || m.getVersion().equals(version)))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name + " " + version
 				+ "; has " + data.getMonsters().stream().filter(m -> m.getName().equals(name))
-					.map(Monster::getVersion).collect(java.util.stream.Collectors.toList())));
+					.map(Mob::getVersion).collect(java.util.stream.Collectors.toList())));
 	}
 
 	private static Kit armour(int each) {
@@ -43,7 +43,7 @@ class IncomingHygieneTest {
 		return new Kit(Map.of(Slot.BODY, body));
 	}
 
-	private static Incoming.Result hit(Monster mob) {
+	private static Incoming.Taken hit(Mob mob) {
 		return Incoming.calculate(mob, armour(100), 90, 90, 0);
 	}
 
@@ -56,7 +56,7 @@ class IncomingHygieneTest {
 			"30-37 (Melee) is 37, not the str-0 formula's 1");
 		// "22 (Magic)" with Crush + Magic: the label feeds the magic attack
 		// only; the unlabelled crush keeps the formula.
-		Incoming.Result druid = hit(mob("Undead Druid", null));
+		Incoming.Taken druid = hit(mob("Undead Druid", null));
 		Incoming.StyleThreat magic = druid.threats.stream()
 			.filter(t -> t.style.equals("Magic")).findFirst().orElseThrow(AssertionError::new);
 		assertEquals(22, magic.maxHit);
@@ -65,18 +65,18 @@ class IncomingHygieneTest {
 	@Test
 	@DisplayName("Typeless slash rolls slash accuracy and no prayer blocks it")
 	void typelessIsUnblockable() {
-		Incoming.Result moon = hit(mob("Blue Moon", null));
+		Incoming.Taken moon = hit(mob("Blue Moon", null));
 		assertEquals("full", moon.coverage);
 		assertTrue(moon.tot > 0, "the moons hit you through any prayer");
 		assertNull(moon.protectPrayer);
 		assertEquals(32, moon.threats.get(0).maxHit);
-		assertEquals(moon.unprayedDps, moon.tot, 1e-12);
+		assertEquals(moon.unprayed, moon.tot, 1e-12);
 	}
 
 	@Test
 	@DisplayName("stray control characters and parenthesised types are cleaned")
 	void messyStylesAreModeled() {
-		Incoming.Result araxxor = hit(mob("Araxxor", null));
+		Incoming.Taken araxxor = hit(mob("Araxxor", null));
 		assertEquals("full", araxxor.coverage, "\\x7f\\x7f Magic is magic");
 		assertEquals(3, araxxor.threats.size());
 		assertEquals("full", hit(mob("Dusk", "First form")).coverage, "Slash \\x7f\\x7f is slash");
@@ -88,17 +88,17 @@ class IncomingHygieneTest {
 	void unknownSpeedIsUnmodeled() {
 		// Skotizo: Stab + Magic on the sheet, speed "Random" (0). The Leviathan
 		// used to sit here until its curated entry priced it (ISS-01M5PBSZBBBAS9Y46X04MVMHZB).
-		Incoming.Result skotizo = hit(mob("Skotizo", ""));
+		Incoming.Taken skotizo = hit(mob("Skotizo", ""));
 		assertEquals("none", skotizo.coverage);
-		assertEquals(0.0, skotizo.unprayedDps, 0.0);
+		assertEquals(0.0, skotizo.unprayed, 0.0);
 	}
 
 	@Test
 	@DisplayName("an unmodeled style takes no share - the real attack keeps the cadence")
 	void noDilution() {
-		Incoming.Result dragon = hit(mob("Blue dragon", "1"));
+		Incoming.Taken dragon = hit(mob("Blue dragon", "1"));
 		assertEquals("partial", dragon.coverage);
-		assertTrue(dragon.unmodeled.contains("Dragonfire"), dragon.unmodeled.toString());
+		assertTrue(dragon.gaps.contains("Dragonfire"), dragon.gaps.toString());
 		Incoming.StyleThreat slash = dragon.threats.stream()
 			.filter(t -> t.modeled).findFirst().orElseThrow(AssertionError::new);
 		assertEquals(1.0, slash.share, 0.0);
@@ -107,9 +107,9 @@ class IncomingHygieneTest {
 	@Test
 	@DisplayName("a monster that does not attack is fully modeled at zero")
 	void nonAttackerIsZero() {
-		Incoming.Result flower = hit(mob("Flower", null));
+		Incoming.Taken flower = hit(mob("Flower", null));
 		assertEquals("full", flower.coverage);
-		assertEquals(0.0, flower.unprayedDps, 0.0);
+		assertEquals(0.0, flower.unprayed, 0.0);
 	}
 
 	@Test

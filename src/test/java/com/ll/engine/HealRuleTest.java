@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class HealRuleTest {
 	private static Tables data;
-	private static Monster moon;
+	private static Mob moon;
 
 	@BeforeAll
 	static void load() {
@@ -35,7 +35,7 @@ class HealRuleTest {
 		for (String name : names) {
 			for (Slot slot : Slot.values()) {
 				for (Gear g : data.getGearItems(slot)) {
-					if (g.lname.equals(name)) gear.put(g.slot, g);
+					if (g.norm.equals(name)) gear.put(g.slot, g);
 				}
 			}
 		}
@@ -62,7 +62,7 @@ class HealRuleTest {
 		for (Kit set : new Kit[]{bandos, naked}) {
 			double p = landChance(set);
 			double expected = (2 * p + 8 * p * p + thirdHeal() * p * p * p) / 3.6;
-			Incoming.Result r = Incoming.calculate(moon, set, 123, 99, 0);
+			Incoming.Taken r = Incoming.calculate(moon, set, 123, 99, 0);
 			assertEquals(expected, r.healDps, 1e-9, "heal/s at p=" + p);
 			assertEquals(Incoming.CURATED, r.coverage, "the curated three-hit stack prices her");
 		}
@@ -75,20 +75,20 @@ class HealRuleTest {
 	void chainedHits() {
 		Kit naked = new Kit(new EnumMap<>(Slot.class));
 		double p = landChance(naked);
-		Incoming.Result r = Incoming.calculate(moon, naked, 123, 99, 0);
+		Incoming.Taken r = Incoming.calculate(moon, naked, 123, 99, 0);
 		assertEquals(3, r.threats.size(), r.threats.toString());
 		assertEquals(p * 4 / 2 / 3.6, r.threats.get(0).dps, 1e-9);
 		assertEquals(p * p * 8 / 2 / 3.6, r.threats.get(1).dps, 1e-9);
 		assertEquals(p * p * p * 20 / 2 / 3.6, r.threats.get(2).dps, 1e-9);
 		assertNull(r.protectPrayer, "no protection prayer helps at the Moons");
-		assertEquals(r.unprayedDps, r.tot, 1e-9);
+		assertEquals(r.unprayed, r.tot, 1e-9);
 	}
 
 	@Test
 	@DisplayName("a boss with no heal rule heals nothing, and its numbers are what they were")
 	void noHealRule() {
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
-		Incoming.Result r = Incoming.calculate(graardor, wearing("bandos chestplate"), 99, 99, 0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
+		Incoming.Taken r = Incoming.calculate(graardor, wearing("bandos chestplate"), 99, 99, 0);
 		assertEquals(0, r.healDps, 0);
 		assertTrue(r.tot > 0);
 	}

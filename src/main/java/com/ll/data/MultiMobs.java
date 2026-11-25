@@ -11,10 +11,10 @@ public class MultiMobs {
 static final Map<String, List<String>> LOCATIONS = new HashMap<>();
 
 static class Root {
-    List<Mob> mobs = List.of();
+    List<Row> mobs = List.of();
 }
 
-static class Mob {
+static class Row {
     String name, version;
     List<Loc> locations = List.of();
 }
@@ -24,7 +24,7 @@ static class Loc {
 }
 
 static {
-    for (Mob mob : Json.read("multi_mobs.json", Root.class).mobs) {
+    for (Row mob : Json.read("multi_mobs.json", Root.class).mobs) {
         List<String> locations = new ArrayList<>();
         for (Loc l : mob.locations) locations.add(l.location);
         LOCATIONS.put(key(mob.name, mob.version), locations);
@@ -36,12 +36,12 @@ static String key(String name, String version) {
     return Names.lower(name) + "#" + Names.lower(version == null ? "" : version);
 }
 
-public static boolean isMultiAble(Monster mob) {
+public static boolean isMultiAble(Mob mob) {
     return mob != null && LOCATIONS.containsKey(key(mob.name, mob.version));
 }
 
 // The multi locations the mob is fought in, for the switch's tooltip.
-public static List<String> locations(Monster mob) {
+public static List<String> locations(Mob mob) {
     return mob == null ? List.of() : LOCATIONS.getOrDefault(key(mob.name, mob.version), List.of());
 }
 }

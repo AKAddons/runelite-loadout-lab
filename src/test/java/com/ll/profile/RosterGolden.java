@@ -5,9 +5,9 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Req;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
@@ -82,7 +82,7 @@ public final class RosterGolden {
 		}
 	}
 
-	private static String run(Tables data, List<Monster> mobs,
+	private static String run(Tables data, List<Mob> mobs,
 		PlayerProfile profile, int bench) throws Exception {
 		Service service = new Service(data);
 		try {
@@ -92,7 +92,7 @@ public final class RosterGolden {
 				profile.realLevels, profile.boostedLevels, profile.prayerUnlocks,
 				profile.requirements, profile.oi(), profile.owned.hashCode(),
 				false, false, "", Collections.emptyMap(), -1,
-				Req.DEFAULT_RISK_BUDGET_GP, false, false,
+				Req.RISK_GP, false, false,
 				Collections.emptySet(), 0, bench,
 				Collections.emptyMap(), null, Collections.emptySet(),
 				roster -> {
@@ -120,12 +120,12 @@ public final class RosterGolden {
 					sb.append("no usable set\n");
 					continue;
 				}
-				Dps best = result.owned.get(0);
+				Result best = result.owned.get(0);
 				sb.append(String.format("%.4f dps (max %d, %.1f%% acc) assumes: %s%n",
 					best.getDps(), best.getMaxHit(), best.getAccuracy() * 100, result.boostLabel));
 				sb.append("      worn:");
 				for (Slot slot : Slot.values()) {
-					Gear item = best.getLoadout().get(slot);
+					Gear item = best.getKit().get(slot);
 					if (item != null) {
 						sb.append(' ').append(item.label()).append(',');
 					}

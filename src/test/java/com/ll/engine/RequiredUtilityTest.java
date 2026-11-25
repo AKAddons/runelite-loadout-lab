@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import org.junit.Assert;
@@ -14,7 +14,7 @@ import org.junit.Test;
 /** Zulrah demands a recoil source; the optimizer must actually bring one. */
 public class RequiredUtilityTest {
 	private static Tables data;
-	private static Monster zulrah;
+	private static Mob zulrah;
 	private static final java.util.Set<Integer> RECOIL_IDS =
 		java.util.Set.of(2550, 20655, 20657, 28945);
 
@@ -24,15 +24,15 @@ public class RequiredUtilityTest {
 		zulrah = data.searchMonsters("zulrah", 1).get(0);
 	}
 
-	private static Dps best(Req request) {
+	private static Result best(Req request) {
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
-		Dps result = optimizer.optimize(data, request).get(0);
+		Result result = optimizer.optimize(data, request).get(0);
 		result = optimizer.fillDpsNeutralSlots(data, request, result);
 		return optimizer.ensureRequiredUtility(data, request, result);
 	}
 
-	private static boolean hasRecoil(Dps result) {
-		for (Gear item : result.getLoadout().getGear().values()) {
+	private static boolean hasRecoil(Result result) {
+		for (Gear item : result.getKit().getGear().values()) {
 			if (item != null && RECOIL_IDS.contains(item.getId())) {
 				return true;
 			}
@@ -56,8 +56,8 @@ public class RequiredUtilityTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(data.canonicalizeOwned(Map.of(20997, 1, 11212, 200, 19710, 1)), true), 1);
-		Dps result = best(req);
-		Gear ring = result.getLoadout().get(Slot.RING);
+		Result result = best(req);
+		Gear ring = result.getKit().get(Slot.RING);
 		Assert.assertNotNull(ring);
 		Assert.assertEquals(20657, ring.getId());
 	}
@@ -73,7 +73,7 @@ public class RequiredUtilityTest {
 
 	@Test
 	public void nonZulrahMonstersAreUntouchedByTheRecoilRule() {
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Assert.assertFalse(RequiredUtility.requiresRecoil(graardor));
 		Assert.assertTrue(RequiredUtility.requiresRecoil(zulrah));
 	}

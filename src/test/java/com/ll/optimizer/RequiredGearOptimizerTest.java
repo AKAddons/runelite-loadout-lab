@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -37,7 +37,7 @@ public class RequiredGearOptimizerTest {
 	}
 
 	private static Map<Style, Service.Pick> best(
-		Monster monster, Map<Integer, Integer> owned,
+		Mob monster, Map<Integer, Integer> owned,
 		Map<Style, Map<Slot, Integer>> pinnedByStyle) throws Exception {
 		Service service = new Service(data);
 		try {
@@ -48,7 +48,7 @@ public class RequiredGearOptimizerTest {
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new EnumMap<>(Style.class), -1,
-				com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP,
+				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.emptySet(), 0,
 				pinnedByStyle, null, Collections.emptySet(),
 				r -> { out.set(r); done.countDown(); });
@@ -60,12 +60,12 @@ public class RequiredGearOptimizerTest {
 	}
 
 	private static Gear shieldOf(Service.Pick sr) {
-		return sr.owned.get(0).getLoadout().get(Slot.SHIELD);
+		return sr.owned.get(0).getKit().get(Slot.SHIELD);
 	}
 
 	@Test
 	public void basiliskForcesTheGazeShieldOverADpsShield() throws Exception {
-		Monster basilisk = data.searchMonsters("basilisk", 1).get(0);
+		Mob basilisk = data.searchMonsters("basilisk", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);    // whip
 		owned.put(12954, 1);   // dragon defender - the raw dps pick
@@ -78,16 +78,16 @@ public class RequiredGearOptimizerTest {
 		Assert.assertEquals("the requirement outranks raw dps",
 			4156, shield.getId());
 		// The BiS ceiling wears it too - without it the fight is fiction.
-		Gear bisShield = melee.overallBest.getLoadout().get(Slot.SHIELD);
+		Gear bisShield = melee.overallBest.getKit().get(Slot.SHIELD);
 		Assert.assertNotNull(bisShield);
 		Assert.assertTrue("BiS complies: was " + bisShield.label(),
-			bisShield.getLname().contains("mirror")
-				|| bisShield.getLname().contains("v's shield"));
+			bisShield.getNorm().contains("mirror")
+				|| bisShield.getNorm().contains("v's shield"));
 	}
 
 	@Test
 	public void aPinOutranksTheRequirement() throws Exception {
-		Monster basilisk = data.searchMonsters("basilisk", 1).get(0);
+		Mob basilisk = data.searchMonsters("basilisk", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		owned.put(12954, 1);
@@ -110,7 +110,7 @@ public class RequiredGearOptimizerTest {
 		// Owning no acceptable item still answers - and since 2026-10-22
 		// (Andrew: "show them as necessary even when the player doesn't own
 		// those items") the set wears the mirror shield, marked not owned.
-		Monster basilisk = data.searchMonsters("basilisk", 1).get(0);
+		Mob basilisk = data.searchMonsters("basilisk", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		owned.put(12954, 1);
@@ -124,7 +124,7 @@ public class RequiredGearOptimizerTest {
 
 	@Test
 	public void harpiesNeedTheLitLanternToBeHarmedAtAll() throws Exception {
-		Monster harpie = data.searchMonsters("harpie bug swarm", 1).get(0);
+		Mob harpie = data.searchMonsters("harpie bug swarm", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);
 		owned.put(12954, 1);

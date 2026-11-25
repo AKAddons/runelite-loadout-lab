@@ -1,7 +1,7 @@
 package com.ll.engine;
 
 import com.ll.data.DataService;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +20,7 @@ class PrayerDefenceTest {
 		assertArrayEquals(new int[]{defence, magic}, PrayerBonuses.defending(style, prayer, 99, 99), style + " " + prayer);
 	}
 
-	private static Req request(Monster mob, Style style) {
+	private static Req request(Mob mob, Style style) {
 		return new Req(mob, style, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 			null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, RequirementProfile.MAXED, 10);
 	}
@@ -49,7 +49,7 @@ class PrayerDefenceTest {
 	@Test
 	@DisplayName("the defense-weighted beam builds its constants at the levels the request's prayer gives")
 	void beamUsesThePrayer() {
-		Monster moon = new DataService().load().searchMonsters("blood moon", 1).get(0);
+		Mob moon = new DataService().load().searchMonsters("blood moon", 1).get(0);
 		Req melee = request(moon, MELEE);
 		assertEquals("Zeal", melee.prayers.nameFor(MELEE), "maxed with every unlock");
 		assertEquals(123, Incoming.Prepared.of(melee).defenceLevel, "Zeal: +25% Defence");

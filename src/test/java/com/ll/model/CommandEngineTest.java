@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.optimizer.Service;
 import java.util.List;
@@ -57,13 +57,13 @@ class CommandEngineTest {
 	@Test
 	@DisplayName("select finds the mob and triggers a compute with the state's params")
 	void selectComputes() {
-		AtomicReference<Monster> computed = new AtomicReference<>();
+		AtomicReference<Mob> computed = new AtomicReference<>();
 		AtomicReference<Boolean> taskFlag = new AtomicReference<>();
 		PageState state = new PageState();
 		CommandEngine engine = new CommandEngine(data, state,
 			(mob, p, onDone) -> {
 				computed.set(mob);
-				taskFlag.set(p.onSlayerTask);
+				taskFlag.set(p.onTask);
 			}, new CaptureLink());
 
 		assertTrue(engine.execute("set-param", Map.of("param", "onTask", "value", true)),
@@ -99,7 +99,7 @@ class CommandEngineTest {
 			link);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
 		assertEquals(1, computes.get());
-		Monster mob = data.searchMonsters("zulrah", 1).get(0);
+		Mob mob = data.searchMonsters("zulrah", 1).get(0);
 		engine.onResults(mob, Map.of());
 		link.published = null;
 
@@ -273,7 +273,7 @@ class CommandEngineTest {
 			(mob, p, onDone) -> computes.incrementAndGet(),
 			link);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
-		Monster demon = data.searchMonsters("abyssal demon", 1).get(0);
+		Mob demon = data.searchMonsters("abyssal demon", 1).get(0);
 		engine.onResults(demon, Map.of());
 		flushEdt();
 		Map<String, Object> pageA = link.published;
@@ -348,7 +348,7 @@ class CommandEngineTest {
 
 		// A view-param flip is undoable too, and the published page
 		// carries the history node.
-		Monster mob = data.searchMonsters("vorkath", 1).get(0);
+		Mob mob = data.searchMonsters("vorkath", 1).get(0);
 		engine.onResults(mob, Map.of());
 		assertTrue(engine.execute("set-param", Map.of("param", "viewingBis", "value", true)));
 		assertTrue(engine.execute("undo", Map.of()));
@@ -369,7 +369,7 @@ class CommandEngineTest {
 		CommandEngine engine = new CommandEngine(data, state,
 			(mob, p, onDone) -> {
 			}, link);
-		Monster mob = data.searchMonsters("zulrah", 1).get(0);
+		Mob mob = data.searchMonsters("zulrah", 1).get(0);
 		engine.onResults(mob, Map.<Style, Service.Pick>of());
 
 		flushEdt();

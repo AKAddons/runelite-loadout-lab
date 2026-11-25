@@ -4,7 +4,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.MonsterDefences;
 import com.ll.data.MonsterOffence;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Stats;
 import java.util.Arrays;
 import java.util.List;
@@ -23,12 +23,12 @@ public class BossIncomingOverridesTest {
 			120, 43, 100, 40, 0, 0, 6, styles);
 	}
 
-	private static Monster named(String name, List<String> styles) {
+	private static Mob named(String name, List<String> styles) {
 		return versioned(name, "", styles);
 	}
 
-	private static Monster versioned(String name, String version, List<String> styles) {
-		return new Monster(1, name, version, 600, 255, 4, 250, 80, 0,
+	private static Mob versioned(String name, String version, List<String> styles) {
+		return new Mob(1, name, version, 600, 255, 4, 250, 80, 0,
 			MonsterDefences.ZERO, offence(styles),
 			java.util.Collections.emptyList(), false, "", 0);
 	}
@@ -43,7 +43,7 @@ public class BossIncomingOverridesTest {
 	}
 
 	private static Incoming.StyleThreat threat(
-		Incoming.Result result, String style) {
+		Incoming.Taken result, String style) {
 		for (Incoming.StyleThreat t : result.threats) {
 			if (t.style.toLowerCase(Locale.ROOT).equals(style)) {
 				return t;
@@ -55,7 +55,7 @@ public class BossIncomingOverridesTest {
 
 	@Test
 	public void overrideReplacesTheDerivedMaxHitWithGraardorsScripted35Ranged() {
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			named("General Graardor", Arrays.asList("Crush", "Ranged")),
 			armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertTrue(result.fullyModeled);
@@ -74,16 +74,16 @@ public class BossIncomingOverridesTest {
 		// hard [28] but has very poor accuracy" - so the model is a normal
 		// magic ACCURACY roll (magic defence gear is the real mitigation)
 		// whose damage pierces prayer entirely (field report 2026-07-17).
-		Incoming.Result tanky = Incoming.calculate(
+		Incoming.Taken tanky = Incoming.calculate(
 			named("Kraken", Arrays.asList("Typeless Magic")),
 			armour(0, 0, 0, 400, 0), 99, 99, 0);
 		Assert.assertTrue(tanky.fullyModeled);
 		Assert.assertNull(tanky.protectPrayer);
-		Assert.assertTrue(tanky.unprayedDps > 0);
-		Assert.assertEquals(tanky.unprayedDps, tanky.tot, 1e-9);
+		Assert.assertTrue(tanky.unprayed > 0);
+		Assert.assertEquals(tanky.unprayed, tanky.tot, 1e-9);
 		Assert.assertEquals(28, threat(tanky, "magic").maxHit);
 		// The accuracy roll is real: magic defence lowers the number.
-		Incoming.Result naked = Incoming.calculate(
+		Incoming.Taken naked = Incoming.calculate(
 			named("Kraken", Arrays.asList("Typeless Magic")),
 			armour(0, 0, 0, 0, 0), 99, 99, 0);
 		Assert.assertTrue(tanky.tot < naked.tot);
@@ -94,7 +94,7 @@ public class BossIncomingOverridesTest {
 		// Corporeal Beast: magic carries TRUE max 65 with prayerFactor
 		// 0.667 - whichever prayer is chosen, the prayed total must equal
 		// the per-threat identity sum and stay strictly positive.
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			named("Corporeal Beast", Arrays.asList("Crush", "Magic")),
 			armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Incoming.StyleThreat magic = threat(result, "magic");
@@ -105,12 +105,12 @@ public class BossIncomingOverridesTest {
 		}
 		Assert.assertEquals(identity, result.tot, 1e-9);
 		Assert.assertTrue(result.tot > 0);
-		Assert.assertTrue(result.tot < result.unprayedDps);
+		Assert.assertTrue(result.tot < result.unprayed);
 	}
 
 	@Test
 	public void rotationSharesWeightEachStylesContributionToTheTotal() {
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			named("General Graardor", Arrays.asList("Crush", "Ranged")),
 			armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Incoming.StyleThreat crush = threat(result, "crush");
@@ -118,7 +118,7 @@ public class BossIncomingOverridesTest {
 		Assert.assertEquals(0.667, crush.share, 1e-9);
 		Assert.assertEquals(0.333, ranged.share, 1e-9);
 		Assert.assertEquals(crush.dps * 0.667 + ranged.dps * 0.333,
-			result.unprayedDps, 1e-9);
+			result.unprayed, 1e-9);
 		// Crush is blocked, so the total is the ranged share alone.
 		Assert.assertEquals(ranged.dps * 0.333, result.tot, 1e-9);
 	}
@@ -127,7 +127,7 @@ public class BossIncomingOverridesTest {
 	public void typelessChipDamageIsModeledAsAlwaysHittingAndNeverBlocked() {
 		// King Black Dragon: dragonfire (65 and 50) is typeless - accuracy 1
 		// against any armour, contributing at its share regardless of prayer.
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			named("King Black Dragon", Arrays.asList("Stab", "Dragonfire")),
 			armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertTrue(result.fullyModeled);
@@ -141,7 +141,7 @@ public class BossIncomingOverridesTest {
 
 	@Test
 	public void monstersWithoutAnOverrideKeepTheUniformV1Model() {
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			named("Test Boss", Arrays.asList("Crush", "Ranged")),
 			armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertNull(result.overrideNote);
@@ -155,7 +155,7 @@ public class BossIncomingOverridesTest {
 		// Field bug 2026-07-17: the name-keyed whole-fight entry told every
 		// form to pray mage. Version-keyed entries give each form ITS OWN
 		// protect prayer; the bare name stays as the whole-fight fallback.
-		Incoming.Result serp = Incoming.calculate(
+		Incoming.Taken serp = Incoming.calculate(
 			versioned("Zulrah", "Serpentine", Arrays.asList("Ranged")),
 			armour(0, 0, 0, 0, 0), 99, 99, 0);
 		Assert.assertEquals("Protect from Missiles", serp.protectPrayer);
@@ -165,20 +165,20 @@ public class BossIncomingOverridesTest {
 		// savings for YOUR gear: heavy ranged defence leaves magic as the
 		// bigger threat (pray mage), heavy magic defence flips it. A
 		// symmetric offence isolates the armour-driven flip.
-		Monster tanzanite = new Monster(1, "Zulrah", "Tanzanite",
+		Mob tanzanite = new Mob(1, "Zulrah", "Tanzanite",
 			600, 255, 4, 250, 80, 0, MonsterDefences.ZERO,
 			new MonsterOffence(1, 1, 300, 300, 0, 0, 50, 0, 50, 0, 4,
 				Arrays.asList("Magic", "Ranged")),
 			java.util.Collections.emptyList(), false, "", 0);
-		Incoming.Result tanzRangedTank = Incoming.calculate(
+		Incoming.Taken tanzRangedTank = Incoming.calculate(
 			tanzanite, armour(0, 0, 0, 0, 400), 99, 99, 0);
 		Assert.assertEquals("Protect from Magic", tanzRangedTank.protectPrayer);
 		Assert.assertTrue("the unprayed half still lands", tanzRangedTank.tot > 0);
-		Incoming.Result tanzMageTank = Incoming.calculate(
+		Incoming.Taken tanzMageTank = Incoming.calculate(
 			tanzanite, armour(0, 0, 0, 400, 0), 99, 99, 0);
 		Assert.assertEquals("Protect from Missiles", tanzMageTank.protectPrayer);
 
-		Incoming.Result magma = Incoming.calculate(
+		Incoming.Taken magma = Incoming.calculate(
 			versioned("Zulrah", "Magma", Arrays.asList("Typeless")),
 			armour(0, 0, 0, 0, 0), 99, 99, 0);
 		Assert.assertNull("no prayer helps the tail slam", magma.protectPrayer);
@@ -186,7 +186,7 @@ public class BossIncomingOverridesTest {
 		// the standard play takes zero; the tooltip keeps the undodged
 		// value for context.
 		Assert.assertEquals(0.0, magma.tot, 1e-9);
-		Assert.assertEquals(0.0, magma.unprayedDps, 1e-9);
+		Assert.assertEquals(0.0, magma.unprayed, 1e-9);
 		Incoming.StyleThreat slam =
 			threat(magma, "typeless (avoidable - assumed dodged)");
 		Assert.assertEquals(30, slam.maxHit);
@@ -265,11 +265,11 @@ public class BossIncomingOverridesTest {
 	public void fullyPrayerPiercingBossesRecommendNoProtectionPrayer() {
 		// Vet'ion's lightning and shield bash are dodge-based, not prayable:
 		// no prayer recommendation, and praying changes nothing.
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			named("Vet'ion", Arrays.asList("Slash", "Magic")),
 			armour(200, 200, 200, 0, 150), 99, 99, 0);
 		Assert.assertNull(result.protectPrayer);
-		Assert.assertEquals(result.unprayedDps, result.tot, 1e-9);
+		Assert.assertEquals(result.unprayed, result.tot, 1e-9);
 		Assert.assertTrue(result.tot > 0);
 	}
 
@@ -279,14 +279,14 @@ public class BossIncomingOverridesTest {
 		// (factor 0.667). Prayed total must include the pierce-through;
 		// unprayed must use the full 65-based dps.
 		Tables data = new DataService().load();
-		Monster corp = data.searchMonsters("corporeal beast", 1).get(0);
+		Mob corp = data.searchMonsters("corporeal beast", 1).get(0);
 		// Heavy melee armour + zero magic defence: the magic saving must
 		// dominate, so Protect from Magic gets prayed and the pierce shows.
-		Incoming.Result result = Incoming.calculate(
+		Incoming.Taken result = Incoming.calculate(
 			corp, tankMeleeArmour(), 99, 99, 0);
 		Assert.assertEquals("Protect from Magic", result.protectPrayer);
 		Assert.assertTrue(result.tot > 0);
-		Assert.assertTrue(result.tot < result.unprayedDps);
+		Assert.assertTrue(result.tot < result.unprayed);
 		boolean sawPierce = false;
 		for (Incoming.StyleThreat threat : result.threats) {
 			if (threat.blocked && threat.prayerFactor > 0) {
@@ -305,8 +305,8 @@ public class BossIncomingOverridesTest {
 		// though the melee hit is bigger - the chosen prayer must be the
 		// bigger saving.
 		Tables data = new DataService().load();
-		Monster callisto = data.searchMonsters("callisto", 1).get(0);
-		Incoming.Result result = Incoming.calculate(
+		Mob callisto = data.searchMonsters("callisto", 1).get(0);
+		Incoming.Taken result = Incoming.calculate(
 			callisto, new Kit(java.util.Map.of()), 99, 99, 0);
 		Assert.assertEquals("Protect from Magic", result.protectPrayer);
 	}

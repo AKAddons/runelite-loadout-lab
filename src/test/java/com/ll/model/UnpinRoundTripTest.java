@@ -5,7 +5,7 @@ import com.ll.collection.MonsterProfileStore;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.testsupport.InMemoryConfigManager;
 import java.util.Map;
 import net.runelite.client.config.ConfigManager;
@@ -57,7 +57,7 @@ class UnpinRoundTripTest {
 		CommandEngine engine = new CommandEngine(data, new PageState(), (mob, p, onDone) -> {
 		}, new CompanionLink());
 		engine.setStoreOps(wired(store));
-		Monster araxxor = data.searchMonsters("araxxor", 1).get(0);
+		Mob araxxor = data.searchMonsters("araxxor", 1).get(0);
 		int mobId = araxxor.getId();
 		assertTrue(engine.execute("select", Map.of("id", mobId)));
 		store.pin(mobId, MonsterProfileStore.ALL, Slot.WEAPON, 4151);
@@ -84,7 +84,7 @@ class UnpinRoundTripTest {
 
 	private static int obligator() {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().startsWith("obligator") && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().startsWith("obligator") && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("no obligator")).getId();
 	}
 
@@ -97,7 +97,7 @@ class UnpinRoundTripTest {
 		}, new CompanionLink());
 		engine.setStoreOps(wired(store));
 		engine.setOwnedCheck(id -> true);
-		Monster araxxor = data.searchMonsters("araxxor", 1).get(0);
+		Mob araxxor = data.searchMonsters("araxxor", 1).get(0);
 		assertTrue(engine.execute("select", Map.of("id", araxxor.getId())));
 
 		for (String how : new String[]{"pin", "ladder-try"}) {
@@ -118,8 +118,8 @@ class UnpinRoundTripTest {
 		}, new CompanionLink());
 		engine.setStoreOps(wired(store));
 		engine.setOwnedCheck(id -> true);
-		Monster araxxor = data.searchMonsters("araxxor", 1).get(0);
-		Monster demon = data.searchMonsters("abyssal demon", 1).get(0);
+		Mob araxxor = data.searchMonsters("araxxor", 1).get(0);
+		Mob demon = data.searchMonsters("abyssal demon", 1).get(0);
 		state.selectRoster(java.util.List.of(araxxor, demon), "Custom roster", false);
 
 		for (String how : new String[]{"pin", "ladder-try"}) {

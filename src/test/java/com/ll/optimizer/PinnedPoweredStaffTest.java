@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * A weapon pin forces the slot; the set is optimised around it. */
 class PinnedPoweredStaffTest {
 	private static Tables data;
-	private static Monster zulrah;
+	private static Mob zulrah;
 
 	@BeforeAll
 	static void load() {
@@ -42,7 +42,7 @@ class PinnedPoweredStaffTest {
 	@DisplayName("a pinned warped sceptre holds the weapon slot at Zulrah with the spell on auto")
 	void autoSpell() throws Exception {
 		Service.Pick magic = magic(null);
-		assertEquals(28585, magic.owned.get(0).getLoadout().getWeapon().getId());
+		assertEquals(28585, magic.owned.get(0).getKit().weapon().getId());
 	}
 
 	@Test
@@ -52,7 +52,7 @@ class PinnedPoweredStaffTest {
 		Service.Pick magic = magic(fireBolt);
 		assertNotNull(magic);
 		assertTrue(!magic.owned.isEmpty(), "the card must still have an answer");
-		assertEquals(28585, magic.owned.get(0).getLoadout().getWeapon().getId());
+		assertEquals(28585, magic.owned.get(0).getKit().weapon().getId());
 	}
 
 	private static Service.Pick magic(Spell pinnedSpell) throws Exception {
@@ -71,7 +71,7 @@ class PinnedPoweredStaffTest {
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, zulrah, Levels.MAXED, Levels.MAXED,
 				Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, "",
-				Collections.emptySet(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+				Collections.emptySet(), -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 				byStyle, pinnedSpell, results -> {
 					out.set(results);
 					done.countDown();

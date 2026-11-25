@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -29,7 +29,7 @@ public class WardenCoreSpecTest {
 	@Test
 	public void ddsSpecSurfacesAtTheCore() throws Exception {
 		Tables data = new DataService().load();
-		Monster core = data.searchMonsters("tumeken's warden", 8).stream()
+		Mob core = data.searchMonsters("tumeken's warden", 8).stream()
 			.filter(m -> m.getVersion().startsWith("Core-ejected"))
 			.findFirst().orElseThrow();
 
@@ -37,13 +37,13 @@ public class WardenCoreSpecTest {
 		Gear whip = null;
 		Gear chally = null;
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals("dragon dagger") && g.isStandardGear()) {
+			if (g.getNorm().equals("dragon dagger") && g.isStandardGear()) {
 				dds = g;
 			}
-			if (g.getLname().equals("abyssal whip")) {
+			if (g.getNorm().equals("abyssal whip")) {
 				whip = g;
 			}
-			if (g.getLname().equals("crystal halberd") && g.isStandardGear()) {
+			if (g.getNorm().equals("crystal halberd") && g.isStandardGear()) {
 				chally = g;
 			}
 		}
@@ -66,7 +66,7 @@ public class WardenCoreSpecTest {
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
 			RequirementProfile.MAXED, new Owned(owned, true), 1,
 			false, false, "", excludedByStyle, -1,
-			com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP,
+			com.ll.engine.Req.RISK_GP,
 			false, false, Collections.emptySet(), 0,
 			Collections.emptyMap(), null, Collections.emptySet(),
 			results -> {
@@ -80,7 +80,7 @@ public class WardenCoreSpecTest {
 			melee.specWeapon);
 		Assert.assertTrue("the classic dump must be the pick, was: "
 				+ melee.specWeapon.label(),
-			melee.specWeapon.getLname().startsWith("dragon dagger"));
+			melee.specWeapon.getNorm().startsWith("dragon dagger"));
 		Assert.assertTrue("the spec must price a positive win-over-replacement",
 			melee.sda > 0);
 	}

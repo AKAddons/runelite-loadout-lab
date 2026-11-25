@@ -40,7 +40,7 @@ public static String with(String spec, String key, int n) {
 
 // The monster with the spec's drains on it; itself when there is nothing
 // to apply or it is already drained (apply to the undrained row only).
-public static Monster apply(Monster mob, String spec) {
+public static Mob apply(Mob mob, String spec) {
     Map<String, Integer> n = parse(spec);
     if (mob == null || n.isEmpty() || !mob.team.isEmpty()) return mob;
     int floor = DefenceFloors.floorFor(mob), base = mob.defence, def = base, magic = mob.magic;
@@ -52,7 +52,7 @@ public static Monster apply(Monster mob, String spec) {
     for (int i = n.getOrDefault("elderMaul", 0); i > 0; i--) def = max(floor, def - def * 35 / 100);
     for (int i = n.getOrDefault("dwh", 0); i > 0; i--) def = max(floor, def - def * 3 / 10);
     // Arclight and emberlight measure off the BASE level, more on a demon.
-    int demon = mob.hasAttribute("demon") ? 1 : 0;
+    int demon = mob.is("demon") ? 1 : 0;
     def = max(floor, def - n.getOrDefault("arclight", 0) * ((1 + demon) * base / 20 + 1));
     def = max(floor, def - n.getOrDefault("emberlight", 0) * ((1 + 2 * demon) * base / 20 + 1));
     for (int i = n.getOrDefault("tonalztic", 0); i > 0; i--) def = max(floor, def - magic / 8);
@@ -63,7 +63,7 @@ public static Monster apply(Monster mob, String spec) {
     dmg = def > 0 ? 0 : dmg - start;
     for (int level : new int[]{mob.offence.strengthLevel, mob.offence.attackLevel}) dmg = level > dmg ? 0 : dmg - level;
     magic = max(0, magic - dmg);
-    Monster out = mob.withDefence(def);
+    Mob out = mob.withDefence(def);
     out.magic = magic;
     out.team = spec;
     return out;

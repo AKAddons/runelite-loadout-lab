@@ -53,12 +53,12 @@ class KillTimeTest {
 	void statistical() {
 		Kill t = Kill.table(500, 0.7, 40, 4, 0.7 * 20 / 2.4, 0, 0);
 		double before05 = 0, before95 = 0, at05 = 0, at95 = 0;
-		for (int tick = 0; tick < t.pmf.length; tick++) {
+		for (int tick = 0; tick < t.dist.length; tick++) {
 			double s = tick * Kill.TICK;
-			if (s < t.p05) before05 += t.pmf[tick];
-			if (s <= t.p05) at05 += t.pmf[tick];
-			if (s < t.p95) before95 += t.pmf[tick];
-			if (s <= t.p95) at95 += t.pmf[tick];
+			if (s < t.p05) before05 += t.dist[tick];
+			if (s <= t.p05) at05 += t.dist[tick];
+			if (s < t.p95) before95 += t.dist[tick];
+			if (s <= t.p95) at95 += t.dist[tick];
 		}
 		assertTrue(before05 < 0.05 && at05 >= 0.05, before05 + " " + at05);
 		assertTrue(before95 < 0.95 && at95 >= 0.95, before95 + " " + at95);

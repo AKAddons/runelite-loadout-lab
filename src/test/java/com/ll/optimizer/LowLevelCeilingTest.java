@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
@@ -60,7 +60,7 @@ class LowLevelCeilingTest {
 	@Test
 	@DisplayName("the BiS ceiling never names gear the player cannot equip")
 	void ceilingRespectsThePlayersRequirements() throws Exception {
-		Monster obor = data.searchMonsters("obor", 1).get(0);
+		Mob obor = data.searchMonsters("obor", 1).get(0);
 		RequirementProfile fresh = freshAccount();
 		Levels levels = new Levels(10, 1, 1, 10, 1, 1, 1);
 
@@ -73,7 +73,7 @@ class LowLevelCeilingTest {
 				levels, levels, Prayers.ALL,
 				fresh, new Owned(new HashMap<>(), true), 0,
 				false, false, "", new EnumMap<>(Style.class), -1,
-				Req.DEFAULT_RISK_BUDGET_GP, false, false,
+				Req.RISK_GP, false, false,
 				Collections.emptySet(), 0,
 				Collections.emptyMap(), null, 0, Collections.emptySet(),
 				r -> {
@@ -87,7 +87,7 @@ class LowLevelCeilingTest {
 			assertNotNull(melee.overallBest, "no game-best set for Obor");
 
 			for (Slot slot : Slot.values()) {
-				Gear worn = melee.overallBest.getLoadout().get(slot);
+				Gear worn = melee.overallBest.getKit().get(slot);
 				if (worn == null) {
 					continue;
 				}

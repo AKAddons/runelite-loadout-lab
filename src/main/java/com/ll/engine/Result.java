@@ -4,8 +4,8 @@ import lombok.*;
 import java.util.List;
 
 @Getter
-public class Dps {
-public Kit loadout;
+public class Result {
+public Kit kit;
 public double dps;
 // DPS net of the boss's heal off this set - the dps where nothing
 // heals; what every ranking reads (ISS-01M6415DTE84ZZ45C4YD3MZRBJ).
@@ -35,22 +35,22 @@ public boolean antifireAssumed;
 @With
 public double[] hd;
 
-Dps( Kit loadout, double dps, double accuracy, double eh, int maxHit, int attackSpeed,
+Result( Kit kit, double dps, double accuracy, double eh, int maxHit, int attackSpeed,
     String attackType, long ar, long dr) {
-    this(loadout, dps, accuracy, eh, maxHit, attackSpeed, attackType, ar, dr, loadout == null ? 0 : loadout.cost, "");
+    this(kit, dps, accuracy, eh, maxHit, attackSpeed, attackType, ar, dr, kit == null ? 0 : kit.cost, "");
 }
 
-Dps( Kit loadout, double dps, double accuracy, double eh, int maxHit, int attackSpeed,
+Result( Kit kit, double dps, double accuracy, double eh, int maxHit, int attackSpeed,
     String attackType, long ar, long dr, int purchaseCost, String spellName) {
-    this(loadout, dps, dps, accuracy, eh, maxHit, attackSpeed, attackType,
+    this(kit, dps, dps, accuracy, eh, maxHit, attackSpeed, attackType,
         ar, dr, purchaseCost, spellName, List.of(), false, null);
 }
 
-Dps( Kit loadout, double dps, double net, double accuracy, double eh, int maxHit, int attackSpeed,
+Result( Kit kit, double dps, double net, double accuracy, double eh, int maxHit, int attackSpeed,
     String attackType, long ar, long dr, int purchaseCost, String spellName,
     List<String> countedBonuses, boolean antifireAssumed, double[] hd) {
     this.hd = hd;
-    this.loadout = loadout;
+    this.kit = kit;
     this.dps = dps;
     this.net = net;
     this.accuracy = accuracy;
@@ -70,7 +70,7 @@ Dps( Kit loadout, double dps, double net, double accuracy, double eh, int maxHit
 // The higher-NET-dps of two nullable results; the first wins ties. The
 // one comparison rule for "keep the better candidate" - previously
 // duplicated by Calc and LoadoutOptimizer.
-public static Dps better(Dps first, Dps second) {
+public static Result better(Result first, Result second) {
     if (second == null) return first;
     if (first == null || second.net > first.net) return second;
     return first;
@@ -80,8 +80,8 @@ public static Dps better(Dps first, Dps second) {
 // Calc.calculate() (Zulrah cap, vent one-shot, nibbler trio,
 // Salarin flat, Verac proc) change only these four numbers and the
 // distribution behind them.
-Dps withHit(double dps, double accuracy, double eh, int maxHit, double[] dist) {
-    return new Dps(loadout, dps, dps, accuracy, eh, maxHit, attackSpeed,
+Result withHit(double dps, double accuracy, double eh, int maxHit, double[] dist) {
+    return new Result(kit, dps, dps, accuracy, eh, maxHit, attackSpeed,
         attackType, ar, dr, purchaseCost, spellName, countedBonuses, antifireAssumed, dist);
 }
 

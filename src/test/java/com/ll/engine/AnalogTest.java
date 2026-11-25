@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.Map;
 import org.junit.Assert;
 import org.junit.BeforeClass;
@@ -12,7 +12,7 @@ import org.junit.Test;
 /** Stat-identical analogs (god d'hide) must track what the player owns. */
 public class AnalogTest {
 	private static Tables data;
-	private static Monster callisto;
+	private static Mob callisto;
 
 	@BeforeClass
 	public static void load() {
@@ -30,9 +30,9 @@ public class AnalogTest {
 		// Mirror production: the dps-neutral fill is what populates a head
 		// slot the raw beam legally leaves empty (post Summer Sweep-Up
 		// 2026-07-22, every risk-surviving ranged head is dps-neutral here).
-		Dps best = optimizer.fillDpsNeutralSlots(data, req,
+		Result best = optimizer.fillDpsNeutralSlots(data, req,
 			optimizer.optimize(data, req).get(0));
-		return best.getLoadout().get(com.ll.data.Slot.HEAD);
+		return best.getKit().get(com.ll.data.Slot.HEAD);
 	}
 
 	@Test
@@ -77,15 +77,15 @@ public class AnalogTest {
 		owned.put(4151, 1);   // abyssal whip
 		owned.put(20235, 1);  // ancient blessing (+1, tradeable)
 		owned.put(22947, 1);  // rada's blessing 4 (+2, untradeable)
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Req req = TestRequests.of(goblin, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(data.canonicalizeOwned(owned), true), 1);
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
-		Dps best = optimizer.fillDpsNeutralSlots(data, req,
+		Result best = optimizer.fillDpsNeutralSlots(data, req,
 			optimizer.optimize(data, req).get(0));
-		Gear ammo = best.getLoadout().get(com.ll.data.Slot.AMMO);
+		Gear ammo = best.getKit().get(com.ll.data.Slot.AMMO);
 		Assert.assertNotNull(ammo);
 		Assert.assertEquals("Rada's blessing 4", ammo.getName());
 	}

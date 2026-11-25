@@ -32,11 +32,11 @@ class RiskCapAdoptTest {
         for (String name : BANK) {
             for (Slot slot : Slot.values()) {
                 for (Gear item : data.getGearItems(slot)) {
-                    if (item.getLname().startsWith(name.toLowerCase())) bank.put(item.getId(), 1);
+                    if (item.getNorm().startsWith(name.toLowerCase())) bank.put(item.getId(), 1);
                 }
             }
         }
-        Monster mob = data.getMonsters().stream()
+        Mob mob = data.getMonsters().stream()
             .filter(m -> m.getName().equalsIgnoreCase("Crazy archaeologist")).findFirst().orElseThrow(AssertionError::new);
         var done = new CompletableFuture<Map<Style, Service.Pick>>();
         ServiceCalls.bestPerStyle(new Service(data), mob, Levels.MAXED, Levels.MAXED,
@@ -44,9 +44,9 @@ class RiskCapAdoptTest {
             false, false, "", Set.of(), 4, 75_000, false, Set.of(), 0, done::complete);
         Map<Style, Service.Pick> results = done.get(5, TimeUnit.MINUTES);
         for (Style style : Style.concreteValues()) {
-            List<Dps> owned = results.get(style).owned;
+            List<Result> owned = results.get(style).owned;
             assertFalse(owned.isEmpty(), style + " has a set");
-            long risk = PvpRisk.riskGp(owned.get(0).getLoadout(), null, 4);
+            long risk = PvpRisk.riskGp(owned.get(0).getKit(), null, 4);
             assertTrue(risk <= 75_000, style + " risks " + risk + " gp");
         }
     }

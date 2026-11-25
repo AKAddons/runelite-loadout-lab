@@ -3,7 +3,7 @@ package com.ll.model;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.WildernessMonsters;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
@@ -43,13 +43,13 @@ class BisBorderTest {
 	}
 
 	private static Service.Pick magicAtFrostNagua(Map<Integer, Integer> owned) throws Exception {
-		Monster mob = data.searchMonsters("frost nagua", 1).get(0);
+		Mob mob = data.searchMonsters("frost nagua", 1).get(0);
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			com.ll.engine.ComputeParams p = new com.ll.engine.ComputeParams();
-			p.inWilderness = WildernessMonsters.isExclusive(mob);
+			p.wild = WildernessMonsters.isExclusive(mob);
 			service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, new Owned(owned, true), 1, p,
 				Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
@@ -80,8 +80,8 @@ class BisBorderTest {
 		owned.put(PURGING_STAFF, 1);
 		owned.put(OCCULT, 1);
 		Service.Pick result = magicAtFrostNagua(owned);
-		assertEquals(OCCULT, result.owned.get(0).getLoadout().get(Slot.NECK).getId());
-		assertEquals(OCCULT, result.overallBest.getLoadout().get(Slot.NECK).getId(),
+		assertEquals(OCCULT, result.owned.get(0).getKit().get(Slot.NECK).getId());
+		assertEquals(OCCULT, result.overallBest.getKit().get(Slot.NECK).getId(),
 			"game best (a Shadow) wears the occult");
 		assertTrue(result.beaten.contains(Slot.NECK), "the neck is beaten in the Fire Bolt set");
 		assertFalse(neckBordered(result, owned), "no gold border on the occult");
@@ -94,7 +94,7 @@ class BisBorderTest {
 		owned.put(SHADOW, 1);
 		owned.put(OCCULT, 1);
 		Service.Pick result = magicAtFrostNagua(owned);
-		assertEquals(SHADOW, result.owned.get(0).getLoadout().getWeapon().getId());
+		assertEquals(SHADOW, result.owned.get(0).getKit().weapon().getId());
 		assertFalse(result.beaten.contains(Slot.NECK));
 		assertTrue(neckBordered(result, owned), "nothing beats the occult here");
 	}

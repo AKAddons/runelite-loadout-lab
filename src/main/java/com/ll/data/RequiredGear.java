@@ -48,7 +48,7 @@ public static class Rule {
                 version = spec.substring(hash + 1);
             }
             for (Gear item : data.gearItems) {
-                if (item.lname.equals(name) && item.standardGear
+                if (item.norm.equals(name) && item.standardGear
                     && (version == null || version.equals(item.version))) {
                     out.add(item.id);
                 }
@@ -133,12 +133,12 @@ static {
 }
 
 // The fight's swap rules (ISS-01M5VCXYGF51P5NJCDNC1QJZD1): Cerberus' spectral spirit shield.
-public static List<Carried> swaps(Monster monster) {
-    return monster == null ? List.of() : SWAPS_BY_NAME.getOrDefault(monster.lname, List.of());
+public static List<Carried> swaps(Mob monster) {
+    return monster == null ? List.of() : SWAPS_BY_NAME.getOrDefault(monster.norm, List.of());
 }
 
 // Every swap id for the monster, each rule's best first.
-public static List<Integer> swapIds(Monster monster) {
+public static List<Integer> swapIds(Mob monster) {
     List<Integer> out = new ArrayList<>();
     for (Carried rule : swaps(monster)) {
         for (int[] ids : rule.ids) for (int id : ids) out.add(id);
@@ -157,28 +157,28 @@ public static String swapNote(int id) {
 }
 
 // A fight whose prayer drain is demonic: Ward of Arceuus rides the trip (ISS-01M5VCXYGF51P5NJCDNC1QJZD1).
-public static boolean ward(Monster monster) { return monster != null && WARD.contains(monster.lname); }
+public static boolean ward(Mob monster) { return monster != null && WARD.contains(monster.norm); }
 
 // The requirement for this monster, or null. Name-keyed like the
 // notes, so RequiredGearTest pins every key against loaded rows.
 // Every rule for the monster (a full armour set is one rule per slot).
-public static List<Rule> rulesFor(Monster monster) {
-    return monster == null ? List.of() : BY_NAME.getOrDefault(monster.lname, List.of());
+public static List<Rule> rulesFor(Mob monster) {
+    return monster == null ? List.of() : BY_NAME.getOrDefault(monster.norm, List.of());
 }
 
 // The rules still standing once the player's waivers lift theirs.
-public static List<Rule> rulesFor(Monster monster, Set<String> waivers) {
+public static List<Rule> rulesFor(Mob monster, Set<String> waivers) {
     return rulesFor(monster).stream().filter(rule -> rule.waivedBy == null || waivers == null
         || !waivers.contains(rule.waivedBy)).collect(Collectors.toList());
 }
 
 // slot -> acceptable ids, empty when nothing is required.
-public static Map<Slot, Set<Integer>> requiredIds(Monster monster, Tables data) {
+public static Map<Slot, Set<Integer>> requiredIds(Mob monster, Tables data) {
     return requiredIds(monster, data, Set.of());
 }
 
 // slot -> acceptable ids, the waived rules lifted.
-public static Map<Slot, Set<Integer>> requiredIds(Monster monster, Tables data, Set<String> waivers) {
+public static Map<Slot, Set<Integer>> requiredIds(Mob monster, Tables data, Set<String> waivers) {
     Map<Slot, Set<Integer>> out = new EnumMap<>(Slot.class);
     for (Rule rule : rulesFor(monster, waivers)) out.put(rule.slot, rule.ids(data));
     return out;
@@ -188,10 +188,10 @@ public static Map<Slot, Set<Integer>> requiredIds(Monster monster, Tables data, 
 // the best one you own, else the best one there is, flagged unowned
 // (Andrew 2026-10-22: "show them as necessary even when the player
 // doesn't own those items"). Each row: id, name, qty, why, owned.
-public static List<Map> carriedPicks(Monster monster, IntPredicate owns) {
+public static List<Map> carriedPicks(Mob monster, IntPredicate owns) {
     List<Map> out = new ArrayList<>();
     if (monster == null) return out;
-    for (Carried rule : CARRIED_BY_NAME.getOrDefault(monster.lname, List.of())) {
+    for (Carried rule : CARRIED_BY_NAME.getOrDefault(monster.norm, List.of())) {
         int pick = -1;
         for (int i = 0; i < rule.ids.size() && pick < 0; i++) {
             for (int id : rule.ids.get(i)) {

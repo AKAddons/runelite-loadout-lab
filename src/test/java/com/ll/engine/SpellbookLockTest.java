@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import org.junit.Assert;
 import org.junit.Test;
@@ -19,7 +19,7 @@ public class SpellbookLockTest {
 
 	@Test
 	public void lockRestrictsAutoSpellToTheChosenBook() {
-		Monster td = data().searchMonsters("tormented demon", 1).get(0);
+		Mob td = data().searchMonsters("tormented demon", 1).get(0);
 		Req base = new Req(
 			td, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
@@ -27,19 +27,19 @@ public class SpellbookLockTest {
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
 
 		// Unlocked vs demons: arceuus demonbane or a powered staff wins.
-		Dps any = new LoadoutOptimizer().optimize(data(), base).get(0);
+		Result any = new LoadoutOptimizer().optimize(data(), base).get(0);
 		Assert.assertTrue(any.getSpellName() == null
 			|| any.getSpellName().contains("Demonbane"));
 
 		// Locked to standard: no arceuus spell may appear.
-		Dps standard = new LoadoutOptimizer().optimize(data(),
+		Result standard = new LoadoutOptimizer().optimize(data(),
 			base.withSpellbookLock("standard")).get(0);
 		if (standard.getSpellName() != null) {
 			Assert.assertEquals("standard", bookOf(standard.getSpellName()));
 		}
 
 		// Locked to ancient: the pick is an ancient spell or a powered staff.
-		Dps ancient = new LoadoutOptimizer().optimize(data(),
+		Result ancient = new LoadoutOptimizer().optimize(data(),
 			base.withSpellbookLock("ancient")).get(0);
 		if (ancient.getSpellName() != null) {
 			Assert.assertEquals("ancient", bookOf(ancient.getSpellName()));
@@ -48,7 +48,7 @@ public class SpellbookLockTest {
 
 	@Test
 	public void purgingStaffAutocastsAncientsAndNoSpellMeansNoResult() {
-		Monster graardor = data().searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data().searchMonsters("general graardor", 1).get(0);
 		java.util.Map<Integer, Integer> owned = new java.util.HashMap<>();
 		data().getGearItems().stream().filter(g -> g.getName().equalsIgnoreCase("Purging staff"))
 			.findFirst().ifPresent(g -> owned.put(g.getId(), 1));
@@ -65,7 +65,7 @@ public class SpellbookLockTest {
 			CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), RequirementProfile.MAXED, 1)
 			.withSpellbookLock("ancient");
-		List<Dps> results = new LoadoutOptimizer().optimize(data(), ancientLock);
+		List<Result> results = new LoadoutOptimizer().optimize(data(), ancientLock);
 		// The purging staff CAN autocast ancients - a real barrage result,
 		// never a spell-less max-0 garbage row (the field 0.04-dps report).
 		Assert.assertFalse(results.isEmpty());
@@ -85,15 +85,15 @@ public class SpellbookLockTest {
 		// eye of ayak, sending it down the autocast path. A powered staff
 		// result carries no spell name.
 		com.ll.data.Tables data = new com.ll.data.DataService().load();
-		com.ll.data.Monster zulrah = data.searchMonsters("zulrah", 1).get(0);
+		com.ll.data.Mob zulrah = data.searchMonsters("zulrah", 1).get(0);
 		java.util.Map<Integer, Integer> owned = java.util.Map.of(31113, 1); // eye of ayak (charged)
 		Req req = TestRequests.of(zulrah, Style.MAGIC,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new com.ll.engine.Owned(data.canonicalizeOwned(owned), true), 1);
-		java.util.List<Dps> out = new LoadoutOptimizer().optimize(data, req);
+		java.util.List<Result> out = new LoadoutOptimizer().optimize(data, req);
 		org.junit.Assert.assertFalse(out.isEmpty());
-		org.junit.Assert.assertEquals("Eye of Ayak", out.get(0).getLoadout().getWeapon().getName());
+		org.junit.Assert.assertEquals("Eye of Ayak", out.get(0).getKit().weapon().getName());
 		org.junit.Assert.assertNull("powered staff results carry no spell name",
 			out.get(0).getSpellName());
 		org.junit.Assert.assertTrue(out.get(0).getDps() > 0);

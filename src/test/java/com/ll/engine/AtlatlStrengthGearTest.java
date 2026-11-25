@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ class AtlatlStrengthGearTest {
 	private static final int ECLIPSE_ATLATL = 29000;
 	private static final int ATLATL_DART = 28991;
 	private static Tables data;
-	private static Monster gorilla;
+	private static Mob gorilla;
 
 	@BeforeAll
 	static void load() {
@@ -41,13 +41,13 @@ class AtlatlStrengthGearTest {
 
 	private static Gear item(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
 	private static Gear item(String name, String version) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && version.equalsIgnoreCase(g.getVersion()))
+			.filter(g -> g.getNorm().equals(name) && version.equalsIgnoreCase(g.getVersion()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name + " " + version));
 	}
 
@@ -74,7 +74,7 @@ class AtlatlStrengthGearTest {
 	}
 
 	private static boolean holds(List<Gear> pool, String name) {
-		return pool.stream().anyMatch(g -> g != null && g.getLname().equals(name));
+		return pool.stream().anyMatch(g -> g != null && g.getNorm().equals(name));
 	}
 
 	@Test
@@ -104,14 +104,14 @@ class AtlatlStrengthGearTest {
 		g.put(Slot.RING, item("ultor ring"));
 		g.put(Slot.CAPE, item("infernal cape"));
 		g.put(Slot.FEET, item("primordial boots"));
-		Dps handBuilt = new Calc().calculate(request, new Kit(g));
+		Result handBuilt = new Calc().calculate(request, new Kit(g));
 
-		List<Dps> best = new LoadoutOptimizer().optimize(data, request);
+		List<Result> best = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(best.isEmpty());
-		Dps winner = best.get(0);
-		assertEquals(ECLIPSE_ATLATL, winner.getLoadout().getWeapon().getId(),
-			"the atlatl, not " + winner.getLoadout().getWeapon().getName() + " at " + winner.getDps());
-		assertEquals(ATLATL_DART, winner.getLoadout().get(Slot.AMMO).getId(), "its darts in the ammo slot");
+		Result winner = best.get(0);
+		assertEquals(ECLIPSE_ATLATL, winner.getKit().weapon().getId(),
+			"the atlatl, not " + winner.getKit().weapon().getName() + " at " + winner.getDps());
+		assertEquals(ATLATL_DART, winner.getKit().get(Slot.AMMO).getId(), "its darts in the ammo slot");
 		assertTrue(winner.getDps() >= handBuilt.getDps() - 1e-6,
 			"the search reaches the strength set: " + winner.getDps() + " vs hand-built " + handBuilt.getDps());
 	}

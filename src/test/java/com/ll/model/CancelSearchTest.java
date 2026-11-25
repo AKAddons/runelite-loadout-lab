@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -55,7 +55,7 @@ class CancelSearchTest {
 			},
 			link);
 		engine.setStoreOps(new TestStoreOps());
-		Monster cerberus = data.searchMonsters("cerberus", 1).get(0);
+		Mob cerberus = data.searchMonsters("cerberus", 1).get(0);
 		assertTrue(engine.execute("select", Map.of("id", cerberus.getId())));
 		flush();
 		assertNotNull(state.mob(), "a search is in flight");

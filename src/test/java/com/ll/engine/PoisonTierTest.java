@@ -30,7 +30,7 @@ class PoisonTierTest {
 	void tiersParse() {
 		int[] tiers = new int[4];
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals("dragon dagger")) {
+			if (item.getNorm().equals("dragon dagger")) {
 				tiers[item.poisonTier()]++;
 			}
 		}
@@ -49,10 +49,10 @@ class PoisonTierTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, owned, RequirementProfile.MAXED, 1);
 
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(results.isEmpty());
-		Gear weapon = results.get(0).getLoadout().get(Slot.WEAPON);
-		assertEquals("dragon dagger", weapon.getLname());
+		Gear weapon = results.get(0).getKit().get(Slot.WEAPON);
+		assertEquals("dragon dagger", weapon.getNorm());
 		assertEquals(3, weapon.poisonTier(),
 			"expected the p++ tier, got version: " + weapon.getVer());
 	}

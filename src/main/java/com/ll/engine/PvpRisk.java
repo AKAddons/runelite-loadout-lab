@@ -52,7 +52,7 @@ public static class Assessment {
 
     public long valueOf(Gear item) {
         Long value = byId.get(item.id);
-        return value == null ? item.getPriceOrZero() : value;
+        return value == null ? item.cost() : value;
     }
 }
 
@@ -75,22 +75,22 @@ public static int ks(int pvpMode, boolean protectItem, boolean skulled) {
 // default 3-item protection is gone (1 item with Protect Item). Maps
 // the caller's kept-slot count onto the skulled reality; a count
 // already skulled (0 or 1, the Skulled chip) stands as it is.
-static int effectiveKeptSlots(Kit loadout, int ks) {
+static int effectiveKeptSlots(Kit kit, int ks) {
     if (ks < 3) return ks;
-    Gear neck = loadout.get(Slot.NECK);
-    if (neck != null && "amulet of avarice".equals(neck.lname)) return ks - 3;
+    Gear neck = kit.get(Slot.NECK);
+    if (neck != null && "amulet of avarice".equals(neck.norm)) return ks - 3;
     return ks;
 }
 
 // The carried spec weapon is already on the character (the same
 // item id sits in a worn slot) - it must be counted ONCE.
-static boolean alreadyWorn(Kit loadout, Gear spec) {
+static boolean alreadyWorn(Kit kit, Gear spec) {
     if (spec == null) return false;
-    for (Gear worn : loadout.getGear().values()) if (worn != null && worn.id == spec.id) return true;
+    for (Gear worn : kit.getGear().values()) if (worn != null && worn.id == spec.id) return true;
     return false;
 }
 
-public static Assessment assess(Kit loadout, Gear cspec, int ks) {
+public static Assessment assess(Kit kit, Gear cspec, int ks) {
     // The protection pool: everything that would be LOST unprotected -
     // tradeables at GE value, convert-class untradeables (slayer helm,
     // crystal, treads...) at their component value. Break/mangle fees
@@ -98,15 +98,15 @@ public static Assessment assess(Kit loadout, Gear cspec, int ks) {
     List<Gear> pool = new ArrayList<>();
     List<Charge> charges = new ArrayList<>();
     Map<Integer, Long> byId = new HashMap<>();
-    for (Gear item : loadout.getGear().values()) sort(item, pool, charges, byId);
+    for (Gear item : kit.getGear().values()) sort(item, pool, charges, byId);
     // A spec weapon that is ALREADY WORN is the same physical item -
     // wielding what you spec with is normal, but charging the death
     // for it twice is not (field report 2026-08-22: the Accursed
     // sceptre appeared twice in one lost list).
-    if (!alreadyWorn(loadout, cspec)) sort(cspec, pool, charges, byId);
+    if (!alreadyWorn(kit, cspec)) sort(cspec, pool, charges, byId);
     pool.sort(Comparator.comparingLong((Gear g) -> byId.getOrDefault(g.id, 0L)).reversed());
     charges.sort(Comparator.comparingLong((Charge c) -> c.costGp).reversed());
-    int keep = max(0, effectiveKeptSlots(loadout, ks));
+    int keep = max(0, effectiveKeptSlots(kit, ks));
     List<Gear> kept = new ArrayList<>(pool.subList(0, min(keep, pool.size())));
     List<Gear> lost = new ArrayList<>(pool.subList(min(keep, pool.size()), pool.size()));
     long risk = 0;
@@ -120,8 +120,8 @@ public static Assessment assess(Kit loadout, Gear cspec, int ks) {
 // set, where the full assessment allocated its way to the top of the
 // profile. Identity: riskGp = (pool total - top ks pool values)
 // + fees; ties in the value ranking cannot change either sum.
-public static long riskGp(Kit loadout, Gear cspec, int ks) {
-    int keep = max(0, effectiveKeptSlots(loadout, ks));
+public static long riskGp(Kit kit, Gear cspec, int ks) {
+    int keep = max(0, effectiveKeptSlots(kit, ks));
     // The largest `keep` pool values seen so far, ascending (top[0] is
     // the smallest of them); a worn set is at most 11 items + the spec.
     long[] top = new long[min(keep, 12)];
@@ -133,7 +133,7 @@ public static long riskGp(Kit loadout, Gear cspec, int ks) {
         // The worn slots, then the carried spec weapon under the same
         // single-count rule as assess() - the beam's filter must price a
         // death identically to the line the card shows.
-        Gear item = i < slots.length ? loadout.get(slots[i]) : alreadyWorn(loadout, cspec) ? null : cspec;
+        Gear item = i < slots.length ? kit.get(slots[i]) : alreadyWorn(kit, cspec) ? null : cspec;
         long value = poolValue(item);
         if (value < 0) {
             // Mirror sort(): the fee is gp cost PLUS rebuild friction,
@@ -166,10 +166,10 @@ public static long riskGp(Kit loadout, Gear cspec, int ks) {
 // (count of strictly-greater values, plus equal values earlier in pool
 // order). The friction-only no-flag case is the old risksRebuild(), now
 // a test-local delegate in PvpRiskTest.
-static boolean risksUnprotected(Kit loadout, Gear cspec,
+static boolean risksUnprotected(Kit kit, Gear cspec,
     int ks, Set<Integer> pinnedIds, Set<Integer> protectIds) {
     boolean anyProtected = mustProtect(cspec, pinnedIds, protectIds);
-    for (Slot slot : Slot.values()) anyProtected |= mustProtect(loadout.get(slot), pinnedIds, protectIds);
+    for (Slot slot : Slot.values()) anyProtected |= mustProtect(kit.get(slot), pinnedIds, protectIds);
     if (!anyProtected) return false;
     // Pool values in assess()'s pool order: worn slots, then the spec.
     // A worn set is at most 11 items + the carried spec weapon.
@@ -186,14 +186,14 @@ static boolean risksUnprotected(Kit loadout, Gear cspec,
         // gear past the kept slots and made the beam veto sets the card
         // shows as fully protected - the display-vs-beam divergence this
         // rule exists to prevent.
-        Gear item = i < slots.length ? loadout.get(slots[i]) : alreadyWorn(loadout, cspec) ? null : cspec;
+        Gear item = i < slots.length ? kit.get(slots[i]) : alreadyWorn(kit, cspec) ? null : cspec;
         int fate = offerRebuild(item, values, count, pinnedIds, protectIds);
         if (fate < 0) return true; // unpinned non-poolable must-protect: never kept
         frictionAt |= (fate & 1) << count;
         count += fate >> 1;
     }
     if (frictionAt == 0) return false;
-    int keep = max(0, effectiveKeptSlots(loadout, ks));
+    int keep = max(0, effectiveKeptSlots(kit, ks));
     for (int i = 0; i < count; i++) {
         if ((frictionAt & (1 << i)) == 0) continue;
         int ahead = 0;
@@ -237,7 +237,7 @@ static int offerRebuild(Gear item, long[] values, int count, Set<Integer> pinned
 static long poolValue(Gear item) {
     if (item == null) return -1; // costFor(null) == 0
     if (dod(item)) return -1; // always a charge, never poolable
-    if (item.tradeable) return item.getPriceOrZero();
+    if (item.tradeable) return item.cost();
     long cost = costFor(item);
     if (cost <= 0) return -1; // costs nothing either way
     // Convertibles ride the kept-slot pool at component value PLUS the

@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,7 +37,7 @@ class VanstromFlailTest {
 		data = new DataService().load();
 	}
 
-	private static Monster vanstrom() {
+	private static Mob vanstrom() {
 		return data.searchMonsters("vanstrom klause", 10).stream()
 			.filter(m -> m.getId() == VANSTROM_SOTF).findFirst()
 			.orElseThrow(() -> new AssertionError("corpus is missing Vanstrom Klause (Sins of the Father)"));
@@ -45,7 +45,7 @@ class VanstromFlailTest {
 
 	private static Gear named(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
@@ -71,10 +71,10 @@ class VanstromFlailTest {
 	@Test
 	@DisplayName("an ironman owning the blisterwood flail gets a melee set for Vanstrom (Sins of the Father) that wields it")
 	void ironmanMeleeSetWieldsTheFlail() {
-		List<Dps> melee = new LoadoutOptimizer().optimize(data,
+		List<Result> melee = new LoadoutOptimizer().optimize(data,
 			request(Style.MELEE, CandidateMode.OWNED_ONLY, Map.of(BLISTERWOOD_FLAIL, 1)));
 		assertFalse(melee.isEmpty(), "a melee set exists");
-		assertEquals("Blisterwood flail", melee.get(0).getLoadout().getWeapon().getName());
+		assertEquals("Blisterwood flail", melee.get(0).getKit().weapon().getName());
 		assertTrue(melee.get(0).getDps() > 0);
 	}
 
@@ -85,7 +85,7 @@ class VanstromFlailTest {
 			Map.of(BLISTERWOOD_FLAIL, 1, STAFF_OF_FIRE, 1))).isEmpty(), "the flail cannot autocast past the immunity");
 		assertTrue(new LoadoutOptimizer().optimize(data, request(Style.MAGIC, CandidateMode.ALL_STANDARD,
 			Map.of())).isEmpty(), "nor can any staff in the game");
-		Monster vanstrom = vanstrom();
+		Mob vanstrom = vanstrom();
 		assertFalse(VampyreRules.canDamage(vanstrom, Style.MAGIC, named("blisterwood flail")));
 		assertTrue(VampyreRules.canDamage(vanstrom, Style.MELEE, named("blisterwood flail")));
 		assertTrue(VampyreRules.canDamage(vanstrom, Style.RANGED, named("blisterwood stake")));

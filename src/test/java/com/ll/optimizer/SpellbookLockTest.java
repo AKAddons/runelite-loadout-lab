@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -29,7 +29,7 @@ class SpellbookLockTest {
 	@DisplayName("a Lunar lock leaves the magic card to the powered staves: the trident wins over a standard-book staff of fire that would otherwise outcast it")
 	void lunarLock() throws Exception {
 		Tables data = new DataService().load();
-		Monster zulrah = data.searchMonsters("Zulrah", 1).get(0);
+		Mob zulrah = data.searchMonsters("Zulrah", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(11905, 1); // trident of the seas
 		owned.put(1387, 1); // staff of fire
@@ -44,18 +44,18 @@ class SpellbookLockTest {
 		}
 	}
 
-	private static int weapon(Service service, Monster monster, Map<Integer, Integer> owned,
+	private static int weapon(Service service, Mob monster, Map<Integer, Integer> owned,
 		String lock, Integer... excluded) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
 			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, lock,
-			java.util.Set.of(excluded), -1, Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+			java.util.Set.of(excluded), -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 			results -> {
 				out.set(results);
 				done.countDown();
 			});
 		assertTrue(done.await(120, TimeUnit.SECONDS));
-		return out.get().get(Style.MAGIC).owned.get(0).getLoadout().getWeapon().getId();
+		return out.get().get(Style.MAGIC).owned.get(0).getKit().weapon().getId();
 	}
 }

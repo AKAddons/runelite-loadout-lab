@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class QuiverAmmoTest {
 	private static Tables data;
-	private static Monster target;
+	private static Mob target;
 
 	@BeforeAll
 	static void load() {
@@ -28,13 +28,13 @@ class QuiverAmmoTest {
 		target = data.searchMonsters("general graardor", 1).get(0);
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals(lname) && g.isStandardGear()) {
+			if (g.getNorm().equals(norm) && g.isStandardGear()) {
 				return g;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
 	private static Req req() {
@@ -60,14 +60,14 @@ class QuiverAmmoTest {
 	void bowArrowsRelocate() {
 		Req request = req();
 		Kit start = worn("magic shortbow (i)", "amethyst arrow", "blessed dizana's quiver");
-		Dps base = new Calc().calculate(request, start);
+		Result base = new Calc().calculate(request, start);
 		assertNotNull(base);
 
-		Dps filled = new LoadoutOptimizer().fillDpsNeutralSlots(data, request, base);
-		Gear carried = filled.getLoadout().getQuiverAmmo();
+		Result filled = new LoadoutOptimizer().fillDpsNeutralSlots(data, request, base);
+		Gear carried = filled.getKit().getQuiverAmmo();
 		assertNotNull(carried, "the arrows must ride the quiver");
 		assertEquals("Amethyst arrow", carried.getName());
-		Gear slot = filled.getLoadout().get(Slot.AMMO);
+		Gear slot = filled.getKit().get(Slot.AMMO);
 		assertTrue(slot == null || slot.getBonuses().getRangedStrength() == 0,
 			"the freed slot holds a passive item (blessing), never firing ammo: "
 				+ (slot == null ? "empty" : slot.label()));
@@ -87,13 +87,13 @@ class QuiverAmmoTest {
 		// other slot touched.
 		Req request = req();
 		Kit start = worn("magic shortbow (i)", "amethyst arrow", "blessed dizana's quiver");
-		Dps base = new Calc().calculate(request, start);
+		Result base = new Calc().calculate(request, start);
 		assertNotNull(base);
 
-		Dps moved = new LoadoutOptimizer().relocateQuiverAmmo(data, request, base);
-		assertEquals("Amethyst arrow", moved.getLoadout().getQuiverAmmo().getName(),
+		Result moved = new LoadoutOptimizer().relocateQuiverAmmo(data, request, base);
+		assertEquals("Amethyst arrow", moved.getKit().getQuiverAmmo().getName(),
 			"the arrows must ride the quiver");
-		Gear slot = moved.getLoadout().get(Slot.AMMO);
+		Gear slot = moved.getKit().get(Slot.AMMO);
 		assertTrue(slot == null || slot.getBonuses().getRangedStrength() == 0,
 			"the freed slot holds a passive, never firing ammo: "
 				+ (slot == null ? "empty" : slot.label()));
@@ -106,8 +106,8 @@ class QuiverAmmoTest {
 	void rosterRelocationNoOp() {
 		Req request = req();
 		Kit plain = worn("twisted bow", "dragon arrow", "ava's assembler");
-		Dps base = new Calc().calculate(request, plain);
-		Dps moved = new LoadoutOptimizer().relocateQuiverAmmo(data, request, base);
+		Result base = new Calc().calculate(request, plain);
+		Result moved = new LoadoutOptimizer().relocateQuiverAmmo(data, request, base);
 		assertSame(base, moved, "no quiver, no change - same object back");
 		assertNull(new LoadoutOptimizer().relocateQuiverAmmo(data, request, null));
 	}
@@ -117,12 +117,12 @@ class QuiverAmmoTest {
 	void reShowParity() {
 		Req request = req();
 		Kit start = worn("magic shortbow (i)", "amethyst arrow", "blessed dizana's quiver");
-		Dps base = new Calc().calculate(request, start);
+		Result base = new Calc().calculate(request, start);
 
 		EnumMap<Slot, Gear> gear = new EnumMap<>(start.getGear());
 		Gear arrows = gear.remove(Slot.AMMO);
 		Kit relocated = Kit.adopting(gear).withQuiverAmmo(arrows);
-		Dps reShown = new Calc().calculate(request, relocated);
+		Result reShown = new Calc().calculate(request, relocated);
 		assertNotNull(reShown);
 		assertEquals(base.getDps(), reShown.getDps(), 1e-9,
 			"quiver-carried arrows must price exactly like slot arrows");
@@ -138,13 +138,13 @@ class QuiverAmmoTest {
 		// quiver's extra slot is worn equipment - full stats count.
 		Req request = req();
 		Kit start = worn("twisted bow", "seeking dragon arrow", "blessed dizana's quiver");
-		Dps base = new Calc().calculate(request, start);
+		Result base = new Calc().calculate(request, start);
 		assertNotNull(base);
 
 		EnumMap<Slot, Gear> gear = new EnumMap<>(start.getGear());
 		Gear arrows = gear.remove(Slot.AMMO);
 		Kit relocated = Kit.adopting(gear).withQuiverAmmo(arrows);
-		Dps reShown = new Calc().calculate(request, relocated);
+		Result reShown = new Calc().calculate(request, relocated);
 		assertNotNull(reShown);
 		assertEquals(base.getDps(), reShown.getDps(), 1e-9,
 			"the +20 accuracy must survive the relocation");

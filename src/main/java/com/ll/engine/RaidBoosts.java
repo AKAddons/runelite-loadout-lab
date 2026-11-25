@@ -29,15 +29,15 @@ static {
 // Which raid this monster belongs to ("cox", "toa", "tob") or null:
 // raid monsters live nowhere else, so a single search keys the raid's
 // compute animation (Andrew 2026-09-02).
-public static String raidKey(Monster monster) {
-    String name = monster.lname;
+public static String raidKey(Mob monster) {
+    String name = monster.norm;
     return XERIC.contains(name) ? "cox" : AMASCUT.contains(name) ? "toa"
         : BLOOD.contains(name) ? "tob" : ARCHIVE.contains(name) ? "tfa" : null;
 }
 
 // The raid-supplied boost for a fight inside, or null outside.
-public static BoostProfile suppliedBoost(Monster monster) {
-    String name = monster.lname;
+public static BoostProfile suppliedBoost(Mob monster) {
+    String name = monster.norm;
     if (XERIC.contains(name)) return BoostProfile.OVERLOAD_PLUS;
     if (AMASCUT.contains(name)) return BoostProfile.SMELLING_SALTS;
     return null;

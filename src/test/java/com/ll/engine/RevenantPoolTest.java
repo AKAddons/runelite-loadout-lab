@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class RevenantPoolTest {
 	private static Tables data;
-	private static Monster revDemon;
+	private static Mob revDemon;
 
 	@BeforeAll
 	static void load() {
@@ -38,13 +38,13 @@ class RevenantPoolTest {
 	@Test
 	@DisplayName("game best at revenants reaches for a charged wilderness bow")
 	void gameBestFindsTheWildernessBow() {
-		List<Dps> results = new LoadoutOptimizer()
+		List<Result> results = new LoadoutOptimizer()
 			.optimize(data, request(CandidateMode.ALL_STANDARD, Owned.EMPTY));
 		assertFalse(results.isEmpty());
 
-		Dps best = results.get(0);
-		String weapon = best.getLoadout().get(Slot.WEAPON).getLname();
-		String version = best.getLoadout().get(Slot.WEAPON).getVer();
+		Result best = results.get(0);
+		String weapon = best.getKit().get(Slot.WEAPON).getNorm();
+		String version = best.getKit().get(Slot.WEAPON).getVer();
 		assertTrue(weapon.contains("webweaver") || weapon.contains("craw's"),
 			"expected a wilderness bow, got: " + weapon);
 		assertEquals("charged", version,
@@ -61,10 +61,10 @@ class RevenantPoolTest {
 		// reached the DPS calculator.
 		Owned owned = new Owned(
 			Map.of(22550, 1, 861, 1, 21326, 100), true);
-		List<Dps> results = new LoadoutOptimizer()
+		List<Result> results = new LoadoutOptimizer()
 			.optimize(data, request(CandidateMode.OWNED_ONLY, owned));
 		assertFalse(results.isEmpty());
-		String weapon = results.get(0).getLoadout().get(Slot.WEAPON).getLname();
+		String weapon = results.get(0).getKit().get(Slot.WEAPON).getNorm();
 		assertTrue(weapon.contains("craw's"), "expected craw's bow, got: " + weapon);
 	}
 
@@ -74,13 +74,13 @@ class RevenantPoolTest {
 		for (int cap : new int[]{25_000, 5_000_000}) {
 			Req constrained = request(CandidateMode.ALL_STANDARD, Owned.EMPTY)
 				.withMaxTr(3).withRiskBudgetGp(cap);
-			List<Dps> results = new LoadoutOptimizer().optimize(data, constrained);
+			List<Result> results = new LoadoutOptimizer().optimize(data, constrained);
 			assertFalse(results.isEmpty());
 			com.ll.data.Gear neck =
-				results.get(0).getLoadout().get(Slot.NECK);
-			assertTrue(neck == null || !neck.getLname().contains("salve"),
+				results.get(0).getKit().get(Slot.NECK);
+			assertTrue(neck == null || !neck.getNorm().contains("salve"),
 				"an unprotectable salve may never ride a low-risk set (cap " + cap
-					+ "), got: " + (neck == null ? "empty" : neck.getLname()));
+					+ "), got: " + (neck == null ? "empty" : neck.getNorm()));
 		}
 	}
 
@@ -98,11 +98,11 @@ class RevenantPoolTest {
 		com.ll.data.Gear ethereum = null;
 		com.ll.data.Gear avarice = null;
 		for (com.ll.data.Gear item : data.getGearItems()) {
-			if (item.getLname().equals("bracelet of ethereum")
+			if (item.getNorm().equals("bracelet of ethereum")
 				&& "charged".equals(item.getVer())) {
 				ethereum = item;
 			}
-			if (item.getLname().equals("amulet of avarice")) {
+			if (item.getNorm().equals("amulet of avarice")) {
 				avarice = item;
 			}
 		}

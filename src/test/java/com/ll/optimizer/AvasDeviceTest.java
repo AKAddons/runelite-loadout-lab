@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import java.util.Collections;
 import java.util.HashMap;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class AvasDeviceTest {
 	private static Tables data;
-	private static List<Monster> barrows;
+	private static List<Mob> barrows;
 
 	@BeforeAll
 	static void load() {
@@ -35,7 +35,7 @@ class AvasDeviceTest {
 	}
 
 	private static int id(String name) {
-		return data.getGearItems().stream().filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+		return data.getGearItems().stream().filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError(name)).getId();
 	}
 
@@ -70,7 +70,7 @@ class AvasDeviceTest {
 				for (var e : result.pm.get(i).entrySet()) {
 					if (e.getValue() != null && e.getValue().okb && !e.getValue().owned.isEmpty()) {
 						seen.append(result.mobs.get(i).getName()).append(' ').append(e.getKey()).append(" cape=")
-							.append(e.getValue().owned.get(0).loadout.get(com.ll.data.Slot.CAPE)).append(" bench=").append(e.getValue().bench).append("; ");
+							.append(e.getValue().owned.get(0).kit.get(com.ll.data.Slot.CAPE)).append(" bench=").append(e.getValue().bench).append("; ");
 					}
 				}
 			}

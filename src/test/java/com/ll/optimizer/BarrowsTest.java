@@ -5,7 +5,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import java.util.Collections;
 import java.util.HashMap;
@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class BarrowsTest {
 	private static Tables data;
-	private static List<Monster> brothers;
+	private static List<Mob> brothers;
 
 	@BeforeAll
 	static void load() {
@@ -45,7 +45,7 @@ class BarrowsTest {
 			"tormented bracelet", "eternal boots", "rune crossbow", "runite bolts", "rada's blessing 4", "dragon dagger"};
 		for (String[] names : new String[][]{base, extra}) {
 			for (String n : names) {
-				Gear item = data.getGearItems().stream().filter(g -> g.getLname().equals(n) && g.isStandardGear())
+				Gear item = data.getGearItems().stream().filter(g -> g.getNorm().equals(n) && g.isStandardGear())
 					.findFirst().orElseThrow(() -> new AssertionError("missing " + n));
 				owned.put(item.getId(), 1);
 			}
@@ -64,7 +64,7 @@ class BarrowsTest {
 
 	private static Gear shown(Service.RosterResult r, int mob, Style style, Slot slot) {
 		Service.Pick sr = r.pm.get(mob).get(style);
-		return sr == null || sr.owned.isEmpty() ? null : sr.owned.get(0).getLoadout().get(slot);
+		return sr == null || sr.owned.isEmpty() ? null : sr.owned.get(0).getKit().get(slot);
 	}
 
 	@Test
@@ -75,7 +75,7 @@ class BarrowsTest {
 			for (Style style : new Style[]{Style.MELEE, Style.MAGIC}) {
 				Gear shield = shown(r, j, style, Slot.SHIELD);
 				assertNotNull(shield, r.mobs.get(j).getName() + " " + style);
-				assertEquals("ghommal's hilt 2", shield.getLname(), r.mobs.get(j).getName() + " " + style);
+				assertEquals("ghommal's hilt 2", shield.getNorm(), r.mobs.get(j).getName() + " " + style);
 			}
 		}
 	}
@@ -87,7 +87,7 @@ class BarrowsTest {
 		for (int j = 0; j < r.mobs.size(); j++) {
 			Gear shield = shown(r, j, Style.MELEE, Slot.SHIELD);
 			assertNotNull(shield);
-			assertEquals("dragon defender", shield.getLname(), r.mobs.get(j).getName());
+			assertEquals("dragon defender", shield.getNorm(), r.mobs.get(j).getName());
 		}
 	}
 
@@ -98,7 +98,7 @@ class BarrowsTest {
 		for (int j = 0; j < r.mobs.size(); j++) {
 			Gear ammo = shown(r, j, Style.MAGIC, Slot.AMMO);
 			assertNotNull(ammo, r.mobs.get(j).getName());
-			assertEquals("rada's blessing 4", ammo.getLname(), r.mobs.get(j).getName());
+			assertEquals("rada's blessing 4", ammo.getNorm(), r.mobs.get(j).getName());
 		}
 	}
 }

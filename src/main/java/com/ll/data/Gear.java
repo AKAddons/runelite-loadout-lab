@@ -23,7 +23,7 @@ static final List<String> NOT_MELEE = new ArrayList<>();
 static final List<String> MELEE_STAFF = new ArrayList<>();
 
 static {
-    JsonObject words = objectOrThrow("gear_words.json");
+    JsonObject words = obj("gear_words.json");
     strings(words, "poweredStaff", POWERED);
     strings(words, "meleeDemonbane", MELEE_DEMONBANE);
     strings(words, "rangedWeapon", RANGED_WEAPON);
@@ -50,7 +50,7 @@ public GearRequirements requirements;
 // Lowercase views, precomputed once: the engine matches items by name
 // fragment on every candidate evaluation, and per-call toLowerCase was
 // the single hottest path in the whole optimize (64% of CPU samples).
-public String lname;
+public String norm;
 public String ver;
 public String categoryLower;
 String labelLower;
@@ -97,7 +97,7 @@ public static int[] marks(Gear[] items, boolean active) {
         if (im[0] < n) {
             im = new int[m.length];
             im[0] = n;
-            for (int i = 0; i < n; i++) if (item.lname.contains(MARKER_LIST.get(i))) im[1 + (i >> 5)] |= 1 << i;
+            for (int i = 0; i < n; i++) if (item.norm.contains(MARKER_LIST.get(i))) im[1 + (i >> 5)] |= 1 << i;
             item.marks = im;
         }
         for (int w = 1; w < m.length; w++) m[w] |= im[w];
@@ -123,7 +123,7 @@ public Gear( int id, String name, String version, Slot slot, String category, in
     this.defensive = defensive == null ? Stats.ZERO : defensive;
     this.bonuses = bonuses == null ? Stats.ZERO : bonuses;
     this.requirements = requirements == null ? GearRequirements.NONE : requirements;
-    lname = Names.lower(this.name);
+    norm = Names.lower(this.name);
     ver = Names.lower(this.version);
     categoryLower = Names.lower(this.category);
     labelLower = Names.lower(label());
@@ -131,13 +131,13 @@ public Gear( int id, String name, String version, Slot slot, String category, in
     // Precomputed once: the optimizer asks this on every trial, and the
     // name-fragment chain was the single hottest call in the profile.
     // Calc.isPoweredStaff stays the API - it delegates here.
-    poweredStaff = categoryLower.contains("powered staff") || POWERED.stream().anyMatch(lname::contains);
+    poweredStaff = categoryLower.contains("powered staff") || POWERED.stream().anyMatch(norm::contains);
     // The demonbane weapon class (wiki), one vocabulary for everyone:
-    // MonsterMechanics (the Sire's vents), TormentedDemonRules, and the
+    // Mechanics (the Sire's vents), TormentedDemonRules, and the
     // optimizer's demon pool bump all ask this in hot loops - same
     // precompute rationale as poweredStaff. Holy water is not gear.
-    meleeDemonbane = MELEE_DEMONBANE.stream().anyMatch(lname::contains);
-    demonbane = meleeDemonbane || lname.startsWith("scorching bow") || lname.startsWith("purging staff");
+    meleeDemonbane = MELEE_DEMONBANE.stream().anyMatch(norm::contains);
+    demonbane = meleeDemonbane || norm.startsWith("scorching bow") || norm.startsWith("purging staff");
 }
 
 // This item as a tradeable at a price: a charged weapon priced as the
@@ -160,7 +160,7 @@ public boolean isWeaponFor(Style style) {
             return MAGIC_WEAPON.stream().anyMatch(categoryLower::contains) || offensive.magic > 0;
         case MELEE:
         default:
-            return NOT_MELEE.stream().noneMatch(categoryLower::contains) || MELEE_STAFF.stream().anyMatch(lname::startsWith);
+            return NOT_MELEE.stream().noneMatch(categoryLower::contains) || MELEE_STAFF.stream().anyMatch(norm::startsWith);
     }
 }
 
@@ -200,7 +200,7 @@ public int poisonTier() {
     return ver.contains("poison") ? 1 : 0;
 }
 
-public int getPriceOrZero() { return estimatedPrice == null ? 0 : max(0, estimatedPrice); }
+public int cost() { return estimatedPrice == null ? 0 : max(0, estimatedPrice); }
 
-public int getRulePrice() { return max(getPriceOrZero(), componentPrice); }
+public int getRulePrice() { return max(cost(), componentPrice); }
 }

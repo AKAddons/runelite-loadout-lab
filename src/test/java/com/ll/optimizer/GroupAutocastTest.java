@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -42,32 +42,32 @@ class GroupAutocastTest {
 			"trident of the seas", "ahrim's robetop", "ghommal's hilt 4", "ahrim's robeskirt", "tormented bracelet",
 			"aranea boots", "seers ring (i)", "smoke battlestaff", "mystic smoke staff"}) {
 			int id = data.getGearItems().stream()
-				.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+				.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 				.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name)).getId();
 			owned.put(id, 1);
 		}
 		for (int rune : new int[]{21880, 560, 565, 566, 554, 556, 555, 557}) {
 			owned.put(rune, 10000);
 		}
-		List<Monster> brothers = List.of(data.searchMonsters("ahrim the blighted", 1).get(0),
+		List<Mob> brothers = List.of(data.searchMonsters("ahrim the blighted", 1).get(0),
 			data.searchMonsters("dharok the wretched", 1).get(0));
 		Service service = new Service(data);
 		try {
 			Service.RosterResult roster = ServiceCalls.runRoster(service, brothers, owned, 0, Map.of());
 			Service.Pick magic = roster.pm.get(0).get(Style.MAGIC);
-			String weapon = magic.owned.get(0).getLoadout().getWeapon().getName();
+			String weapon = magic.owned.get(0).getKit().weapon().getName();
 
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> alone = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, brothers.get(0), Levels.MAXED, Levels.MAXED,
 				Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), owned.hashCode() + 7, false, false, "",
-				Set.of(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+				Set.of(), -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 				results -> {
 					alone.set(results);
 					done.countDown();
 				});
 			assertTrue(done.await(120, TimeUnit.SECONDS), "single-mob compute timed out");
-			String aloneWeapon = alone.get().get(Style.MAGIC).owned.get(0).getLoadout().getWeapon().getName();
+			String aloneWeapon = alone.get().get(Style.MAGIC).owned.get(0).getKit().weapon().getName();
 			assertEquals(aloneWeapon, weapon, "the group wears Ahrim's own winner");
 			if (!weapon.toLowerCase().contains("trident")) {
 				assertNotNull(magic.owned.get(0).getSpellName(), "with its autocast");

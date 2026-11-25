@@ -5,7 +5,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterDefences;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.Collections;
 import java.util.EnumMap;
 import org.junit.Assert;
@@ -20,13 +20,13 @@ import org.junit.Test;
  * "rolls damage"), a defence tie is not weaker.
  */
 public class ObligatorTest {
-	private static Monster dummy(int size, int stab, int slash, int crush) {
-		return new Monster(-50 - size, "Obligator Dummy", "", 300, 2000, size, 150, 1, 0,
+	private static Mob dummy(int size, int stab, int slash, int crush) {
+		return new Mob(-50 - size, "Obligator Dummy", "", 300, 2000, size, 150, 1, 0,
 			new MonsterDefences(stab, slash, crush, 100, 0, 60, 60, 60), null,
 			Collections.emptyList(), false, "", 0);
 	}
 
-	private static Dps swing(Monster target) {
+	private static Result swing(Mob target) {
 		Tables data = new DataService().load();
 		EnumMap<Slot, Gear> worn = new EnumMap<>(Slot.class);
 		worn.put(Slot.WEAPON, data.getGear(34715));
@@ -40,8 +40,8 @@ public class ObligatorTest {
 	public void bestOfOneIsTheOrdinaryHit() {
 		for (int max : new int[]{1, 7, 42}) {
 			Assert.assertEquals(RollMath.normalExpectedHit(0.7, max), RollMath.bestOfExpected(0.7, max, 1, 0), 1e-9);
-			Assert.assertEquals(RollMath.expectedHitWithFlatArmour(0.7, 0, max, 3), RollMath.bestOfExpected(0.7, max, 1, 3), 1e-9);
-			Assert.assertEquals(RollMath.expectedHitWithFlatArmour(0.7, 0, max, -5), RollMath.bestOfExpected(0.7, max, 1, -5), 1e-9);
+			Assert.assertEquals(RollMath.flatArmourHit(0.7, 0, max, 3), RollMath.bestOfExpected(0.7, max, 1, 3), 1e-9);
+			Assert.assertEquals(RollMath.flatArmourHit(0.7, 0, max, -5), RollMath.bestOfExpected(0.7, max, 1, -5), 1e-9);
 		}
 		Assert.assertTrue(RollMath.bestOfExpected(1, 40, 4, 0) > RollMath.bestOfExpected(1, 40, 2, 0));
 		// Best of two on 0..2: P(max=0)=1/9 (counts 1), P(1)=3/9, P(2)=5/9.
@@ -50,8 +50,8 @@ public class ObligatorTest {
 
 	@Test
 	public void lungeRollsFourTimesWithTheSizeBonusOnABigCrushWeakTarget() {
-		Dps small = swing(dummy(1, 0, 0, 300));
-		Dps big = swing(dummy(3, 200, 200, 10));
+		Result small = swing(dummy(1, 0, 0, 300));
+		Result big = swing(dummy(3, 200, 200, 10));
 		Assert.assertEquals(5, big.getAttackSpeed());
 		Assert.assertTrue(big.getAttackType(), big.getAttackType().contains("lunge"));
 		Assert.assertEquals(small.getMaxHit() * 7 / 5, big.getMaxHit());
@@ -60,8 +60,8 @@ public class ObligatorTest {
 
 	@Test
 	public void crushSecondWeakestRollsThreeTimesAndATwoByTwoTakesTwentyPercent() {
-		Dps small = swing(dummy(1, 0, 0, 300));
-		Dps mid = swing(dummy(2, 200, 0, 100));
+		Result small = swing(dummy(1, 0, 0, 300));
+		Result mid = swing(dummy(2, 200, 0, 100));
 		Assert.assertTrue(mid.getAttackType(), mid.getAttackType().contains("lunge"));
 		Assert.assertEquals(small.getMaxHit() * 6 / 5, mid.getMaxHit());
 		Assert.assertEquals(RollMath.bestOfExpected(mid.getAccuracy(), mid.getMaxHit(), 3, 0), mid.getEh(), 1e-9);
@@ -74,17 +74,17 @@ public class ObligatorTest {
 		// sweep), so the unpinned search must reach it - the raw-stat
 		// shortlist used to cut it before the damage step.
 		Tables data = new DataService().load();
-		Monster cerberus = data.searchMonsters("cerberus", 1).get(0);
+		Mob cerberus = data.searchMonsters("cerberus", 1).get(0);
 		Req request = TestRequests.of(cerberus, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD,
 			true, false, Owned.EMPTY, 1);
-		String weapon = new LoadoutOptimizer().optimize(data, request).get(0).getLoadout().getWeapon().getName();
+		String weapon = new LoadoutOptimizer().optimize(data, request).get(0).getKit().weapon().getName();
 		Assert.assertEquals("Obligator", weapon);
 	}
 
 	@Test
 	public void smashWinsWhereTheLungeHasLittleToRoll() {
-		Dps small = swing(dummy(1, 0, 0, 300));
+		Result small = swing(dummy(1, 0, 0, 300));
 		Assert.assertEquals(3, small.getAttackSpeed());
 		Assert.assertTrue(small.getAttackType(), small.getAttackType().contains("smash"));
 		Assert.assertEquals(RollMath.normalExpectedHit(small.getAccuracy(), small.getMaxHit()), small.getEh(), 1e-9);

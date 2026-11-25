@@ -5,7 +5,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class KalphiteVeracTest {
 	private static Tables data;
-	private static Monster airborne;
+	private static Mob airborne;
 
 	@BeforeAll
 	static void load() {
@@ -33,16 +33,16 @@ class KalphiteVeracTest {
 			.filter(g -> "Kalphite Queen".equals(g.getName()))
 			.flatMap(g -> g.getMobs().stream())
 			.filter(m -> m.getVersion().contains("no mel")
-				|| m.hasAttribute("immune_melee"))
+				|| m.is("immune_melee"))
 			.findFirst().orElseThrow();
-		assertTrue(airborne.hasAttribute("prayer_immunity"),
+		assertTrue(airborne.is("prayer_immunity"),
 			"test premise: the airborne form's immunity is prayer-based");
 	}
 
 	private static Kit verac(boolean full) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (Gear g : data.getGearItems()) {
-			String n = g.getLname();
+			String n = g.getNorm();
 			if (!g.isStandardGear()) {
 				continue;
 			}
@@ -71,7 +71,7 @@ class KalphiteVeracTest {
 	@Test
 	@DisplayName("full Verac's pierces the airborne prayer at exactly the proc rate")
 	void fullSetPierces() {
-		Dps r = new Calc().calculate(req(), verac(true));
+		Result r = new Calc().calculate(req(), verac(true));
 		assertNotNull(r, "the flail must gate melee entry through the prayer");
 		assertTrue(r.getDps() > 0, "the classic full-Verac's kill must be possible");
 		assertEquals(0.25, r.getAccuracy(), 1e-9, "only the proc lands");
@@ -82,7 +82,7 @@ class KalphiteVeracTest {
 	@Test
 	@DisplayName("the flail without the set lands nothing - but stays a zero, not a null")
 	void partialSetIsZeroNotNull() {
-		Dps r = new Calc().calculate(req(), verac(false));
+		Result r = new Calc().calculate(req(), verac(false));
 		assertNotNull(r, "partial Verac states must survive for the beam to finish the set");
 		assertEquals(0.0, r.getDps(), 1e-9);
 	}
@@ -92,7 +92,7 @@ class KalphiteVeracTest {
 	void whipStaysImmune() {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals("abyssal whip")) {
+			if (g.getNorm().equals("abyssal whip")) {
 				gear.put(Slot.WEAPON, g);
 			}
 		}
@@ -104,7 +104,7 @@ class KalphiteVeracTest {
 	void optimizerAssemblesTheSet() {
 		java.util.Map<Integer, Integer> owned = new java.util.HashMap<>();
 		for (Gear g : data.getGearItems()) {
-			String n = g.getLname();
+			String n = g.getNorm();
 			if (g.isStandardGear() && (n.startsWith("verac's") || n.equals("abyssal whip")
 				|| n.equals("bandos chestplate") || n.equals("bandos tassets"))) {
 				owned.put(g.getId(), 1);
@@ -114,10 +114,10 @@ class KalphiteVeracTest {
 			Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, new Owned(owned, true), 1);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(out.isEmpty(), "an owned Verac's set must produce a melee answer");
-		assertTrue(Calc.fullVeracSet(out.get(0).getLoadout()),
-			"the answer must be the assembled set, was: " + out.get(0).getLoadout().getGear());
+		assertTrue(Calc.fullVeracSet(out.get(0).getKit()),
+			"the answer must be the assembled set, was: " + out.get(0).getKit().getGear());
 		assertTrue(out.get(0).getDps() > 0);
 	}
 }

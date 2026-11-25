@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -33,7 +33,7 @@ public class SpecValueTest {
 	@Test
 	public void defenceDrainIsValuedOnRangedSetsNotOnlyMelee() throws Exception {
 		Tables data = new DataService().load();
-		Monster vorkath = data.searchMonsters("vorkath", 1).get(0);
+		Mob vorkath = data.searchMonsters("vorkath", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(25886, 1);  // bow of faerdhinen - a ranged main with NO spec,
 		                      // so the warhammer is the only spec candidate
@@ -52,13 +52,13 @@ public class SpecValueTest {
 	}
 
 	private static Service.Pick rangedResult(Service service,
-		Monster monster, Map<Integer, Integer> owned) throws Exception {
+		Mob monster, Map<Integer, Integer> owned) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
 			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), owned.hashCode(),
 			false, false, "", java.util.Collections.emptySet(), -1,
-			Req.DEFAULT_RISK_BUDGET_GP, false, java.util.Collections.emptySet(), 0,
+			Req.RISK_GP, false, java.util.Collections.emptySet(), 0,
 			results -> { out.set(results); done.countDown(); });
 		Assert.assertTrue(done.await(120, TimeUnit.SECONDS));
 		return out.get().get(Style.RANGED);

@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.Assert;
 import org.junit.Test;
@@ -27,15 +27,15 @@ public class TwoHitWeaponsTest {
 		return data;
 	}
 
-	private static Gear byName(String lname, String version) {
+	private static Gear byName(String norm, String version) {
 		return data().getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear()
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear()
 				&& (version == null || version.equalsIgnoreCase(g.getVersion())))
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + lname));
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + norm));
 	}
 
-	private static Dps swing(String monster, Style style, Gear weapon, String ammo) {
-		Monster mob = data().searchMonsters(monster, 1).get(0);
+	private static Result swing(String monster, Style style, Gear weapon, String ammo) {
+		Mob mob = data().searchMonsters(monster, 1).get(0);
 		Req request = TestRequests.of(mob, style,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
@@ -44,22 +44,22 @@ public class TwoHitWeaponsTest {
 		if (ammo != null) {
 			gear.put(Slot.AMMO, byName(ammo, null));
 		}
-		Dps result = new Calc().calculate(request, new Kit(gear));
+		Result result = new Calc().calculate(request, new Kit(gear));
 		Assert.assertNotNull(result);
 		return result;
 	}
 
 	private static void assertTwoIndependentHits(String weapon, String version) {
-		Monster moon = data().searchMonsters("blue moon", 1).get(0);
+		Mob moon = data().searchMonsters("blue moon", 1).get(0);
 		int armour = moon.getDefensive().getFlatArmour();
 		Assert.assertTrue("blue moon carries negative flat armour", armour < 0);
-		Dps result = swing("blue moon", Style.MELEE, byName(weapon, version), null);
+		Result result = swing("blue moon", Style.MELEE, byName(weapon, version), null);
 		int rawMax = result.getMaxHit() + armour;
 		int firstRaw = rawMax / 2;
 		int secondRaw = rawMax - firstRaw;
 		double acc = result.getAccuracy();
-		double expected = RollMath.expectedHitWithFlatArmour(acc, 0, firstRaw, armour)
-			+ RollMath.expectedHitWithFlatArmour(acc, 0, secondRaw, armour);
+		double expected = RollMath.flatArmourHit(acc, 0, firstRaw, armour)
+			+ RollMath.flatArmourHit(acc, 0, secondRaw, armour);
 		Assert.assertEquals(weapon + ": two independent hitsplats, each with the flat bonus",
 			expected, result.getEh(), 1e-9);
 	}
@@ -74,17 +74,17 @@ public class TwoHitWeaponsTest {
 
 	@Test
 	public void theDarkBowFiresTwoFullArrows() {
-		Dps bow = swing("goblin", Style.RANGED, byName("dark bow", "Regular"), "dragon arrow");
-		double one = RollMath.expectedHitWithFlatArmour(bow.getAccuracy(), 0, bow.getMaxHit(), 0);
+		Result bow = swing("goblin", Style.RANGED, byName("dark bow", "Regular"), "dragon arrow");
+		double one = RollMath.flatArmourHit(bow.getAccuracy(), 0, bow.getMaxHit(), 0);
 		Assert.assertEquals("two arrows, each a full roll", 2 * one, bow.getEh(), 1e-9);
 	}
 
 	@Test
 	public void chargedTonalzticsThrowTwiceAtThreeQuarters() {
-		Dps charged = swing("goblin", Style.RANGED, byName("tonalztics of ralos", "Charged"), null);
-		Dps uncharged = swing("goblin", Style.RANGED, byName("tonalztics of ralos", "Uncharged"), null);
+		Result charged = swing("goblin", Style.RANGED, byName("tonalztics of ralos", "Charged"), null);
+		Result uncharged = swing("goblin", Style.RANGED, byName("tonalztics of ralos", "Uncharged"), null);
 		Assert.assertEquals("both versions roll 75% of the max", uncharged.getMaxHit(), charged.getMaxHit());
-		double one = RollMath.expectedHitWithFlatArmour(charged.getAccuracy(), 0, charged.getMaxHit(), 0);
+		double one = RollMath.flatArmourHit(charged.getAccuracy(), 0, charged.getMaxHit(), 0);
 		Assert.assertEquals("charged throws twice", 2 * one, charged.getEh(), 1e-9);
 		Assert.assertEquals("uncharged throws once", one, uncharged.getEh(), 1e-9);
 	}

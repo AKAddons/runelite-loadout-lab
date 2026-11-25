@@ -5,7 +5,7 @@ import com.ll.collection.MonsterProfileStore;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.testsupport.InMemoryConfigManager;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -42,7 +42,7 @@ class PinsTiedToSimsTest {
 
 	private static int id(String prefix) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().startsWith(prefix) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().startsWith(prefix) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("no " + prefix)).getId();
 	}
 
@@ -99,7 +99,7 @@ class PinsTiedToSimsTest {
 			}
 		});
 		engine.setOwnedCheck(item -> owned.contains(item) || globalSims.contains(item));
-		Monster baba = data.searchMonsters("ba-ba", 1).get(0);
+		Mob baba = data.searchMonsters("ba-ba", 1).get(0);
 		babaId = baba.getId();
 		assertTrue(engine.execute("select", Map.of("id", babaId)));
 	}

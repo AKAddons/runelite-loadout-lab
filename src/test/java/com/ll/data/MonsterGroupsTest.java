@@ -89,7 +89,7 @@ class MonsterGroupsTest {
 		// P3 is ONE enraged Warden - the one left alive after P2 (Andrew
 		// 2026-09-02); both carry the same stats, so a single row.
 		assertEquals(12, byName("Tombs of Amascut").getMobs().size());
-		java.util.List<Monster> enraged = byName("Tombs of Amascut").getMobs().stream()
+		java.util.List<Mob> enraged = byName("Tombs of Amascut").getMobs().stream()
 			.filter(m -> "Enraged".equals(m.getVersion()))
 			.collect(java.util.stream.Collectors.toList());
 		assertEquals(1, enraged.size());
@@ -125,12 +125,12 @@ class MonsterGroupsTest {
 		// bats" (2026-08-06): rows display the name players actually use.
 		// getName() stays the in-game name, so name-keyed rules (the
 		// nibbler barrage note, TzHaar handling) keep firing.
-		Monster bat = byName("Inferno").getMobs().stream()
+		Mob bat = byName("Inferno").getMobs().stream()
 			.filter(m -> "Jal-MejRah".equals(m.getName())).findFirst().orElseThrow();
 		assertTrue(bat.label().startsWith("Bat"), "was: " + bat.label());
 		assertEquals("Jal-MejRah", bat.getName());
 
-		Monster nibbler = byName("Inferno").getMobs().stream()
+		Mob nibbler = byName("Inferno").getMobs().stream()
 			.filter(m -> "Jal-Nib".equals(m.getName())).findFirst().orElseThrow();
 		assertTrue(nibbler.label().startsWith("Nibbler"));
 
@@ -166,7 +166,7 @@ class MonsterGroupsTest {
 		assertEquals("Fossil Island Wyverns",
 			MonsterGroups.search(groups, "fossil wyverns", 5).get(0).getName());
 		List<String> wyverns = new ArrayList<>();
-		for (Monster m : byName("Fossil Island Wyverns").getMobs()) {
+		for (Mob m : byName("Fossil Island Wyverns").getMobs()) {
 			wyverns.add(m.getName());
 		}
 		assertEquals(List.of("Spitting Wyvern", "Taloned Wyvern", "Long-tailed Wyvern", "Ancient Wyvern"), wyverns);
@@ -180,12 +180,12 @@ class MonsterGroupsTest {
 		MonsterGroups.MonsterGroup tds = byName("Tormented Demons");
 		assertEquals(3, tds.getMobs().size());
 		java.util.Set<Integer> ids = new java.util.HashSet<>();
-		for (Monster phase : tds.getMobs()) {
+		for (Mob phase : tds.getMobs()) {
 			assertTrue(ids.add(phase.getId()), "synthetic ids must be distinct");
 			assertEquals("Tormented Demon", phase.getName(),
 				"the NAME survives - name-keyed TD rules keep applying");
 			assertEquals(600, phase.getHitpoints());
-			assertTrue(phase.hasAttribute("demon"));
+			assertTrue(phase.is("demon"));
 		}
 		// Each phase is immune to exactly its shielded style.
 		com.ll.engine.Style[] styles = {
@@ -206,18 +206,18 @@ class MonsterGroupsTest {
 		// synthetic style-immune phases of one sheet, demon attribute kept.
 		MonsterGroups.MonsterGroup gorillas = byName("Demonic gorillas");
 		assertEquals(3, gorillas.getMobs().size());
-		for (Monster phase : gorillas.getMobs()) {
+		for (Mob phase : gorillas.getMobs()) {
 			assertEquals("Demonic gorilla", phase.getName());
-			assertTrue(phase.hasAttribute("demon"));
+			assertTrue(phase.is("demon"));
 		}
 		assertEquals("Demonic gorillas",
 			MonsterGroups.search(groups, "demonics", 5).get(0).getName());
 		// A synthetic phase's profile id maps back to its real monster,
 		// so pins/exclusions/notes set on the plain mob follow it into
 		// the group (transitive exclusions).
-		for (Monster phase : tds.getMobs()) {
-			assertTrue(phase.getId() >= Monster.SYNTHETIC_ID_BASE);
-			assertTrue(phase.profileId() < Monster.SYNTHETIC_ID_BASE);
+		for (Mob phase : tds.getMobs()) {
+			assertTrue(phase.getId() >= Mob.SYNTHETIC);
+			assertTrue(phase.profileId() < Mob.SYNTHETIC);
 			assertEquals(MonsterGroups.resolve(data, "Tormented Demon", null).getId(),
 				phase.profileId());
 		}
@@ -240,7 +240,7 @@ class MonsterGroupsTest {
 				.filter(m -> m.getName().equals("Nylocas Vasilias")).count());
 		}
 		// A Vasilias form takes damage ONLY from its own style.
-		Monster meleeForm = byName("Theatre of Blood (Hard)").getMobs().stream()
+		Mob meleeForm = byName("Theatre of Blood (Hard)").getMobs().stream()
 			.filter(m -> m.getVersion().contains("Melee form")).findFirst().orElseThrow(AssertionError::new);
 		assertFalse(com.ll.engine.Immunity.styleImmune(
 			meleeForm, com.ll.engine.Style.MELEE));
@@ -249,13 +249,13 @@ class MonsterGroupsTest {
 		assertTrue(com.ll.engine.Immunity.styleImmune(
 			meleeForm, com.ll.engine.Style.MAGIC));
 		// The P2 Wardens are single-style; KQ crawling is melee-only.
-		Monster elidinis = byName("Tombs of Amascut").getMobs().stream()
+		Mob elidinis = byName("Tombs of Amascut").getMobs().stream()
 			.filter(m -> m.getVersion().contains("magic only")).findFirst().orElseThrow(AssertionError::new);
 		assertTrue(com.ll.engine.Immunity.styleImmune(
 			elidinis, com.ll.engine.Style.MELEE));
 		assertFalse(com.ll.engine.Immunity.styleImmune(
 			elidinis, com.ll.engine.Style.MAGIC));
-		Monster crawling = byName("Kalphite Queen").getMobs().stream()
+		Mob crawling = byName("Kalphite Queen").getMobs().stream()
 			.filter(m -> m.getVersion().contains("melee only")).findFirst().orElseThrow(AssertionError::new);
 		assertFalse(com.ll.engine.Immunity.styleImmune(
 			crawling, com.ll.engine.Style.MELEE));
@@ -264,7 +264,7 @@ class MonsterGroupsTest {
 		assertEquals("Kalphite Queen",
 			MonsterGroups.search(groups, "kq", 5).get(0).getName());
 		// Akkha cycles prayers leaving exactly ONE style live per phase.
-		java.util.List<Monster> akkha = byName("Tombs of Amascut").getMobs().stream()
+		java.util.List<Mob> akkha = byName("Tombs of Amascut").getMobs().stream()
 			.filter(m -> m.getName().equals("Akkha"))
 			.collect(java.util.stream.Collectors.toList());
 		// ...and makes his final stand melee-only at 20% hp with Protect from
@@ -274,7 +274,7 @@ class MonsterGroupsTest {
 		assertEquals("Final stand (melee only)", akkha.get(3).getVersion());
 		assertFalse(com.ll.engine.Immunity.styleImmune(
 			akkha.get(3), com.ll.engine.Style.MELEE));
-		for (Monster phase : akkha) {
+		for (Mob phase : akkha) {
 			int immune = 0;
 			for (com.ll.engine.Style style : com.ll.engine.Style.concreteValues()) {
 				if (com.ll.engine.Immunity.styleImmune(phase, style)) {
@@ -311,13 +311,13 @@ class MonsterGroupsTest {
 	void toaStipulations() {
 		int weighted = 0;
 		int dagger = 0;
-		for (Monster mob : byName("Tombs of Amascut").getMobs()) {
+		for (Mob mob : byName("Tombs of Amascut").getMobs()) {
 			if ("3".equals(mob.attributeValue("weight:"))) {
 				weighted++;
 				assertTrue(mob.getVersion().startsWith("P2"), mob.label());
-				assertEquals(3 * mob.getHitpoints(), (int) com.ll.engine.MonsterMechanics.kitWeight(mob));
+				assertEquals(3 * mob.getHitpoints(), (int) com.ll.engine.Mechanics.kitWeight(mob));
 			}
-			if ("dragon dagger".equals(com.ll.engine.MonsterMechanics.specStipulation(mob))) {
+			if ("dragon dagger".equals(com.ll.engine.Mechanics.specStipulation(mob))) {
 				dagger++;
 			}
 		}

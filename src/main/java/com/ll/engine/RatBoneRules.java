@@ -12,20 +12,20 @@ import com.ll.data.*;
 public class RatBoneRules {
 
 // False when this weapon literally cannot be swung at this monster.
-static boolean canUse(Monster monster, Gear weapon) { return !isRatBone(weapon) || isRat(monster); }
+static boolean canUse(Mob monster, Gear weapon) { return !isRatBone(weapon) || isRat(monster); }
 
 // Flat max-hit bonus vs rats for the non-staff rat bone weapons.
-static int flatMaxHitBonus(Monster monster, Gear weapon) {
+static int flatMaxHitBonus(Mob monster, Gear weapon) {
     if (weapon == null || !isRat(monster)) return 0;
-    String name = weapon.lname;
+    String name = weapon.norm;
     return name.startsWith("bone mace") || name.startsWith("bone shortbow") ? 10 : 0;
 }
 
 static boolean isRatBone(Gear weapon) {
     if (weapon == null) return false;
-    String name = weapon.lname;
+    String name = weapon.norm;
     return name.startsWith("bone mace") || name.startsWith("bone shortbow") || name.startsWith("bone staff");
 }
 
-static boolean isRat(Monster monster) { return monster != null && monster.hasAttribute("rat"); }
+static boolean isRat(Mob monster) { return monster != null && monster.is("rat"); }
 }

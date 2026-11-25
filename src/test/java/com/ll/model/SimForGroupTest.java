@@ -3,7 +3,7 @@ package com.ll.model;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -50,8 +50,8 @@ class SimForGroupTest {
 			}
 		});
 		engine.setOwnedCheck(id -> false);
-		Monster a = data.searchMonsters("abyssal demon", 1).get(0);
-		Monster b = data.searchMonsters("black demon", 1).get(0);
+		Mob a = data.searchMonsters("abyssal demon", 1).get(0);
+		Mob b = data.searchMonsters("black demon", 1).get(0);
 		state.selectRoster(List.of(a, b), "Custom roster", false);
 
 		assertTrue(engine.execute("sim-for-group", Map.of("itemId", 26384, "label", "Torva platebody")));

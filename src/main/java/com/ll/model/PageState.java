@@ -20,8 +20,8 @@ import com.ll.data.NavalCombat.Cannon;
 // default; the arms of {@link #setParam} cover the few with rules of
 // their own.
 public class PageState {
-Monster mob;
-List<Monster> rmobs;
+Mob mob;
+List<Mob> rmobs;
 String rosterName;
 
 // Every page param with its default, in the params node's order, from
@@ -102,13 +102,13 @@ static final List<String> SNAPSHOT_KEYS = new ArrayList<>();
 static final Set<String> VIEW_PARAMS = new HashSet<>();
 
 static {
-    JsonObject root = Json.objectOrThrow("page_params.json");
+    JsonObject root = Json.obj("page_params.json");
     for (var e : root.getAsJsonObject("defaults").entrySet()) {
         JsonPrimitive v = e.getValue().getAsJsonPrimitive();
         DEFAULTS.put(e.getKey(), v.isBoolean() ? v.getAsBoolean() : v.isNumber() ? (Object) v.getAsInt() : v.getAsString());
     }
     // The one default the engine owns (its uncapped sentinel), never the file.
-    DEFAULTS.replace("riskBudgetGp", Req.DEFAULT_RISK_BUDGET_GP);
+    DEFAULTS.replace("riskBudgetGp", Req.RISK_GP);
     for (var e : root.getAsJsonObject("clamps").entrySet()) CLAMPS.put(e.getKey(), Json.ints(e.getValue().getAsJsonArray()));
     Json.strings(root, "snapshotKeys", SNAPSHOT_KEYS);
     Json.strings(root, "viewParams", VIEW_PARAMS);
@@ -121,23 +121,23 @@ Map<Style, String> prayerPicks = new LinkedHashMap<>();
 // Parameters that change what is SHOWN, not what is computed.
 public static boolean isViewParam(String param) { return VIEW_PARAMS.contains(param); }
 
-public synchronized void select(Monster mob) {
+public synchronized void select(Mob mob) {
     params.put("raidSelection", false);
     this.mob = mob;
     rmobs = null;
     rosterName = null;
 }
 
-synchronized void selectRoster(List<Monster> mobs, String name, boolean raid) {
+synchronized void selectRoster(List<Mob> mobs, String name, boolean raid) {
     params.put("raidSelection", raid);
     mob = null;
     rmobs = mobs;
     rosterName = name;
 }
 
-synchronized Monster mob() { return mob; }
+synchronized Mob mob() { return mob; }
 
-synchronized List<Monster> rmobs() { return rmobs; }
+synchronized List<Mob> rmobs() { return rmobs; }
 
 // Selection snapshot for undo: restore() reinstates it exactly -
 // the mob or roster, and the params a select seeds (SNAPSHOT_KEYS).
@@ -148,8 +148,8 @@ synchronized Object[] selectionSnapshot() {
 }
 
 synchronized void restoreSelection(Object[] snapshot) {
-    mob = (Monster) snapshot[0];
-    rmobs = (List<Monster>) snapshot[1];
+    mob = (Mob) snapshot[0];
+    rmobs = (List<Mob>) snapshot[1];
     rosterName = (String) snapshot[2];
     params.putAll((Map) snapshot[3]);
 }
@@ -199,7 +199,7 @@ public synchronized boolean setParam(String param, Object value) {
             // DEFAULT *is* 75k, the same value the config seeds, so
             // the UI promised a cap the optimizer ignored. A null
             // clears the cap (the gp falls back to the default).
-            int cap = asInt(value, Req.DEFAULT_RISK_BUDGET_GP);
+            int cap = asInt(value, Req.RISK_GP);
             params.put(param, cap);
             params.put("riskCapped", value != null && cap > 0);
             return true;
@@ -308,7 +308,7 @@ synchronized List<CombatAchievements.Task> caPicks() {
 // Every picked task's rules on the page's mobs, ANDed; null when none is picked.
 synchronized Rules taskRules() {
     Rules all = null;
-    List<Monster> on = rmobs != null ? rmobs : mob != null ? List.of(mob) : List.of();
+    List<Mob> on = rmobs != null ? rmobs : mob != null ? List.of(mob) : List.of();
     for (CombatAchievements.Task t : caPicks()) all = all == null ? t.rulesFor(on) : all.and(t.rulesFor(on));
     return all;
 }
@@ -335,8 +335,8 @@ public synchronized ComputeParams computeParams() {
     boolean f2p = f2pLocked();
     var p = new ComputeParams();
     p.f2pOnly = f2p;
-    p.onSlayerTask = !f2p && flag("onTask");
-    p.inWilderness = flag("inWilderness");
+    p.onTask = !f2p && flag("onTask");
+    p.wild = flag("inWilderness");
     p.spellbookLock = str("spellbookLock");
     // -1 = no tradeables limit (the engine's uncapped sentinel).
     p.maxTr = flag("riskCapped") && kept >= 0 ? kept : -1;

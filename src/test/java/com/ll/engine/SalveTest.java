@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -22,22 +22,22 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class SalveTest {
 	private static Tables data;
-	private static Monster ankou;   // undead, magic-attackable
+	private static Mob ankou;   // undead, magic-attackable
 
 	@BeforeAll
 	static void load() {
 		data = new DataService().load();
 		ankou = data.searchMonsters("ankou", 1).get(0);
-		assertTrue(ankou.hasAttribute("undead"), "test premise: ankou is undead");
+		assertTrue(ankou.is("undead"), "test premise: ankou is undead");
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)) {
+			if (item.getNorm().equals(norm)) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
 	private static Req request(Style style) {
@@ -47,7 +47,7 @@ class SalveTest {
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
 	}
 
-	private static Dps calc(Style style, Gear weapon, Gear neck) {
+	private static Result calc(Style style, Gear weapon, Gear neck) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, weapon);
 		if (neck != null) {
@@ -85,8 +85,8 @@ class SalveTest {
 	@Test
 	@DisplayName("salves do nothing against the living")
 	void noEffectOnNonUndead() {
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
-		assertFalse(goblin.hasAttribute("undead"));
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
+		assertFalse(goblin.is("undead"));
 		Req req = new Req(goblin, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,

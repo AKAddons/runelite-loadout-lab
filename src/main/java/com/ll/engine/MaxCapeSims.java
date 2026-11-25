@@ -42,7 +42,7 @@ public static Set<Integer> bases(Tables data) {
     Set<Integer> out = new HashSet<>();
     for (var combo : COMBOS.entrySet()) {
         if (cape(data, combo.getValue()) == null) continue;
-        for (Gear item : data.getGearItems(Slot.CAPE)) if (item.lname.equals(combo.getKey())) out.add(item.id);
+        for (Gear item : data.getGearItems(Slot.CAPE)) if (item.norm.equals(combo.getKey())) out.add(item.id);
     }
     return out;
 }
@@ -51,7 +51,7 @@ public static Set<Integer> bases(Tables data) {
 static Gear cape(Tables data, String name) {
     for (Gear item : data.getGearItems(Slot.CAPE)) {
         String version = item.ver;
-        if (item.lname.equals(name) && item.standardGear && !data.isVariant(item.id)
+        if (item.norm.equals(name) && item.standardGear && !data.isVariant(item.id)
             && !version.contains("broken") && !version.contains("locked")) {
             return item;
         }

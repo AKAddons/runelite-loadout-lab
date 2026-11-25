@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -27,9 +27,9 @@ public class OptimizerServiceTest {
 		// hp) dies before a drain earns back its lost hits, so the dagger's
 		// burst wins. A goblin dies in one attack - no spec beats just
 		// attacking, so none is carried (value-over-replacement).
-		Monster rex = data.searchMonsters("dagannoth rex", 1).get(0);
-		Monster fireGiant = data.searchMonsters("fire giant", 1).get(0);
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob rex = data.searchMonsters("dagannoth rex", 1).get(0);
+		Mob fireGiant = data.searchMonsters("fire giant", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // whip - main weapon
 		owned.put(1215, 1);   // dragon dagger - burst spec
@@ -53,7 +53,7 @@ public class OptimizerServiceTest {
 	@Test
 	public void togglingAConditionMidLoadAbandonsTheStaleComputationAndDeliversTheNewOne() throws Exception {
 		Tables data = new DataService().load();
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1); // abyssal whip
 		Service service = new Service(data);
@@ -64,12 +64,12 @@ public class OptimizerServiceTest {
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, graardor, Levels.MAXED, Levels.MAXED,
 				com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
 				new Owned(owned, true), owned.hashCode(), false, false, "",
-				java.util.Collections.emptySet(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, java.util.Collections.emptySet(), 0, results -> staleDelivered.incrementAndGet());
+				java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> staleDelivered.incrementAndGet());
 			// The toggle: same monster, on-task, fired before the stale run ends.
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, graardor, Levels.MAXED, Levels.MAXED,
 				com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
 				new Owned(owned, true), owned.hashCode(), false, true, "",
-				java.util.Collections.emptySet(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, java.util.Collections.emptySet(), 0, results -> fresh.countDown());
+				java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> fresh.countDown());
 			Assert.assertTrue(fresh.await(120, TimeUnit.SECONDS));
 			Assert.assertEquals("the superseded request must never deliver", 0, staleDelivered.get());
 		} finally {
@@ -77,12 +77,12 @@ public class OptimizerServiceTest {
 		}
 	}
 
-	private static String specPick(Service service, Monster monster,
+	private static String specPick(Service service, Mob monster,
 		Map<Integer, Integer> owned) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED, com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
-			new Owned(owned, true), owned.hashCode(), false, false, "", java.util.Collections.emptySet(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, java.util.Collections.emptySet(), 0, results -> {
+			new Owned(owned, true), owned.hashCode(), false, false, "", java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> {
 				out.set(results);
 				done.countDown();
 			});
@@ -96,7 +96,7 @@ public class OptimizerServiceTest {
 	@Test
 	public void pinningOneStyleReusesTheOtherStylesCachedAnswers() throws Exception {
 		Tables data = new DataService().load();
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1); // abyssal whip
 		owned.put(1215, 1); // dragon dagger - a pinnable melee weapon
@@ -119,21 +119,21 @@ public class OptimizerServiceTest {
 			Assert.assertNotSame("melee must be recomputed around the pin",
 				first.get(Style.MELEE), pinned.get(Style.MELEE));
 			Assert.assertEquals("the pin must be honored", 1215,
-				pinned.get(Style.MELEE).owned.get(0).getLoadout().getWeapon().getId());
+				pinned.get(Style.MELEE).owned.get(0).getKit().weapon().getId());
 		} finally {
 			service.shutdown();
 		}
 	}
 
 	private static Map<Style, Service.Pick> resultsFor(
-		Service service, Monster monster, Map<Integer, Integer> owned,
+		Service service, Mob monster, Map<Integer, Integer> owned,
 		Map<Style, Map<com.ll.data.Slot, Integer>> pins) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
 			com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
 			new Owned(owned, true), 1, false, false, "",
-			java.util.Collections.emptySet(), -1, Req.DEFAULT_RISK_BUDGET_GP,
+			java.util.Collections.emptySet(), -1, Req.RISK_GP,
 			false, java.util.Collections.emptySet(), 0, 			pins, null, results -> {
 				out.set(results);
 				done.countDown();
@@ -145,7 +145,7 @@ public class OptimizerServiceTest {
 	@Test
 	public void aStyleScopedExclusionRecomputesOnlyThatStyle() throws Exception {
 		Tables data = new DataService().load();
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1); // abyssal whip
 		owned.put(1333, 1); // rune scimitar - the fallback once the whip is excluded
@@ -155,7 +155,7 @@ public class OptimizerServiceTest {
 			Map<Style, Service.Pick> first =
 				resultsForExcluding(service, goblin, owned, none);
 			Assert.assertEquals("whip wins melee before the exclusion", 4151,
-				first.get(Style.MELEE).owned.get(0).getLoadout().getWeapon().getId());
+				first.get(Style.MELEE).owned.get(0).getKit().weapon().getId());
 
 			// Exclude the whip for the MELEE card only: ranged and magic are
 			// unchanged queries and must come back as the same cached objects.
@@ -164,7 +164,7 @@ public class OptimizerServiceTest {
 			Map<Style, Service.Pick> excluded =
 				resultsForExcluding(service, goblin, owned, meleeOnly);
 			Assert.assertNotEquals("the melee card must drop the excluded whip", 4151,
-				excluded.get(Style.MELEE).owned.get(0).getLoadout().getWeapon().getId());
+				excluded.get(Style.MELEE).owned.get(0).getKit().weapon().getId());
 			Assert.assertSame("ranged must be the cached result",
 				first.get(Style.RANGED), excluded.get(Style.RANGED));
 			Assert.assertSame("magic must be the cached result",
@@ -183,14 +183,14 @@ public class OptimizerServiceTest {
 	}
 
 	private static Map<Style, Service.Pick> resultsForExcluding(
-		Service service, Monster monster, Map<Integer, Integer> owned,
+		Service service, Mob monster, Map<Integer, Integer> owned,
 		Map<Style, Set<Integer>> excludedByStyle) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
 			com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
 			new Owned(owned, true), 1, false, false, "",
-			excludedByStyle, -1, Req.DEFAULT_RISK_BUDGET_GP,
+			excludedByStyle, -1, Req.RISK_GP,
 			false, false, java.util.Collections.emptySet(), 0, 			java.util.Collections.emptyMap(), null, java.util.Collections.emptySet(), results -> {
 				out.set(results);
 				done.countDown();
@@ -207,7 +207,7 @@ public class OptimizerServiceTest {
 		// special owned. Owned: a trident (the magic set) + a dragon
 		// dagger (melee spec) and nothing else spec-worthy.
 		Tables data = new DataService().load();
-		Monster monster = data.searchMonsters("ankou", 1).get(0);
+		Mob monster = data.searchMonsters("ankou", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(11907, 1);  // trident of the seas
 		owned.put(1215, 1);   // dragon dagger
@@ -219,7 +219,7 @@ public class OptimizerServiceTest {
 				com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
 				new Owned(owned, true), 1, false, false, "",
 				java.util.Collections.emptySet(), -1,
-				Req.DEFAULT_RISK_BUDGET_GP,
+				Req.RISK_GP,
 				false, java.util.Collections.emptySet(), 0,
 								java.util.Collections.emptyMap(), null, results -> {
 					out.set(results);
@@ -242,7 +242,7 @@ public class OptimizerServiceTest {
 		Tables data = new DataService().load();
 		// A fire giant, not a goblin: enough HP that a spec earns its slot
 		// (a goblin dies in one hit, so the value model carries no spec).
-		Monster monster = data.searchMonsters("fire giant", 1).get(0);
+		Mob monster = data.searchMonsters("fire giant", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // abyssal whip - the sustained-DPS weapon
 		owned.put(1215, 1);   // dragon dagger - the spec weapon
@@ -251,7 +251,7 @@ public class OptimizerServiceTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED, com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
-				new Owned(owned, true), 1, false, false, "", java.util.Collections.emptySet(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, java.util.Collections.emptySet(), 0, results -> {
+				new Owned(owned, true), 1, false, false, "", java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> {
 					out.set(results);
 					done.countDown();
 				});
@@ -278,7 +278,7 @@ public class OptimizerServiceTest {
 			// story - the BiS DTPS is computed vs the BiS armour, not yours.
 			Assert.assertNotNull(melee.incoming);
 			Assert.assertNotNull(melee.gameIncoming);
-			Assert.assertTrue(melee.gameIncoming.unprayedDps > 0);
+			Assert.assertTrue(melee.gameIncoming.unprayed > 0);
 		} finally {
 			service.shutdown();
 		}

@@ -2,9 +2,9 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
-import com.ll.engine.MonsterMechanics;
+import com.ll.engine.Mechanics;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
@@ -27,7 +27,7 @@ import org.junit.Test;
  */
 public class InvocationCacheKeyTest {
 	private static Map<Style, Service.Pick> best(
-		Service service, Monster monster) throws Exception {
+		Service service, Mob monster) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out =
 			new AtomicReference<>();
@@ -35,7 +35,7 @@ public class InvocationCacheKeyTest {
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
 			RequirementProfile.MAXED, Owned.EMPTY, 1,
 			false, false, "", new EnumMap<>(Style.class), -1,
-			com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP,
+			com.ll.engine.Req.RISK_GP,
 			false, false, Collections.emptySet(), 0,
 			Collections.emptyMap(), null, Collections.emptySet(),
 			r -> { out.set(r); done.countDown(); });
@@ -46,14 +46,14 @@ public class InvocationCacheKeyTest {
 	@Test
 	public void flippingTheInvocationLevelNeverServesStaleResults() throws Exception {
 		Tables data = new DataService().load();
-		Monster warden = data.searchMonsters("tumeken's warden", 6).stream()
-			.filter(m -> MonsterMechanics.toaScaled(m))
+		Mob warden = data.searchMonsters("tumeken's warden", 6).stream()
+			.filter(m -> Mechanics.toaScaled(m))
 			.findFirst().orElseThrow();
 		Service service = new Service(data);
 		try {
-			double atZero = best(service, MonsterMechanics.atToaInvocation(warden, 0))
+			double atZero = best(service, Mechanics.atToaInvocation(warden, 0))
 				.get(Style.RANGED).overallBest.getDps();
-			double at300 = best(service, MonsterMechanics.atToaInvocation(warden, 300))
+			double at300 = best(service, Mechanics.atToaInvocation(warden, 300))
 				.get(Style.RANGED).overallBest.getDps();
 			Assert.assertNotEquals("invocation 300 must not serve the cached"
 					+ " invocation-0 numbers (defence x2.2 has to move the dps)",

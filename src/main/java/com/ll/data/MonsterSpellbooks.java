@@ -27,26 +27,26 @@ static {
 
 
 // The fight's required book ("ancient"...) or null.
-public static String bookFor(Monster monster) {
+public static String bookFor(Mob monster) {
     String[] entry = lookup(monster);
     return entry == null ? null : entry[0];
 }
 
 // Why the fight wants it, or null.
-public static String reasonFor(Monster monster) {
+public static String reasonFor(Mob monster) {
     String[] entry = lookup(monster);
     return entry == null ? null : entry[1];
 }
 
 // The utility cast the fight wants (its runes ride the trip).
-public static String spellFor(Monster monster) {
+public static String spellFor(Mob monster) {
     String[] entry = lookup(monster);
     return entry == null ? null : entry[2];
 }
 
-static String[] lookup(Monster monster) {
+static String[] lookup(Mob monster) {
     if (monster == null) return null;
-    String name = monster.lname;
+    String name = monster.norm;
     return BY_NAME.entrySet().stream().filter(e -> name.contains(e.getKey())) .map(Map.Entry::getValue).findFirst().orElse(null);
 }
 }

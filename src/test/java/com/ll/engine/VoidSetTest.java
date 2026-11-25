@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class VoidSetTest {
 	private static Tables data;
-	private static Monster ankou;
+	private static Mob ankou;
 
 	@BeforeAll
 	static void load() {
@@ -68,14 +68,14 @@ class VoidSetTest {
 	@Test
 	@DisplayName("elite magic void grants +2.5% magic damage on top of the 45% accuracy")
 	void eliteMagicVoidDamage() {
-		Dps regular = calcMagic(8839, 8840); // regular top + robe
-		Dps elite = calcMagic(13072, 13073); // elite top + robe
+		Result regular = calcMagic(8839, 8840); // regular top + robe
+		Result elite = calcMagic(13072, 13073); // elite top + robe
 		assertTrue(regular.getMaxHit() > 0);
 		assertEquals((int) Math.floor(regular.getMaxHit() * 1.025), elite.getMaxHit(),
 			"elite = floor(regular x 1.025)");
 	}
 
-	private Dps calcMagic(int topId, int robeId) {
+	private Result calcMagic(int topId, int robeId) {
 		com.ll.data.Spell surge = data.getSpells().stream()
 			.filter(sp -> sp.getName().equalsIgnoreCase("Fire Surge"))
 			.findFirst().orElseThrow(() -> new AssertionError("no Fire Surge"));
@@ -89,12 +89,12 @@ class VoidSetTest {
 			request(Style.MAGIC).withSpell(surge), new Kit(gear));
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)) {
+			if (item.getNorm().equals(norm)) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 }

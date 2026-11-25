@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.optimizer.Service;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -34,8 +34,8 @@ class BisMaxCapeSimTest {
 	}
 
 	private static String capeName(Service.Pick result) {
-		Gear cape = result.overallBest.getLoadout().get(Slot.CAPE);
-		return cape == null ? "none" : cape.getLname();
+		Gear cape = result.overallBest.getKit().get(Slot.CAPE);
+		return cape == null ? "none" : cape.getNorm();
 	}
 
 	@Test
@@ -60,7 +60,7 @@ class BisMaxCapeSimTest {
 
 	private static void assertCeilingCapes(RequirementProfile profile, Owned owned, boolean simMaxCape)
 		throws Exception {
-		Monster elf = data.searchMonsters("elf warrior", 1).get(0);
+		Mob elf = data.searchMonsters("elf warrior", 1).get(0);
 		RequirementProfile simmed = profile;
 		ComputeParams p = new ComputeParams();
 		p.simMaxCape = simMaxCape;

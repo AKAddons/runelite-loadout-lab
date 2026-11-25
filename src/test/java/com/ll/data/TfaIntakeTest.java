@@ -33,7 +33,7 @@ class TfaIntakeTest {
 			.findFirst().orElseThrow();
 	}
 
-	private static Monster guardian() {
+	private static Mob guardian() {
 		return tfa.getMobs().stream().filter(m -> m.getName().equals("Archive Guardian")).findFirst().orElseThrow();
 	}
 
@@ -43,7 +43,7 @@ class TfaIntakeTest {
 		assertTrue(tfa.isRaid());
 		// The two Monks share one stat block, so the corpus folds them into one row.
 		assertEquals(14, tfa.getMobs().size());
-		Set<String> names = tfa.getMobs().stream().map(Monster::getName).collect(Collectors.toSet());
+		Set<String> names = tfa.getMobs().stream().map(Mob::getName).collect(Collectors.toSet());
 		for (String name : new String[]{"Archive Guardian", "Ezekiel", "Bork", "The Smorks",
 			"Dreadnoth the Jellied", "Moia", "Xarth", "Ocellus", "Dagon'hai Elder", "Dagon'hai Monk"}) {
 			assertTrue(names.contains(name), name);
@@ -54,7 +54,7 @@ class TfaIntakeTest {
 	@Test
 	@DisplayName("the Archive Guardian reads 550 hitpoints and an 80% fire weakness")
 	void guardianStats() {
-		Monster guardian = guardian();
+		Mob guardian = guardian();
 		assertEquals(550, guardian.getHitpoints());
 		assertEquals("fire", guardian.getWeaknessElement());
 		assertEquals(80, guardian.getWeaknessSeverity());

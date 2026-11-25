@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -24,14 +24,14 @@ class SeekingArrowsTest {
 		data = new DataService().load();
 	}
 
-	private static Dps shoot(String bow, String ammo) {
-		Monster mob = data.searchMonsters("goblin", 1).get(0);
+	private static Result shoot(String bow, String ammo) {
+		Mob mob = data.searchMonsters("goblin", 1).get(0);
 		Req request = TestRequests.of(mob, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (String name : new String[]{bow, ammo}) {
 			Gear item = data.getGearItems().stream()
-				.filter(g -> g.getLname().equals(name) && g.isStandardGear())
+				.filter(g -> g.getNorm().equals(name) && g.isStandardGear())
 				.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + name));
 			gear.put(item.getSlot(), item);
 		}
@@ -41,24 +41,24 @@ class SeekingArrowsTest {
 	@Test
 	@DisplayName("a landed seeking arrow deals at least 3: the 0, 1 and 2 rolls lift to 3")
 	void minimumHitOfThree() {
-		Dps seeking = shoot("magic shortbow", "seeking rune arrow");
-		Dps plain = shoot("magic shortbow", "rune arrow");
+		Result seeking = shoot("magic shortbow", "seeking rune arrow");
+		Result plain = shoot("magic shortbow", "rune arrow");
 		assertEquals(plain.getMaxHit(), seeking.getMaxHit(), "same max hit");
 		assertTrue(seeking.getAccuracy() > plain.getAccuracy(), "+20 ranged accuracy");
 		double acc = seeking.getAccuracy();
 		int max = seeking.getMaxHit();
 		// The plain expectation already counts a landed 0 as 1, so the
 		// three low rolls lift by 2, 2 and 1 (official vector: 0.0%).
-		double expected = RollMath.expectedHitWithFlatArmour(acc, 0, max, 0) + acc * 5.0 / (max + 1);
+		double expected = RollMath.flatArmourHit(acc, 0, max, 0) + acc * 5.0 / (max + 1);
 		assertEquals(expected, seeking.getEh(), 1e-9, "three rolls lifted to 3");
 	}
 
 	@Test
 	@DisplayName("seeking arrows in the ammo slot of a blowpipe count for nothing")
 	void onlyWhenTheWeaponFiresThem() {
-		Dps pipe = shoot("toxic blowpipe", "seeking rune arrow");
+		Result pipe = shoot("toxic blowpipe", "seeking rune arrow");
 		double acc = pipe.getAccuracy();
-		assertEquals(RollMath.expectedHitWithFlatArmour(acc, 0, pipe.getMaxHit(), 0),
+		assertEquals(RollMath.flatArmourHit(acc, 0, pipe.getMaxHit(), 0),
 			pipe.getEh(), 1e-9);
 	}
 }

@@ -61,10 +61,10 @@ static {
 static long costFor(Gear item) {
     if (item == null) return 0L;
     if (item.tradeable) {
-        Long destroyed = categoryFor(item) == 5 ? COST_BY_NAME.get(item.lname) : null;
+        Long destroyed = categoryFor(item) == 5 ? COST_BY_NAME.get(item.norm) : null;
         return destroyed == null ? 0L : destroyed;
     }
-    Long listed = COST_BY_NAME.get(item.lname);
+    Long listed = COST_BY_NAME.get(item.norm);
     if (listed != null) return listed;
     return hasCombatStats(item) ? UNKNOWN_COMBAT_UNTRADEABLE_GP : 0L;
 }
@@ -72,7 +72,7 @@ static long costFor(Gear item) {
 // Rebuild-errand proxy for a death loss (0 when none curated).
 static long frictionFor(Gear item) {
     if (item == null) return 0L;
-    Long friction = FRICTION_BY_NAME.get(item.lname);
+    Long friction = FRICTION_BY_NAME.get(item.norm);
     return friction == null ? 0L : friction;
 }
 
@@ -88,7 +88,7 @@ static boolean isConvertible(Gear item) { return categoryFor(item) == 4; }
 // Curated category (1, 2, 3 or 4-converts), or 0 when unlisted.
 static int categoryFor(Gear item) {
     if (item == null) return 0;
-    Integer listed = CATEGORY_BY_NAME.get(item.lname);
+    Integer listed = CATEGORY_BY_NAME.get(item.norm);
     return listed == null ? 0 : listed;
 }
 

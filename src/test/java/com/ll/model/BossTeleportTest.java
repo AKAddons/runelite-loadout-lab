@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Trip;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +60,7 @@ class BossTeleportTest {
 		engine.setUnl(unlocked);
 		if (group) {
 			engine.execute("select", Map.of("query", query));
-			List<Monster> mobs = state.rmobs();
+			List<Mob> mobs = state.rmobs();
 			List<Map<com.ll.engine.Style, com.ll.optimizer.Service.Pick>> empty =
 				new ArrayList<>();
 			for (int i = 0; i < mobs.size(); i++) {
@@ -68,7 +68,7 @@ class BossTeleportTest {
 			}
 			engine.onRosterResults(mobs, empty);
 		} else {
-			Monster mob = data.searchMonsters(query, 1).get(0);
+			Mob mob = data.searchMonsters(query, 1).get(0);
 			engine.execute("select", Map.of("id", mob.getId()));
 			engine.onResults(mob, Map.of());
 		}

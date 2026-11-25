@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
 import com.ll.engine.Calc;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Kit;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -17,7 +17,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterDefences;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.Collections;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
@@ -41,14 +41,14 @@ class TonalzticsTest {
 		data = new DataService().load();
 	}
 
-	private static Gear byName(String lname, String version) {
+	private static Gear byName(String norm, String version) {
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals(lname)
+			if (g.getNorm().equals(norm)
 				&& (version == null || version.equals(g.getVersion()))) {
 				return g;
 			}
 		}
-		throw new AssertionError("missing: " + lname);
+		throw new AssertionError("missing: " + norm);
 	}
 
 	@Test
@@ -69,13 +69,13 @@ class TonalzticsTest {
 			byName("tonalztics of ralos", "Charged"));
 		// A Zulrah-shaped dummy: 300 Defence, 300 Magic -> one landed
 		// spec removes 25% of 300 = 75 Defence.
-		Monster zulrahLike = new Monster(
+		Mob zulrahLike = new Mob(
 			-43, "Gaze Dummy", "", 500, 800, 3, 300, 300, 0,
 			new MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, Collections.emptyList(), false, "", 0);
 		assertEquals(225, division.drainedDefence(zulrahLike, 40.0));
 		// A magic-1 target barely drains - the DWH's territory instead.
-		Monster brute = new Monster(
+		Mob brute = new Mob(
 			-44, "Brute Dummy", "", 500, 800, 3, 300, 1, 0,
 			new MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, Collections.emptyList(), false, "", 0);
@@ -87,7 +87,7 @@ class TonalzticsTest {
 	void drainValue() {
 		Gear tonalztics = byName("tonalztics of ralos", "Charged");
 		SpecialAttack division = SpecialAttack.match(tonalztics);
-		Monster zulrahLike = new Monster(
+		Mob zulrahLike = new Mob(
 			-43, "Gaze Dummy", "", 500, 800, 3, 300, 300, 0,
 			new MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, Collections.emptyList(), false, "", 0);
@@ -99,12 +99,12 @@ class TonalzticsTest {
 		EnumMap<Slot, Gear> worn = new EnumMap<>(Slot.class);
 		worn.put(Slot.WEAPON, byName("magic shortbow (i)", null));
 		worn.put(Slot.AMMO, byName("amethyst arrow", null));
-		Dps main = new Calc().calculate(request, new Kit(worn));
+		Result main = new Calc().calculate(request, new Kit(worn));
 		assertNotNull(main);
 
 		EnumMap<Slot, Gear> specWorn = new EnumMap<>(Slot.class);
 		specWorn.put(Slot.WEAPON, tonalztics);
-		Dps specBase = new Calc().calculate(request, new Kit(specWorn));
+		Result specBase = new Calc().calculate(request, new Kit(specWorn));
 		assertNotNull(specBase);
 		double expected = division.expectedDamage(specBase, zulrahLike, Levels.MAXED);
 		assertTrue(expected > 0, "two glaives must expect damage");

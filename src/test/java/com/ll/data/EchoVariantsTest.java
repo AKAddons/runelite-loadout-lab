@@ -13,11 +13,11 @@ class EchoVariantsTest {
 	@DisplayName("no Echo boss enters the corpus, so none can be searched")
 	void noEchoBosses() {
 		Tables data = new DataService().load();
-		for (Monster m : data.getMonsters()) {
+		for (Mob m : data.getMonsters()) {
 			assertFalse(m.getName().contains("(Echo)"), m.getName());
 		}
 		assertFalse(data.searchMonsters("cerberus", 10).isEmpty(), "the main-game Cerberus still answers");
-		for (Monster m : data.searchMonsters("echo", 20)) {
+		for (Mob m : data.searchMonsters("echo", 20)) {
 			assertFalse(m.getName().contains("(Echo)"), m.getName());
 		}
 	}
@@ -26,7 +26,7 @@ class EchoVariantsTest {
 	@DisplayName("no Nightmare Zone version enters the corpus - nobody theorycrafts the dream")
 	void noNightmareZone() {
 		Tables data = new DataService().load();
-		for (Monster m : data.getMonsters()) {
+		for (Mob m : data.getMonsters()) {
 			assertFalse(m.getName().contains("(Nightmare Zone)"), m.getName());
 		}
 		assertFalse(data.searchMonsters("nightmare", 10).isEmpty(), "The Nightmare still answers");

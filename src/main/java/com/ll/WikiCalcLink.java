@@ -52,9 +52,9 @@ Gson gson;
 
 // POST the setup to the shortlink service, then open the calculator
 // on the returned id. Fire-and-forget; failures only log.
-void open(Monster mob, Dps shown, int dartId, String assumes,
-    Levels real, Levels live, boolean onSlayerTask, boolean inWilderness) {
-    Map data = payload(mob, shown, dartId, assumes, real, live, onSlayerTask, inWilderness);
+void open(Mob mob, Result shown, int dartId, String assumes,
+    Levels real, Levels live, boolean onTask, boolean wild) {
+    Map data = payload(mob, shown, dartId, assumes, real, live, onTask, wild);
     Request request = new Request.Builder() .url(SHORTLINK_API)
         .post(RequestBody.create(MediaType.parse("application/json"), gson.toJson(data))) .build();
     http.newCall(request).enqueue(new Callback() {
@@ -78,8 +78,8 @@ void open(Monster mob, Dps shown, int dartId, String assumes,
 }
 
 // The ImportableData document, built pure for testability.
-static Map payload(Monster mob, Dps shown, int dartId,
-    String assumes, Levels real, Levels live, boolean onSlayerTask, boolean inWilderness) {
+static Map payload(Mob mob, Result shown, int dartId,
+    String assumes, Levels real, Levels live, boolean onTask, boolean wild) {
     List<Integer> prayers = new ArrayList<>();
     BoostProfile boost = null;
     List<Integer> potions = new ArrayList<>();
@@ -94,9 +94,9 @@ static Map payload(Monster mob, Dps shown, int dartId,
     }
 
     Map equipment = new LinkedHashMap<>();
-    Gear quiverAmmo = shown.loadout.quiverAmmo;
+    Gear quiverAmmo = shown.kit.quiverAmmo;
     for (Slot slot : Slot.values()) {
-        Gear worn = shown.loadout.get(slot);
+        Gear worn = shown.kit.get(slot);
         // The calc has no quiver concept: the bolts the quiver carries
         // must ride the AMMO slot or their side prices an empty
         // crossbow (field report 2026-08-21). The displaced blessing
@@ -124,15 +124,15 @@ static Map payload(Monster mob, Dps shown, int dartId,
         }
     }
 
-    Map buffs = map("potions", potions, "onSlayerTask", onSlayerTask, "inWilderness", inWilderness);
-    Gear soulWeapon = shown.loadout.getWeapon();
-    if (soulWeapon != null && soulWeapon.lname.contains("soulreaper")) {
+    Map buffs = map("potions", potions, "onSlayerTask", onTask, "inWilderness", wild);
+    Gear soulWeapon = shown.kit.weapon();
+    if (soulWeapon != null && soulWeapon.norm.contains("soulreaper")) {
         // Our sustained model prices the 5-stack steady state - the
         // calc must open there too or it prices ZERO stacks (field
         // 2026-08-21: Jad BiS -23%).
         buffs.put("soulreaperStacks", 5);
     }
-    Map loadout = map("name", "Loadout Lab", "skills", skillsMap(real),
+    Map kit = map("name", "Loadout Lab", "skills", skillsMap(real),
         "boosts", boostsMap(boost, real, live), "equipment", equipment, "prayers", prayers, "buffs", buffs);
     Map<String, String> style = styleOf(shown.attackType);
     String spell = shown.getSpellName();
@@ -145,8 +145,8 @@ static Map payload(Monster mob, Dps shown, int dartId,
         // spell name; a powered staff never does.
         style.put("stance", "Accurate");
     }
-    if (style != null) loadout.put("style", style);
-    if (spell != null && !spell.isEmpty()) loadout.put("spell", map("name", spell));
+    if (style != null) kit.put("style", style);
+    if (spell != null && !spell.isEmpty()) kit.put("spell", map("name", spell));
 
     // The teammate drains on the exported row, in the calculator's own keys.
     Map reductions = new LinkedHashMap<>();
@@ -166,7 +166,7 @@ static Map payload(Monster mob, Dps shown, int dartId,
     // display labels are normalized and must never travel.
     Map monster = map("id", mob.profileId(), "version", mob.getWikiVersion(), "inputs", inputs);
     List<Map> loadouts = new ArrayList<>();
-    loadouts.add(loadout);
+    loadouts.add(kit);
     return map("serializationVersion", 10, "loadouts", loadouts, "selectedLoadout", 0, "monster", monster);
 }
 

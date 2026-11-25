@@ -2,9 +2,9 @@ package com.ll;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.LoadoutOptimizer;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -38,12 +38,12 @@ class WikiCalcLinkTest {
 	@Test
 	@DisplayName("a melee result maps to their document: version 10, ids, enums, deltas")
 	void meleePayloadShape() {
-		Monster monster = data.searchMonsters("general graardor", 1).get(0);
+		Mob monster = data.searchMonsters("general graardor", 1).get(0);
 		Req request = TestRequests.of(monster, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Dps best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
 
 		Map<String, Object> payload = WikiCalcLink.payload(monster, best, -1,
 			"Piety + Divine super combat", Levels.MAXED, Levels.MAXED,
@@ -59,23 +59,23 @@ class WikiCalcLinkTest {
 		assertNotNull(((Map<String, Object>) monsterDoc.get("inputs")).get("defenceReductions"),
 			"their import iterates defenceReductions - it must exist");
 
-		Map<String, Object> loadout =
+		Map<String, Object> kit =
 			((List<Map>) payload.get("loadouts")).get(0);
-		assertEquals(List.of(13), loadout.get("prayers"), "Piety = their ordinal 13");
-		Map<String, Object> buffs = (Map<String, Object>) loadout.get("buffs");
+		assertEquals(List.of(13), kit.get("prayers"), "Piety = their ordinal 13");
+		Map<String, Object> buffs = (Map<String, Object>) kit.get("buffs");
 		assertEquals(List.of(14), buffs.get("potions"),
 			"divine super combat maps to their SUPER_COMBAT (no divine entry)");
 		assertEquals(true, buffs.get("onSlayerTask"));
 
-		Map<String, Integer> boosts = (Map<String, Integer>) loadout.get("boosts");
+		Map<String, Integer> boosts = (Map<String, Integer>) kit.get("boosts");
 		assertEquals(19, boosts.get("atk"), "super combat at 99: floor(5 + 99*0.15)");
 		assertEquals(0, boosts.get("ranged"));
 
-		Map<String, Object> equipment = (Map<String, Object>) loadout.get("equipment");
+		Map<String, Object> equipment = (Map<String, Object>) kit.get("equipment");
 		assertTrue(equipment.containsKey("weapon"));
 		int weaponId = (Integer)
 			((Map<String, Object>) equipment.get("weapon")).get("id");
-		assertEquals(best.getLoadout().getWeapon().getId(), weaponId);
+		assertEquals(best.getKit().weapon().getId(), weaponId);
 
 		// The one multi-ordinal row - pins the JSON array parse in
 		// wiki_calc_ids.json's potionIds.
@@ -96,12 +96,12 @@ class WikiCalcLinkTest {
 		// Their harness note (2026-08-06): an ammo-slot dart is a
 		// hand-thrown weapon; field report 2026-08-21: the cow payload
 		// carried a dartless blowpipe (the blessing owns the ammo slot).
-		Monster monster = data.searchMonsters("cow", 1).get(0);
+		Mob monster = data.searchMonsters("cow", 1).get(0);
 		Req request = TestRequests.of(monster, Style.RANGED,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Dps best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
 
 		int dragonDart = 11230;
 		Map<String, Object> payload = WikiCalcLink.payload(monster, best, dragonDart,
@@ -128,12 +128,12 @@ class WikiCalcLinkTest {
 		// (Longrange fallback) - exactly 4/5 of our dps. A powered
 		// staff's attackType wears the autocast prefix but carries no
 		// spell name; the payload must land stance Accurate.
-		Monster monster = data.searchMonsters("cow", 1).get(0);
+		Mob monster = data.searchMonsters("cow", 1).get(0);
 		Req request = TestRequests.of(monster, Style.MAGIC,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Dps best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
 		assertTrue(best.getSpellName() == null || best.getSpellName().isEmpty(),
 			"the magic best vs a cow is a powered staff (no spell)");
 
@@ -152,14 +152,14 @@ class WikiCalcLinkTest {
 		// The everyday Duke displays version '' but the official data
 		// keys 'Post-quest, Awake' - a display version makes their
 		// import fall back to the Awakened row (field 2026-08-21).
-		Monster duke = data.searchMonsters("duke sucellus", 1).get(0);
+		Mob duke = data.searchMonsters("duke sucellus", 1).get(0);
 		assertEquals("", duke.getVersion(), "display stays clean");
 		assertEquals("Post-quest, Awake", duke.getWikiVersion());
 		Req request = TestRequests.of(duke, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Dps best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
 		Map<String, Object> payload = WikiCalcLink.payload(duke, best, -1,
 			"Piety + Divine super combat", Levels.MAXED, Levels.MAXED,
 			false, false);
@@ -187,15 +187,15 @@ class WikiCalcLinkTest {
 	@Test
 	@DisplayName("the payload carries the invocation and maps synthetic ids to real rows")
 	void invocationAndSyntheticIds() {
-		Monster warden = data.searchMonsters("tumeken's warden", 8).stream()
+		Mob warden = data.searchMonsters("tumeken's warden", 8).stream()
 			.filter(m -> "Enraged".equals(m.getVersion()))
 			.findFirst().orElseThrow();
-		Monster at300 = warden.withToaInvocation(300);
+		Mob at300 = warden.withToaInvocation(300);
 		Req request = TestRequests.of(at300, Style.RANGED,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 			null, 0, com.ll.engine.CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, 1);
-		Dps best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
 
 		Map<String, Object> payload = WikiCalcLink.payload(at300, best, -1,
 			"Rigour + Divine ranging potion", Levels.MAXED, Levels.MAXED,
@@ -209,8 +209,8 @@ class WikiCalcLinkTest {
 
 		// A synthetic group phase exports its REAL id - the calc only
 		// knows real rows.
-		Monster synthetic = warden.immuneVariant(
-			com.ll.data.Monster.SYNTHETIC_ID_BASE + warden.getId() * 10 + 1,
+		Mob synthetic = warden.immuneVariant(
+			com.ll.data.Mob.SYNTHETIC + warden.getId() * 10 + 1,
 			"P2 (test)", "immune_melee");
 		Map<String, Object> syntheticPayload = WikiCalcLink.payload(synthetic, best, -1,
 			"Rigour", Levels.MAXED, Levels.MAXED, false, false);
@@ -225,13 +225,13 @@ class WikiCalcLinkTest {
 	void teammateDrainsRideThePayload() {
 		// Field report 2026-11-25: the calculator must open on the same
 		// drained target the card priced, or the cross-check cannot match.
-		Monster monster = data.searchMonsters("general graardor", 1).get(0);
-		Monster drained = com.ll.data.TeamDrains.apply(monster, "bgs:40,dwh:2,vulnerability:1");
+		Mob monster = data.searchMonsters("general graardor", 1).get(0);
+		Mob drained = com.ll.data.TeamDrains.apply(monster, "bgs:40,dwh:2,vulnerability:1");
 		Req request = TestRequests.of(drained, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Dps best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
 
 		Map<String, Object> payload = WikiCalcLink.payload(drained, best, -1,
 			"Piety", Levels.MAXED, Levels.MAXED, false, false);

@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.Assert;
 import org.junit.Test;
@@ -24,13 +24,13 @@ public class ZoryaSpecTest {
 		Assert.assertNotNull(spec);
 		Assert.assertEquals(SpecialAttack.Kind.BUFFED_FOLLOWUPS, spec.getKind());
 		Assert.assertEquals(50, spec.getEnergyCost());
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Req request = new Req(goblin, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
 			RequirementProfile.MAXED, 10);
 		EnumMap<Slot, Gear> worn = new EnumMap<>(Slot.class);
 		worn.put(Slot.WEAPON, tome);
-		Dps base = new Calc().calculate(request, new Kit(worn));
+		Result base = new Calc().calculate(request, new Kit(worn));
 		double h = RollMath.normalAccuracy((long) (base.getAr() * 2.5), base.getDr());
 		double hit = h * (int) (base.getMaxHit() * 1.6) / 2.0;
 		Assert.assertEquals(hit * (1 + 3 * h), spec.expectedDamage(base, goblin, Levels.MAXED), 1e-9);

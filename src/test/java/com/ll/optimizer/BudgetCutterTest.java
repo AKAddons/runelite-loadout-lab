@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class BudgetCutterTest {
     private static Tables data;
-    private static Monster vardorvis;
+    private static Mob vardorvis;
     private static Rules budget;
 
     @BeforeAll
@@ -53,7 +53,7 @@ class BudgetCutterTest {
         return new Kit(gear);
     }
 
-    private static Req request(Monster mob, Style style, Rules rules) {
+    private static Req request(Mob mob, Style style, Rules rules) {
         Req request = new Req(mob, style, Levels.MAXED, PrayerBonuses.NONE, null, 0,
             CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, RequirementProfile.MAXED, 10);
         return rules == null ? request : request.withSetRules(rules);
@@ -61,7 +61,7 @@ class BudgetCutterTest {
 
     /** A price cap just under the Lightbearer's, so no market move can make the ring fit. */
     private static Rules tooDearForTheLightbearer() {
-        double price = item("Lightbearer").getPriceOrZero();
+        double price = item("Lightbearer").cost();
         assertTrue(price > 0, "the Lightbearer has a price");
         return Rules.of(List.of(new Rules.Rule("price", "<=", price - 1)), Set.of(), null);
     }
@@ -93,7 +93,7 @@ class BudgetCutterTest {
     @DisplayName("a group's Lightbearer stays out when any one member's rules break it")
     void rosterVariantObeysEveryMember() {
         Kit whip = wearing(item("Abyssal whip"));
-        Monster other = data.searchMonsters("general graardor", 1).get(0);
+        Mob other = data.searchMonsters("general graardor", 1).get(0);
         assertNotNull(Service.lightbearerVariant(data, whip,
             List.of(request(vardorvis, Style.MELEE, null), request(other, Style.MELEE, null)), null));
         assertNull(Service.lightbearerVariant(data, whip,
@@ -124,13 +124,13 @@ class BudgetCutterTest {
                 Map<Style, Service.Pick> styles = done.get(5, TimeUnit.MINUTES);
                 assertEquals(3, styles.size(), mode);
                 for (var e : styles.entrySet()) {
-                    Kit best = e.getValue().overallBest.getLoadout();
+                    Kit best = e.getValue().overallBest.getKit();
                     assertTrue(budget.holds(best), mode + " " + e.getKey() + " best in game: " + describe(best));
-                    for (Dps yours : e.getValue().owned) {
+                    for (Result yours : e.getValue().owned) {
                         mine++;
-                        assertTrue(budget.holds(yours.getLoadout()), mode + " " + e.getKey() + " yours: " + describe(yours.getLoadout()));
-                        Gear hands = yours.getLoadout().get(Slot.HANDS);
-                        assertFalse(hands != null && hands.name.equals("Ferocious gloves"), mode + " " + e.getKey() + " yours wears the 8m gloves: " + describe(yours.getLoadout()));
+                        assertTrue(budget.holds(yours.getKit()), mode + " " + e.getKey() + " yours: " + describe(yours.getKit()));
+                        Gear hands = yours.getKit().get(Slot.HANDS);
+                        assertFalse(hands != null && hands.name.equals("Ferocious gloves"), mode + " " + e.getKey() + " yours wears the 8m gloves: " + describe(yours.getKit()));
                     }
                 }
             }
@@ -146,9 +146,9 @@ class BudgetCutterTest {
     @DisplayName("a capped price plus anything costs int max, not a wrapped negative the card shows as free")
     void cappedCostStaysCapped() {
         Gear obligator = item("Obligator", "Charged");
-        assertEquals(Integer.MAX_VALUE, obligator.getPriceOrZero(), "its 2.4b price caps at load");
+        assertEquals(Integer.MAX_VALUE, obligator.cost(), "its 2.4b price caps at load");
         Gear amulet = item("Amulet of fury");
-        assertTrue(amulet.getPriceOrZero() > 0);
+        assertTrue(amulet.cost() > 0);
         Kit set = wearing(obligator, amulet);
         assertEquals(Integer.MAX_VALUE, set.cost);
         assertEquals(Integer.MAX_VALUE, new Calc().calculate(request(vardorvis, Style.MELEE, null), set).purchaseCost);
@@ -158,7 +158,7 @@ class BudgetCutterTest {
     @Test
     @DisplayName("Zulrah's forced recoil on a capped set stays at int max too")
     void recoilOnACappedSet() {
-        Monster zulrah = data.searchMonsters("zulrah", 1).get(0);
+        Mob zulrah = data.searchMonsters("zulrah", 1).get(0);
         // The free recoils out, so the priced Ring of recoil is the one that comes in.
         Set<Integer> free = new HashSet<>();
         for (String name : List.of("Ring of suffering (i)", "Ring of suffering", "Echo boots")) {
@@ -166,11 +166,11 @@ class BudgetCutterTest {
         }
         Req request = request(zulrah, Style.MAGIC, null).withExcludedItems(free);
         Kit set = wearing(item("Trident of the Swamp", "Charged"), item("3rd Age druidic robe top"));
-        Dps shown = new Calc().calculate(request, set);
+        Result shown = new Calc().calculate(request, set);
         assertEquals(Integer.MAX_VALUE, shown.purchaseCost, "the robe top's price caps");
-        Dps recoiled = new LoadoutOptimizer().ensureRequiredUtility(data, request, shown);
-        assertEquals("Ring of recoil", recoiled.getLoadout().get(Slot.RING).name);
-        assertTrue(recoiled.getLoadout().get(Slot.RING).getPriceOrZero() > 0, "a priced recoil, or no sum can wrap");
+        Result recoiled = new LoadoutOptimizer().ensureRequiredUtility(data, request, shown);
+        assertEquals("Ring of recoil", recoiled.getKit().get(Slot.RING).name);
+        assertTrue(recoiled.getKit().get(Slot.RING).cost() > 0, "a priced recoil, or no sum can wrap");
         assertEquals(Integer.MAX_VALUE, recoiled.purchaseCost);
     }
 
@@ -180,7 +180,7 @@ class BudgetCutterTest {
     @DisplayName("an imbued ring counts as the ring it was made from, in every version")
     void imbuedRingsCountTheirBase() {
         for (String ring : List.of("Berserker ring", "Seers ring", "Archers ring", "Warrior ring", "Ring of the gods")) {
-            int base = item(ring).getPriceOrZero();
+            int base = item(ring).cost();
             assertTrue(base > 0, ring + " has a price");
             List<Gear> imbued = rows(ring + " (i)");
             assertTrue(imbued.size() >= 2, ring + ": the Soul Wars and Emir's Arena rows too");
@@ -191,13 +191,13 @@ class BudgetCutterTest {
     @Test
     @DisplayName("an imbued item whose base has untradeable rows too still counts the tradeable one")
     void cheapestTradeableBaseCounts() {
-        assertEquals(item("Ring of suffering", "Uncharged").getPriceOrZero(), (int) Rules.of(rows("Ring of suffering (i)").get(0), "price"));
+        assertEquals(item("Ring of suffering", "Uncharged").cost(), (int) Rules.of(rows("Ring of suffering (i)").get(0), "price"));
     }
 
     @Test
     @DisplayName("every slayer helmet, plain, imbued or recoloured, and the imbued black mask count as the cheapest black mask")
     void slayerHelmetsCountTheBlackMask() {
-        int mask = rows("Black mask").stream().filter(g -> g.tradeable).mapToInt(Gear::getPriceOrZero).min().getAsInt();
+        int mask = rows("Black mask").stream().filter(g -> g.tradeable).mapToInt(Gear::cost).min().getAsInt();
         assertTrue(mask > 0);
         for (String name : List.of("Slayer helmet", "Slayer helmet (i)", "Hydra slayer helmet", "Hydra slayer helmet (i)", "Black mask (i)")) {
             for (Gear row : rows(name)) assertEquals(mask, (int) Rules.of(row, "price"), row.name + " " + row.version);
@@ -218,11 +218,11 @@ class BudgetCutterTest {
         // The table is priced at its own refresh; the corpus snapshot may be a few days apart.
         Map<String, Integer> table = Json.read("component_prices.json", new com.google.gson.reflect.TypeToken<Map<String, Integer>>() {}.getType());
         assertEquals(table.get("amulet of blood fury"), (int) Rules.of(item("Amulet of blood fury"), "price"));
-        int fury = item("Amulet of fury").getPriceOrZero();
+        int fury = item("Amulet of fury").cost();
         assertTrue(Math.abs(fury - table.get("amulet of blood fury")) < fury * 0.1, "the table's fury is the corpus's fury, give or take a market week: " + fury + " vs " + table.get("amulet of blood fury"));
         assertEquals(600_000, (int) Rules.of(item("Avernic defender"), "price"));
         double faceguard = Rules.of(item("Neitiznot faceguard"), "price");
-        assertTrue(faceguard > item("Helm of Neitiznot").getPriceOrZero(), "the jaw counts on top of the helm: " + faceguard);
+        assertTrue(faceguard > item("Helm of Neitiznot").cost(), "the jaw counts on top of the helm: " + faceguard);
     }
 
     @Test
@@ -232,7 +232,7 @@ class BudgetCutterTest {
             assertEquals(0, (int) Rules.of(item(name), "price"), name);
         }
         Gear fury = item("Amulet of fury");
-        assertEquals(fury.getPriceOrZero(), (int) Rules.of(fury, "price"));
+        assertEquals(fury.cost(), (int) Rules.of(fury, "price"));
     }
 
     // REQ-4
@@ -242,7 +242,7 @@ class BudgetCutterTest {
     void marketPriceUntouched() {
         Gear ring = rows("Berserker ring (i)").get(0);
         assertNull(ring.estimatedPrice);
-        assertEquals(0, ring.getPriceOrZero());
+        assertEquals(0, ring.cost());
         assertEquals(0, wearing(ring).cost);
     }
 }

@@ -2,10 +2,10 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class SharedOptimizeCacheTest {
 	private static Tables data;
-	private static Monster mob;
+	private static Mob mob;
 
 	@BeforeAll
 	static void load() {
@@ -62,7 +62,7 @@ class SharedOptimizeCacheTest {
 		return out.get();
 	}
 
-	private static Service.ComputeContext context(Service service) {
+	private static Service.Context context(Service service) {
 		ComputeParams p = new ComputeParams();
 		p.specWeapon = false;
 		return service.buildContext(Levels.MAXED, Levels.MAXED, Prayers.ALL,
@@ -115,7 +115,7 @@ class SharedOptimizeCacheTest {
 	void passAForOneMob() {
 		Service service = new Service(data);
 		try {
-			Service.ComputeContext ctx = context(service);
+			Service.Context ctx = context(service);
 			long stale = service.requestSeq.get();
 			long ticket = service.requestSeq.incrementAndGet();
 			assertNull(service.passA(List.of(mob), ctx, stale), "a stale ticket abandons");
@@ -134,11 +134,11 @@ class SharedOptimizeCacheTest {
 	void sideBestRoutes() {
 		Service service = new Service(data);
 		try {
-			Service.ComputeContext ctx = context(service);
+			Service.Context ctx = context(service);
 			ctx.ticket = service.requestSeq.incrementAndGet();
 			Service.StylePlan plan = Service.stylePlan(ctx, Style.MELEE, null);
 			Req req = service.ownedRequestFor(ctx, mob, Style.MELEE, plan.levels, null);
-			List<Dps> first = service.sideBest(false, ctx, req, null);
+			List<Result> first = service.sideBest(false, ctx, req, null);
 			assertFalse(first.isEmpty());
 			assertEquals(1, keys(service).size(), "a style card's side is cached");
 			assertSame(first.get(0), service.sideBest(false, ctx, req, null).get(0), "the second ask is a hit");
@@ -146,7 +146,7 @@ class SharedOptimizeCacheTest {
 			assertEquals(1, keys(service).size(), "a multi tool's side is not cached");
 			service.clearCache();
 			ctx.ticket = -1;
-			List<Dps> direct = service.sideBest(false, ctx, req, null);
+			List<Result> direct = service.sideBest(false, ctx, req, null);
 			assertEquals(first.get(0).dps, direct.get(0).dps, 1e-9, "a superseded miss falls back to a direct optimize");
 			assertTrue(keys(service).isEmpty(), "and caches nothing");
 		} finally {

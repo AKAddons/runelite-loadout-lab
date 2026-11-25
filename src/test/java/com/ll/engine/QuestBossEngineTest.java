@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.EnumMap;
 import java.util.List;
@@ -29,36 +29,36 @@ class QuestBossEngineTest {
 		data = new DataService().load();
 	}
 
-	private static Monster mob(String name) {
+	private static Mob mob(String name) {
 		return data.searchMonsters(name, 5).stream().filter(m -> m.getName().equalsIgnoreCase(name)).findFirst()
 			.orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
-	private static Req request(Monster mob, Style style) {
+	private static Req request(Mob mob, Style style) {
 		return new Req(mob, style, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 1);
 	}
 
-	private static List<Dps> best(String name, Style style) {
+	private static List<Result> best(String name, Style style) {
 		return new LoadoutOptimizer().optimize(data, request(mob(name), style));
 	}
 
-	private static String spellElement(Dps result) {
+	private static String spellElement(Result result) {
 		Spell spell = data.getSpells().stream().filter(s -> s.getName().equals(result.getSpellName()))
 			.findFirst().orElse(null);
 		return spell == null ? "none" : spell.getElement();
 	}
 
-	private static String ammo(Dps result) {
-		Gear ammo = result.getLoadout().get(Slot.AMMO);
-		return ammo == null ? "" : ammo.getLname();
+	private static String ammo(Result result) {
+		Gear ammo = result.getKit().get(Slot.AMMO);
+		return ammo == null ? "" : ammo.getNorm();
 	}
 
 	@Test
 	@DisplayName("the Fragment of Seren takes at most 24 a hit in every style")
 	void serenCap() {
 		for (Style style : Style.concreteValues()) {
-			Dps set = best("fragment of seren", style).get(0);
+			Result set = best("fragment of seren", style).get(0);
 			assertTrue(set.getMaxHit() <= 24, style + " max " + set.getMaxHit());
 		}
 	}
@@ -69,7 +69,7 @@ class QuestBossEngineTest {
 		assertEquals("water", spellElement(best("fareed", Style.MAGIC).get(0)));
 		assertTrue(ammo(best("fareed", Style.RANGED).get(0)).contains("arrow"));
 		Map<Slot, Gear> gear = new EnumMap<>(Slot.class);
-		gear.put(Slot.WEAPON, data.getGearItems().stream().filter(g -> g.getLname().equals("tumeken's shadow"))
+		gear.put(Slot.WEAPON, data.getGearItems().stream().filter(g -> g.getNorm().equals("tumeken's shadow"))
 			.findFirst().get());
 		assertNull(new Calc().calculate(request(mob("fareed"), Style.MAGIC), new Kit(gear)));
 	}
@@ -92,8 +92,8 @@ class QuestBossEngineTest {
 	@DisplayName("zogres and Slash Bash: the ranged set wields the comp ogre bow with brutal arrows")
 	void zogres() {
 		for (String name : List.of("zogre", "slash bash")) {
-			Dps set = best(name, Style.RANGED).get(0);
-			assertEquals("comp ogre bow", set.getLoadout().getWeapon().getLname(), name);
+			Result set = best(name, Style.RANGED).get(0);
+			assertEquals("comp ogre bow", set.getKit().weapon().getNorm(), name);
 			assertTrue(ammo(set).contains("brutal"), name + " ammo " + ammo(set));
 		}
 	}
@@ -101,6 +101,6 @@ class QuestBossEngineTest {
 	@Test
 	@DisplayName("Slagilith: the melee set wields a pickaxe")
 	void slagilith() {
-		assertEquals("Pickaxe", best("slagilith", Style.MELEE).get(0).getLoadout().getWeapon().getCategory());
+		assertEquals("Pickaxe", best("slagilith", Style.MELEE).get(0).getKit().weapon().getCategory());
 	}
 }

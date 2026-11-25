@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import java.util.Collections;
 import java.util.Map;
@@ -27,7 +27,7 @@ class CeilingAntifireTest {
 	@DisplayName("the game-best card at Vorkath assumes a super antifire: no protective shield")
 	void ceilingAssumesSuperAntifire() throws Exception {
 		Tables data = new DataService().load();
-		Monster vorkath = data.searchMonsters("vorkath", 1).get(0);
+		Mob vorkath = data.searchMonsters("vorkath", 1).get(0);
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
@@ -35,16 +35,16 @@ class CeilingAntifireTest {
 			ServiceCalls.bestPerStyle(service, vorkath, Levels.MAXED, Levels.MAXED,
 				Prayers.ALL, RequirementProfile.MAXED, new Owned(Map.of(4151, 1), true), 7,
 				false, false, "", Collections.emptySet(), -1,
-				Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+				Req.RISK_GP, false, Collections.emptySet(), 0,
 				results -> { out.set(results); done.countDown(); });
 			assertTrue(done.await(120, TimeUnit.SECONDS));
 			Service.Pick melee = out.get().get(Style.MELEE);
 			assertNotNull(melee);
 			assertNotNull(melee.overallBest, "a game-best melee set must exist");
-			var shield = melee.overallBest.getLoadout().get(Slot.SHIELD);
+			var shield = melee.overallBest.getKit().get(Slot.SHIELD);
 			assertNotNull(shield, "the ceiling still wears a shield slot item");
 			assertFalse(DragonfireRules.isProtectiveShield(shield),
-				"the ceiling spends the slot on dps, not protection: " + shield.getLname());
+				"the ceiling spends the slot on dps, not protection: " + shield.getNorm());
 		} finally {
 			service.shutdown();
 		}

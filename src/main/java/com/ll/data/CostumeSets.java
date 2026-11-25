@@ -14,7 +14,7 @@ import java.util.*;
 // (the blessed d'hide boots, a void helm) are not in the table: always
 // whole.
 public class CostumeSets {
-// Piece name (Gear.lname) -> the sets it belongs to, each set an array of
+// Piece name (Gear.norm) -> the sets it belongs to, each set an array of
 // slots, each slot its alternatives.
 static final Map<String, List<String[][]>> SETS = new HashMap<>();
 
@@ -53,6 +53,6 @@ public static Map<Integer, Integer> fullSetsOnly(Map<Integer, Integer> owned, Ma
 static String name(Tables data, int id) {
     Gear gear = data.getGear(data.toBase.getOrDefault(id, id));
     if (gear == null) gear = data.getGear(id);
-    return gear == null ? null : gear.lname;
+    return gear == null ? null : gear.norm;
 }
 }

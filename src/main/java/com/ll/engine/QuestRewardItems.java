@@ -25,7 +25,7 @@ static final Map<String, String> QUEST_BY_NAME = new HashMap<>();
 static {
     // Fail-loud on purpose: a silently empty table would quietly drop
     // every quest reward out of the obtainable-gear pool.
-    JsonObject root = Json.objectOrThrow(RESOURCE);
+    JsonObject root = Json.obj(RESOURCE);
     for (var entry : root.entrySet()) QUEST_BY_NAME.put(Names.lower(entry.getKey()), entry.getValue().getAsJsonObject().get("quest").getAsString());
 }
 
@@ -36,6 +36,6 @@ static boolean isQuestReward(Gear item) { return questFor(item) != null; }
 // The source quest's name, or null when the item is not a quest reward.
 static String questFor(Gear item) {
     if (item == null) return null;
-    return QUEST_BY_NAME.get(item.lname);
+    return QUEST_BY_NAME.get(item.norm);
 }
 }

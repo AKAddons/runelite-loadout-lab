@@ -21,7 +21,7 @@ class GroupSetRulesTest {
     @DisplayName("a group's kit-built sets hold the task's rules and the requirements")
     void groupKitHoldsTheRules() throws Exception {
         Tables data = new DataService().load();
-        List<Monster> mobs = data.getMonsters().stream()
+        List<Mob> mobs = data.getMonsters().stream()
             .filter(m -> m.getName().equalsIgnoreCase("Maggot King")).collect(Collectors.toList());
         assertTrue(mobs.size() > 1, "Maggot King is a group");
         Rules rules = CombatAchievements.byId(641).getRules().plus(Rules.parse("prayer>=10"));
@@ -37,11 +37,11 @@ class GroupSetRulesTest {
         int checked = 0;
         for (int i = 0; i < roster.mobs.size(); i++) {
             for (var e : roster.pm.get(i).entrySet()) {
-                Dps best = e.getValue().overallBest;
+                Result best = e.getValue().overallBest;
                 if (best == null || !e.getValue().gkb) continue;
                 checked++;
-                assertTrue(rules.holds(best.getLoadout()), roster.mobs.get(i).getName() + " " + e.getKey()
-                    + " prayer " + Rules.total(best.getLoadout(), "prayer"));
+                assertTrue(rules.holds(best.getKit()), roster.mobs.get(i).getName() + " " + e.getKey()
+                    + " prayer " + Rules.total(best.getKit(), "prayer"));
             }
         }
         assertTrue(checked > 0);

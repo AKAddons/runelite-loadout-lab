@@ -111,7 +111,7 @@ public static SpecialAttack match(Gear item, Style style) {
 // "sometimes you want to use magic + chally").
 public static SpecialAttack match(Gear item) {
     if (item == null || item.slot != Slot.WEAPON) return null;
-    String name = item.lname;
+    String name = item.norm;
     for (SpecialAttack spec : REGISTRY) {
         for (String prefix : spec.namePrefixes) if (name.startsWith(prefix)) return spec;
     }
@@ -124,12 +124,12 @@ public static SpecialAttack match(Gear item) {
 // 2026-10-19): the stack capped at the targets it hits; 1 single-target.
 public double multiFactor(int stack) { return multiTargets <= 0 ? 1 : max(1, min(stack, multiTargets)); }
 
-public double expectedDamage(Dps base, Monster monster, Levels levels) {
+public double expectedDamage(Result base, Mob monster, Levels levels) {
     // The Wardens' ejected core (wiki): melee "will always deal their
     // max hit" - hitChance and every damage roll collapse to their
     // caps. Without this, the rolls below would halve every spec's
     // value at the one place the game is built around spec dumping.
-    if (style == Style.MELEE && MonsterMechanics.isWardenCore(monster)) return coreMaxDamage(base, monster);
+    if (style == Style.MELEE && Mechanics.isWardenCore(monster)) return coreMaxDamage(base, monster);
     long ar = base.ar;
     long dr = base.dr;
     double hitChance = RollMath.normalAccuracy( (long) (ar * accuracyMultiplier), dr);
@@ -182,7 +182,7 @@ public double expectedDamage(Dps base, Monster monster, Levels levels) {
 // tier-1 cap, the voidwaker's uniform roll caps at 150%. The 1x1
 // core denies the halberd sweep its second hit - which is exactly
 // why the DDS dump beats a chally there (field report 2026-08-06).
-double coreMaxDamage(Dps base, Monster monster) {
+double coreMaxDamage(Result base, Mob monster) {
     int max = base.maxHit;
     switch (kind) {
         case HALBERD_SWEEP:
@@ -250,15 +250,15 @@ static double darkBowExpected(double p, int max, boolean dragonArrows) {
     return 2 * p * (sum / (boosted + 1));
 }
 
-static boolean usesDragonArrows(Dps base) {
-    Gear ammo = base.loadout.get(Slot.AMMO);
-    return ammo != null && ammo.lname.startsWith("dragon arrow");
+static boolean usesDragonArrows(Result base) {
+    Gear ammo = base.kit.get(Slot.AMMO);
+    return ammo != null && ammo.norm.startsWith("dragon arrow");
 }
 
 // Snapshot max hit ignores prayers and void:
 // floor(0.5 + (visible ranged + 10) * (ammo ranged str + 64) / 640).
-static int snapshotMax(Dps base, Levels levels) {
-    Gear ammo = base.loadout.get(Slot.AMMO);
+static int snapshotMax(Result base, Levels levels) {
+    Gear ammo = base.kit.get(Slot.AMMO);
     int ammoStrength = ammo == null ? 0 : ammo.bonuses.rangedStrength;
     return (int) floor(0.5 + (levels.ranged + 10) * (ammoStrength + 64) / 640.0);
 }
@@ -267,19 +267,19 @@ static int snapshotMax(Dps base, Levels levels) {
 // - 58 from level 98 up - then the loadout's magic damage bonus
 // (tenths of a percent) scales it. Wiki anchors: level 84 gives spell
 // max 50 (57 with the staff's 15% bonus); level 99 gives 58 (66).
-static int volatileMax(Dps base, Levels levels) {
+static int volatileMax(Result base, Levels levels) {
     int spellMax = min((int) floor(58.0 * levels.magic / 99.0) + 1, 58);
-    double gearBonus = 1 + base.loadout.bonuses.magicDamage / 1000.0;
+    double gearBonus = 1 + base.kit.bonuses.magicDamage / 1000.0;
     return (int) floor(spellMax * gearBonus);
 }
 
 static double mean(int maxHit) { return maxHit / 2.0; }
 
 // Ticks a spec spends beyond its own cast: the tome's follow-ups.
-public double extraTicks(Dps base) { return kind == Kind.BUFFED_FOLLOWUPS ? 6 * landChance(base) : 0; }
+public double extraTicks(Result base) { return kind == Kind.BUFFED_FOLLOWUPS ? 6 * landChance(base) : 0; }
 
 // Chance this spec lands a damaging hit, from the base result's rolls.
-public double landChance(Dps base) {
+public double landChance(Result base) {
     if (kind == Kind.VOIDWAKER) return 1.0;
     return RollMath.normalAccuracy( (long) (base.ar * accuracyMultiplier), base.dr);
 }
@@ -295,7 +295,7 @@ public int drainedDefence(int currentDefence, double specExpectedDamage) {
 // Monster-aware drain: the Division spec measures its DEFENCE drain
 // off the target's MAGIC level, so it shines exactly where a DWH
 // cannot reach (the wiki's example: Zulrah's 300 Magic).
-public int drainedDefence(Monster monster, double specExpectedDamage) {
+public int drainedDefence(Mob monster, double specExpectedDamage) {
     if (magicDrainFraction > 0) return max(0, monster.defence - (int) (monster.magic * magicDrainFraction));
     return drainedDefence(monster.defence, specExpectedDamage);
 }

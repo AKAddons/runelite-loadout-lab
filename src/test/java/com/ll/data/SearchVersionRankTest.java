@@ -9,10 +9,10 @@ public class SearchVersionRankTest {
 	@Test
 	public void barePartialNamePrefersTheNormalVersion() {
 		Tables data = new DataService().load();
-		Monster first = data.searchMonsters("whisperer", 5).get(0);
+		Mob first = data.searchMonsters("whisperer", 5).get(0);
 		Assert.assertEquals("The Whisperer", first.getName());
 		Assert.assertNotEquals("Awakened", first.getVersion());
-		Monster vardorvis = data.searchMonsters("vardorvis", 5).get(0);
+		Mob vardorvis = data.searchMonsters("vardorvis", 5).get(0);
 		Assert.assertNotEquals("Awakened", vardorvis.getVersion());
 	}
 }

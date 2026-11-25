@@ -10,7 +10,7 @@ import static com.ll.engine.CandidateMode.*;
 import static com.ll.engine.Style.*;
 import static com.ll.engine.DragonfireRules.*;
 import static com.ll.engine.GwdProtection.*;
-import static com.ll.engine.MonsterMechanics.*;
+import static com.ll.engine.Mechanics.*;
 import static com.ll.engine.PvpRisk.*;
 import static com.ll.engine.RangedAmmo.*;
 import static com.ll.engine.UntradeableDeathCosts.*;
@@ -55,14 +55,14 @@ Calc calculator = new Calc();
 // cheap-but-flimsy body (blood moon) could starve the Torva branch out
 // of the search entirely (field report). Repairing the DISPLAYED set
 // here is deterministic and cannot disturb the search.
-public Dps fillDpsNeutralSlots(Tables data, Req request, Dps result) {
+public Result fillDpsNeutralSlots(Tables data, Req request, Result result) {
     if (result == null) return null;
     var pass = new Pass(data, request);
     // Dizana's quiver carries the arrows (field report 2026-08-07):
     // relocate them BEFORE the sweep so the freed ammo slot is filled
     // like any other dps-neutral slot. Shared with the roster shown-set
     // post-pass; the neutral guard inside verifies the move.
-    Dps current = relocateQuiverAmmo(data, request, result);
+    Result current = relocateQuiverAmmo(data, request, result);
     // Near-ties (Andrew 2026-10-20: the Mythical cape's 0.1% over the
     // fire cape): prayer and defence may cost up to 0.5% of the SET.
     double floor = result.net * 0.995;
@@ -92,21 +92,21 @@ static class Pass {
 // cheapest first - when the swap keeps DPS, is legal, spends no budget
 // and uncovers no other route god. Whatever stays uncovered is carried
 // (carriedGodItems).
-public Dps wearGodItems(Tables data, Req request, Dps result, List<String> gods) {
+public Result wearGodItems(Tables data, Req request, Result result, List<String> gods) {
     if (result == null || gods.isEmpty()) return result;
     var pass = new Pass(data, request);
-    Dps current = result;
+    Result current = result;
     for (String god : gods) {
-        Set<String> before = coveredGods(current.loadout);
+        Set<String> before = coveredGods(current.kit);
         if (before.contains(god)) continue;
         before.retainAll(gods);
         List<Gear> options = keep(data.gearItems, item ->
             godsOf(item).contains(god) && item.slot != WEAPON && legalProtection(data, request, item));
-        options.sort(comparingLong(Gear::getPriceOrZero));
+        options.sort(comparingLong(Gear::cost));
         for (Gear item : options) {
             Slot slot = item.slot;
-            Gear weapon = current.loadout.getWeapon();
-            Gear worn = current.loadout.get(slot);
+            Gear weapon = current.kit.weapon();
+            Gear worn = current.kit.get(slot);
             if (request.pinnedFor(slot) != null || (slot == SHIELD && weapon != null && weapon.twoh)
                 || (slot == AMMO && !compatible(item, weapon)) || (pass.dragonShield && slot == SHIELD && !isProtectiveShield(item))
                 || (pass.required.containsKey(slot) && worn != null && pass.required.get(slot).contains(worn.id)
@@ -114,12 +114,12 @@ public Dps wearGodItems(Tables data, Req request, Dps result, List<String> gods)
                     && budgetCost(request, item) > budgetCost(request, worn))) {
                 continue;
             }
-            Kit trial = current.loadout.with(slot, item);
+            Kit trial = current.kit.with(slot, item);
             Set<String> after = coveredGods(trial);
             if (!after.containsAll(before) || !after.contains(god)) continue; // would uncover another route god
             if (pass.risk != null && pass.risk.exceedsCap(trial, null)) continue;
             if (request.setRules != null && !request.setRules.holds(trial)) continue;
-            Dps candidate = bsr(request, trial, pass.spells);
+            Result candidate = bsr(request, trial, pass.spells);
             if (candidate == null || candidate.net < current.net - 1e-9) continue; // protection is worn only when it costs nothing
             current = candidate.withPurchaseCost(current.purchaseCost);
             break;
@@ -147,7 +147,7 @@ public List<Gear> carriedGodItems(Tables data, Req request, Kit worn, List<Strin
             if (covers.isEmpty() || !eligible(data, request, item)) continue;
             boolean allowed = allowedByMode(request, item);
             boolean better = pick == null || (allowed && !pa) || (allowed == pa && covers.size() > pc)
-                || (allowed == pa && covers.size() == pc && item.getPriceOrZero() < pick.getPriceOrZero());
+                || (allowed == pa && covers.size() == pc && item.cost() < pick.cost());
             if (better) {
                 pick = item;
                 pa = allowed;
@@ -167,13 +167,13 @@ public List<Gear> carriedGodItems(Tables data, Req request, Kit worn, List<Strin
 // brings its own best usable ammo, the dragonfire
 // shield and required-gear locks hold. Ownership is left to the caller
 // (any item may be a step up; only owned ones are steps down).
-public List<Dps> slotSwaps(Tables data, Req request, Dps shown, Slot slot) {
-    List<Dps> swaps = new ArrayList<>();
+public List<Result> slotSwaps(Tables data, Req request, Result shown, Slot slot) {
+    List<Result> swaps = new ArrayList<>();
     if (shown == null) return swaps;
     var pass = new Pass(data, request);
-    Kit base = shown.loadout;
+    Kit base = shown.kit;
     Gear worn = base.get(slot);
-    Gear weapon = base.getWeapon();
+    Gear weapon = base.weapon();
     for (Gear item : data.getGearItems(slot)) {
         if ((worn != null && item.id == worn.id) || !eligible(data, request, item)
             || (slot == WEAPON && (!item.isWeaponFor(request.style) || (pass.dragonShield && item.twoh)))
@@ -219,7 +219,7 @@ public List<Dps> slotSwaps(Tables data, Req request, Dps shown, Slot slot) {
             // them all (weight <= 0 lost every one-hander without this).
             shieldOptions.add(swapped.get(SHIELD));
         }
-        Dps best = null;
+        Result best = null;
         for (Gear ammo : ao) {
             for (Gear shield : shieldOptions) {
                 // A fresh set per trial (the quiver's carried ammo rides
@@ -228,7 +228,7 @@ public List<Dps> slotSwaps(Tables data, Req request, Dps shown, Slot slot) {
                 // whose best shield breaks one comes with one that keeps it.
                 Kit trial = swapped.with(AMMO, ammo).with(SHIELD, shield);
                 if (request.setRules != null && !request.setRules.holds(trial)) continue;
-                Dps result = bsr(request, trial, pass.spells);
+                Result result = bsr(request, trial, pass.spells);
                 if (result != null && (best == null || result.net > best.net)) best = result;
             }
         }
@@ -256,12 +256,12 @@ public static boolean eligible(Tables data, Req request, Gear item) {
 // quiver relocation can fill just the freed ammo slot without the whole
 // sweep (field report 2026-08-09: rosters kept the arrow in the ammo
 // slot because the roster path never ran the sweep).
-Dps fillSlot(Tables data, Req request, Dps current, Slot slot, Pass pass, double floor) {
+Result fillSlot(Tables data, Req request, Result current, Slot slot, Pass pass, double floor) {
     // A pinned slot is the player's explicit choice - never swapped.
     if (slot == WEAPON || request.pinnedFor(slot) != null) return current;
-    Gear weapon = current.loadout.getWeapon();
+    Gear weapon = current.kit.weapon();
     if (slot == SHIELD && weapon != null && weapon.twoh) return current;
-    Gear worn = current.loadout.get(slot);
+    Gear worn = current.kit.get(slot);
     // Only a strictly better utility can justify touching the slot.
     long wornUtility = worn == null ? 0 : utilityScore(worn);
     long wornDamage = damageBonus(request, worn);
@@ -277,7 +277,7 @@ Dps fillSlot(Tables data, Req request, Dps current, Slot slot, Pass pass, double
             // (game best has no budget - its ceiling swap is exempt).
             || (worn != null && request.candidateMode != ALL_STANDARD
                 && budgetCost(request, item) > budgetCost(request, worn)) || !allowedByMode(request, item)
-            || (slot == AMMO && !compatible(item, weapon) && !(current.loadout.quiverAmmo != null && passiveForQuiver(item)))
+            || (slot == AMMO && !compatible(item, weapon) && !(current.kit.quiverAmmo != null && passiveForQuiver(item)))
             // Dragonfire gear mode: never swap the protection away.
             || (pass.dragonShield && slot == SHIELD && !isProtectiveShield(item))
             // Same for a worn required-protection item (mirror
@@ -305,7 +305,7 @@ Dps fillSlot(Tables data, Req request, Dps current, Slot slot, Pass pass, double
         // is never filled. The quiver's carried arrows ride every trial
         // (with() carries them), or the recompute would lose their
         // strength and reject the swap.
-        Kit trial = current.loadout.with(slot, item);
+        Kit trial = current.kit.with(slot, item);
         // Risk rejections must not consume tries: in risk mode the
         // top utility items are exactly the expensive gear the
         // budget rejects, and the free tier (god books, diary
@@ -313,7 +313,7 @@ Dps fillSlot(Tables data, Req request, Dps current, Slot slot, Pass pass, double
         if (pass.risk != null && pass.risk.vetoes(trial, null)) continue;
         if (request.setRules != null && !request.setRules.holds(trial)) continue;
         if (++tried > 12) break;
-        Dps candidate = bsr(request, trial, pass.spells);
+        Result candidate = bsr(request, trial, pass.spells);
         if (candidate == null || candidate.net < min(floor, current.net) - 1e-9) continue;
         // A dps-NEUTRAL utility swap must not displace gear that is
         // stronger for this style (field report 2026-08-12: Virtus
@@ -336,12 +336,12 @@ Dps fillSlot(Tables data, Req request, Dps current, Slot slot, Pass pass, double
 // Rada's, because the roster path never ran the full sweep). Returns
 // the input unchanged when no relocation applies, so it is safe on
 // every shown set.
-public Dps relocateQuiverAmmo(Tables data, Req request, Dps result) {
-    if (result == null || !QuiverAmmo.relocatable(result.loadout)) return result;
+public Result relocateQuiverAmmo(Tables data, Req request, Result result) {
+    if (result == null || !QuiverAmmo.relocatable(result.kit)) return result;
     var pass = new Pass(data, request);
-    Kit worn = result.loadout;
+    Kit worn = result.kit;
     Kit relocated = worn.with(AMMO, null).withQuiverAmmo(worn.get(AMMO));
-    Dps moved = bsr(request, relocated, pass.spells);
+    Result moved = bsr(request, relocated, pass.spells);
     if (moved == null || moved.net < result.net - 1e-9) return result; // relocation must be dps-neutral, or leave it
     moved = moved.withPurchaseCost(result.purchaseCost);
     return fillSlot(data, request, moved, AMMO, pass, moved.net);
@@ -352,21 +352,21 @@ public Dps relocateQuiverAmmo(Tables data, Req request, Dps result) {
 // satisfying option - ring slot vs feet slot compared on the full
 // set's dps. Runs after the main search; when nothing satisfying is
 // accessible the set is returned unchanged (the monster note warns).
-public Dps ensureRequiredUtility(Tables data, Req request, Dps result) {
-    if (result == null || !RequiredUtility.requiresRecoil(request.monster) || RequiredUtility.hasRecoil(result.loadout)
+public Result ensureRequiredUtility(Tables data, Req request, Result result) {
+    if (result == null || !RequiredUtility.requiresRecoil(request.monster) || RequiredUtility.hasRecoil(result.kit)
         // A pinned ring is the player's explicit pick - the forced
         // recoil swap must not override it.
         || request.pinnedFor(RING) != null) {
         return result;
     }
     var sc = new SpellContext(request, spellsFor(data, request));
-    Dps best = null;
+    Result best = null;
     for (Gear candidate : RequiredUtility.recoilCandidates(data, request)) {
         // The quiver's carried arrows ride the swap (with() carries
         // them), or the recoil trial silently sheds their strength and
         // accuracy (found 2026-08-09: the roster golden halved at Zulrah
         // when the relocate-then-recoil chain dropped the quiver ammo).
-        Dps swapped = bsr(request, result.loadout.with(candidate.slot, candidate), sc);
+        Result swapped = bsr(request, result.kit.with(candidate.slot, candidate), sc);
         if (swapped != null && (best == null || swapped.net > best.net)) best = swapped.withPurchaseCost((int) min(Integer.MAX_VALUE, (long) result.purchaseCost + budgetCost(request, candidate)));
     }
     return best == null ? result : best;
@@ -378,15 +378,15 @@ public Dps ensureRequiredUtility(Tables data, Req request, Dps result) {
 // there (Andrew, field 2026-09-27: an occult on a Fire Bolt card,
 // bordered because the game-best Shadow wears one). The weapon and
 // protective requirements are never contested.
-public Set<Slot> beatenSlots(Tables data, Req own, Req game, Dps shown) {
+public Set<Slot> beatenSlots(Tables data, Req own, Req game, Result shown) {
     Set<Slot> beaten = EnumSet.noneOf(Slot.class);
     var pass = new Pass(data, own);
-    Kit worn = shown.loadout;
-    Dps base = bsr(own, worn, pass.spells);
+    Kit worn = shown.kit;
+    Result base = bsr(own, worn, pass.spells);
     for (Slot slot : worn.getGear().keySet()) {
         if (base == null || slot == WEAPON || pass.required.containsKey(slot) || slot == SHIELD && pass.dragonShield) continue;
-        for (Gear item : candidates(data, game, slot, SLOT_LIMIT, worn.getWeapon())) {
-            Dps swapped = bsr(own, worn.with(slot, item), pass.spells);
+        for (Gear item : candidates(data, game, slot, SLOT_LIMIT, worn.weapon())) {
+            Result swapped = bsr(own, worn.with(slot, item), pass.spells);
             if (swapped != null && swapped.net > base.net + 1e-6) {
                 beaten.add(slot);
                 break;
@@ -400,9 +400,9 @@ public Set<Slot> beatenSlots(Tables data, Req own, Req game, Dps shown) {
 // default; with a defense weight the score becomes dps - weight *
 // incoming dps, so the beam walks the offence/defence frontier the
 // defensive modes sweep (restored from 491b6c0, ISS-01M5G5CZC9SK46499FACRSJ8ZT).
-static double beamScore(Req request, Dps score, Kit loadout, Prepared incoming) {
+static double beamScore(Req request, Result score, Kit kit, Prepared incoming) {
     double value = score.net + score.ar * 1e-9;
-    if (incoming != null) value -= request.defenseWeight * incoming.tot(loadout);
+    if (incoming != null) value -= request.defenseWeight * incoming.tot(kit);
     return value;
 }
 
@@ -441,8 +441,8 @@ static long utilityScore(Gear item) { return utility(item.bonuses, item.defensiv
 // over proselyte (a pure-prayer tank leg), and torva (+6 str) over blood
 // moon (+4). Only when damage ties (helms with zero offence: slayer helm
 // vs bare black mask) does setUtility decide on defence.
-static long setDamageBonus(Req request, Kit loadout) {
-    return damageBonus(request.style, loadout.bonuses);
+static long setDamageBonus(Req request, Kit kit) {
+    return damageBonus(request.style, kit.bonuses);
 }
 
 // utilityScore at the SET level - the SECONDARY DPS-tie breaker (after
@@ -450,7 +450,7 @@ static long setDamageBonus(Req request, Kit loadout) {
 // tie EXACTLY on DPS (same on-task multiplier, zero offence each) AND on
 // damage bonus (zero), so this decides on defence. Same DPS, same risk,
 // same damage: prefer the set that protects better.
-static long setUtility(Kit loadout) { return utility(loadout.bonuses, loadout.defensive); }
+static long setUtility(Kit kit) { return utility(kit.bonuses, kit.defensive); }
 
 // TERTIARY DPS-tie breaker, after setUtility: the set's damage bonuses
 // across ALL styles. Field bug: the Avernic treads ornament variants
@@ -458,17 +458,17 @@ static long setUtility(Kit loadout) { return utility(loadout.bonuses, loadout.de
 // prayer), so the (et) kit could displace the strictly-dominating
 // (max) - data order decided. When everything the style cares about
 // ties, prefer the set that is better everywhere else.
-static long setCrossStyleDamage(Kit loadout) {
-    return loadout.bonuses.strength + loadout.bonuses.rangedStrength + loadout.bonuses.magicDamage;
+static long setCrossStyleDamage(Kit kit) {
+    return kit.bonuses.strength + kit.bonuses.rangedStrength + kit.bonuses.magicDamage;
 }
 
-public List<Dps> optimize(Tables data, Req request) {
+public List<Result> optimize(Tables data, Req request) {
     if (request.monster == null || request.style == null || request.getLevels() == null) return List.of();
     if (request.style == ANY) return optimizeAny(data, request);
     // A task's one style (Mage of the Ruins): every other style has no set.
     Rules rules = request.setRules;
     if (rules != null && !rules.allowsStyle(request.style)) return List.of();
-    List<Dps> results = optimize(data, request, preparePools(data, request));
+    List<Result> results = optimize(data, request, preparePools(data, request));
     // The fold-in doubles the search, so it runs only where its
     // mechanism exists: the salve amulet (undead-only) is the one
     // bonus that DOMINATES the exclusive slayer-helm boost and
@@ -477,7 +477,7 @@ public List<Dps> optimize(Tables data, Req request) {
     // the beam cannot go backwards - and the shadow optimize was
     // pure cost (field report 2026-08-14: a task-only Sire roster
     // ground for minutes once on-task became always-on).
-    return request.onSlayerTask && request.monster != null && request.monster.hasAttribute("undead")
+    return request.onTask && request.monster != null && request.monster.is("undead")
         ? guaranteeTaskMonotone(data, request, results) : results;
 }
 
@@ -493,14 +493,14 @@ public List<Dps> optimize(Tables data, Req request) {
 // on task at the same dps, so fold the off-task search in and re-rank.
 // Off-task sets never wear a bonus helm, so their dps is task-invariant
 // (no recompute needed).
-List<Dps> guaranteeTaskMonotone(Tables data, Req request, List<Dps> onTask) {
+List<Result> guaranteeTaskMonotone(Tables data, Req request, List<Result> onTask) {
     Req offRequest = request.withSlayerTask(false);
-    List<Dps> ot = optimize(data, offRequest, preparePools(data, offRequest));
+    List<Result> ot = optimize(data, offRequest, preparePools(data, offRequest));
     if (ot.isEmpty()) return onTask;
-    List<Dps> merged = new ArrayList<>(onTask);
+    List<Result> merged = new ArrayList<>(onTask);
     Set<String> seen = new HashSet<>();
-    for (Dps r : onTask) seen.add(signature(r.loadout));
-    for (Dps r : ot) if (seen.add(signature(r.loadout))) merged.add(r);
+    for (Result r : onTask) seen.add(signature(r.kit));
+    for (Result r : ot) if (seen.add(signature(r.kit))) merged.add(r);
     merged.sort(ranking(request, Map.of(), Map.of()));
     return limit(merged, request);
 }
@@ -509,15 +509,15 @@ List<Dps> guaranteeTaskMonotone(Tables data, Req request, List<Dps> onTask) {
 // then the set tie-breakers - damage bonus, utility, cross-style damage
 // - and the purchase cost. The maps are per-result overrides (empty
 // when the run has none).
-static Comparator<Dps> ranking(Req request, Map<Dps, Double> weighted, Map<Dps, Long> risk) {
-    return comparingDouble((Dps r) -> weighted.getOrDefault(r, r.net)).reversed()
-        .thenComparing(comparingLong(Dps::getAr).reversed()) .thenComparingLong(r -> risk.getOrDefault(r, 0L))
-        .thenComparingLong(r -> -setDamageBonus(request, r.loadout)) .thenComparingLong(r -> -setUtility(r.loadout))
-        .thenComparingLong(r -> -setCrossStyleDamage(r.loadout)) .thenComparingInt(Dps::getPurchaseCost);
+static Comparator<Result> ranking(Req request, Map<Result, Double> weighted, Map<Result, Long> risk) {
+    return comparingDouble((Result r) -> weighted.getOrDefault(r, r.net)).reversed()
+        .thenComparing(comparingLong(Result::getAr).reversed()) .thenComparingLong(r -> risk.getOrDefault(r, 0L))
+        .thenComparingLong(r -> -setDamageBonus(request, r.kit)) .thenComparingLong(r -> -setUtility(r.kit))
+        .thenComparingLong(r -> -setCrossStyleDamage(r.kit)) .thenComparingInt(Result::getPurchaseCost);
 }
 
 // The first resultLimit results.
-static List<Dps> limit(List<Dps> results, Req request) {
+static List<Result> limit(List<Result> results, Req request) {
     return results.size() > request.resultLimit ? new ArrayList<>(results.subList(0, request.resultLimit)) : results;
 }
 
@@ -547,7 +547,7 @@ public CandidatePools preparePools(Tables data, Req request) {
 }
 
 // optimize() over prebuilt pools - see preparePools for the contract.
-public List<Dps> optimize(Tables data, Req request, CandidatePools pools) {
+public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
     if (request.monster == null || request.style == null || request.getLevels() == null) return List.of();
     List<Spell> spells = pools.spells;
     List<Gear> weapons = pools.weapons;
@@ -559,7 +559,7 @@ public List<Dps> optimize(Tables data, Req request, CandidatePools pools) {
     }
     var sc = new SpellContext(request, spells);
 
-    List<Dps> results = new ArrayList<>();
+    List<Result> results = new ArrayList<>();
     Set<String> seen = new HashSet<>();
     boolean dragonShield = shieldRequired(request);
     // Honesty rule (audit A3.2): with no protective shield in the pool the
@@ -648,8 +648,8 @@ public List<Dps> optimize(Tables data, Req request, CandidatePools pools) {
                     if (!withinBudget(request, cost)) continue;
                     var gear = new EnumMap<Slot, Gear>(state.gear);
                     if (item != null) gear.put(slot, item);
-                    Kit loadout = Kit.adopting(gear);
-                    if (bounds != null && !bounds.reachable(loadout, slotIndex + 1)) continue;
+                    Kit kit = Kit.adopting(gear);
+                    if (bounds != null && !bounds.reachable(kit, slotIndex + 1)) continue;
                     // Wilderness risk budget: the kept 3-4 are immune;
                     // everything else may drop, and its TOTAL value must
                     // stay within budget. Monotone (adding items never
@@ -657,17 +657,17 @@ public List<Dps> optimize(Tables data, Req request, CandidatePools pools) {
                     long riskGp = 0;
                     long potentialRiskGp = 0;
                     if (risk != null) {
-                        riskGp = riskGp(loadout, null, risk.kept);
-                        potentialRiskGp = riskGp(loadout, null, 0);
-                        if (riskGp > risk.capGp || risk.unprotected(loadout, null)) continue;
+                        riskGp = riskGp(kit, null, risk.kept);
+                        potentialRiskGp = riskGp(kit, null, 0);
+                        if (riskGp > risk.capGp || risk.unprotected(kit, null)) continue;
                     }
-                    Dps score = bsr(request, loadout, sc);
+                    Result score = bsr(request, kit, sc);
                     if (score == null) continue;
                     // Tiny attack-roll nudge: vs guaranteed-hit monsters
                     // (tormented demons) accuracy gear ties on DPS, and a
                     // pure cost tie-break picked snakeskin boots over
                     // pegasians. Never outweighs a real DPS difference.
-                    next.add(new SearchState(gear, cost, beamScore(request, score, loadout, incoming), riskGp, potentialRiskGp));
+                    next.add(new SearchState(gear, cost, beamScore(request, score, kit, incoming), riskGp, potentialRiskGp));
                 }
             }
             // On DPS ties prefer less risk (an untradeable that crumbles
@@ -694,21 +694,21 @@ public List<Dps> optimize(Tables data, Req request, CandidatePools pools) {
         // results the panel can show.
         calculator.setCollectCounted(true);
         for (SearchState state : states) {
-            Kit loadout = Kit.adopting(state.gear);
-            if (request.setRules != null && !request.setRules.holds(loadout)) continue;
-            String signature = signature(loadout);
+            Kit kit = Kit.adopting(state.gear);
+            if (request.setRules != null && !request.setRules.holds(kit)) continue;
+            String signature = signature(kit);
             if (!seen.add(signature)) continue;
-            Dps scored = bsr(request, loadout, sc);
+            Result scored = bsr(request, kit, sc);
             if (scored != null) results.add(scored.withPurchaseCost(state.cost));
         }
     }
 
-    Map<Dps, Long> rbr = new IdentityHashMap<>();
-    if (request.risky()) for (Dps result : results) rbr.put(result, riskGp(result.loadout, null, request.maxTr));
+    Map<Result, Long> rbr = new IdentityHashMap<>();
+    if (request.risky()) for (Result result : results) rbr.put(result, riskGp(result.kit, null, request.maxTr));
     // A defense-weighted run ranks its results by the same weighted
     // score the beam used; a pure run keeps the plain dps order.
-    Map<Dps, Double> weighted = new IdentityHashMap<>();
-    if (incoming != null) for (Dps result : results) weighted.put(result, beamScore(request, result, result.loadout, incoming));
+    Map<Result, Double> weighted = new IdentityHashMap<>();
+    if (incoming != null) for (Result result : results) weighted.put(result, beamScore(request, result, result.kit, incoming));
     results.sort(ranking(request, weighted, rbr));
     if (aa) results.replaceAll(r -> r.withAntifireAssumed(true));
     return limit(results, request);
@@ -732,12 +732,12 @@ static class SpellContext {
         for (int i = 0; i < spellRequests.length; i++) spellRequests[i] = request.withSpell(spells.get(i));
     }
 
-    boolean[] allowedFor(Req request, Kit loadout) {
-        Gear weapon = loadout.getWeapon();
+    boolean[] allowedFor(Req request, Kit kit) {
+        Gear weapon = kit.weapon();
         boolean[] allowed = allowedByWeapon.get(weapon);
         if (allowed == null) {
             allowed = new boolean[spells.size()];
-            for (int i = 0; i < allowed.length; i++) allowed[i] = spellAllowed(request, loadout, spells.get(i));
+            for (int i = 0; i < allowed.length; i++) allowed[i] = spellAllowed(request, kit, spells.get(i));
             allowedByWeapon.put(weapon, allowed);
         }
         return allowed;
@@ -752,37 +752,37 @@ Map<Req, SpellContext> spellContexts = Collections.synchronizedMap(new WeakHashM
 // scored its shared sets with no spell, so a staff that needs an
 // autocast lost to a powered staff (ISS-01M5K9KFJH7EZ0GMAKNGZ4K2JG,
 // Andrew 2026-10-22: the trident beat his smoke staves at Barrows).
-public Dps bestSpellFor(Tables data, Req request, Kit loadout, Calc calc) {
-    if (loadout == null) return null;
-    if (isPoweredStaff(loadout.getWeapon())) return calc.calculate(request, loadout);
+public Result bestSpellFor(Tables data, Req request, Kit kit, Calc calc) {
+    if (kit == null) return null;
+    if (powered(kit.weapon())) return calc.calculate(request, kit);
     SpellContext context = spellContexts.computeIfAbsent(request, r -> new SpellContext(r, spellsFor(data, r)));
     boolean[] allowed;
-    synchronized (context) { allowed = context.allowedFor(request, loadout); }
-    Dps best = null;
-    for (int i = 0; i < allowed.length; i++) if (allowed[i]) best = Dps.better(best, calc.calculate(context.spellRequests[i], loadout));
+    synchronized (context) { allowed = context.allowedFor(request, kit); }
+    Result best = null;
+    for (int i = 0; i < allowed.length; i++) if (allowed[i]) best = Result.better(best, calc.calculate(context.spellRequests[i], kit));
     return best;
 }
 
-Dps bsr(Req request, Kit loadout, SpellContext context) {
+Result bsr(Req request, Kit kit, SpellContext context) {
     if (request.style != MAGIC || !request.isAutoSpell()) {
         // A pinned spell rides only weapons that can autocast it - the
         // same legality the auto path enforces. Without this a powered
         // staff priced its own built-in and outbid the legal staves
         // (field report 2026-08-09: Blood Barrage pin, Trident answer).
-        if (request.style == MAGIC && request.spell != null && !spellAllowed(request, loadout, request.spell)) {
+        if (request.style == MAGIC && request.spell != null && !spellAllowed(request, kit, request.spell)) {
             // A PINNED powered staff is the stronger intent: it casts
             // its built-in (field report 2026-09-06: the sceptre pin
             // vanished under a pinned spell).
-            if (!isPoweredStaff(loadout.getWeapon()) || !request.isPinned(loadout.getWeapon().id)) return null;
+            if (!powered(kit.weapon()) || !request.isPinned(kit.weapon().id)) return null;
         }
-        return calculator.calculate(request, loadout);
+        return calculator.calculate(request, kit);
     }
-    Dps best = null;
-    boolean ps = isPoweredStaff(loadout.getWeapon());
-    if (ps) best = Dps.better(best, calculator.calculate(request, loadout));
+    Result best = null;
+    boolean ps = powered(kit.weapon());
+    if (ps) best = Result.better(best, calculator.calculate(request, kit));
     if (!ps) {
-        boolean[] allowed = context.allowedFor(request, loadout);
-        for (int i = 0; i < allowed.length; i++) if (allowed[i]) best = Dps.better(best, calculator.calculate(context.spellRequests[i], loadout));
+        boolean[] allowed = context.allowedFor(request, kit);
+        for (int i = 0; i < allowed.length; i++) if (allowed[i]) best = Result.better(best, calculator.calculate(context.spellRequests[i], kit));
     }
     // No legal spell for this staff/book: no result - a spell-less
     // 'cast' has max hit 0 and produced garbage 0.04-dps rows.
@@ -805,7 +805,7 @@ static List<Spell> spellsFor(Tables data, Req request) {
     // Salarin: strike casts are the ONLY damage (the same whitelist
     // isImmune enforces), and the elemental prune would drop them as
     // dominated - short-circuit past it.
-    if (isSalarin(request.monster)) return keep(all, MonsterMechanics::salarinDamagingSpell);
+    if (isSalarin(request.monster)) return keep(all, Mechanics::salarinDamagingSpell);
     if (!request.spellbookLock.isEmpty()) all = keep(all, spell -> request.spellbookLock.equalsIgnoreCase(spell.spellbook));
     // A task's spell family (You're a wizard: earth spells only).
     if (request.setRules != null) all = keep(all, spell -> request.setRules.allowsSpell(Names.lower(spell.name)));
@@ -880,18 +880,18 @@ static List<Spell> spellsForUnfiltered(Tables data, Req request) {
     return spells.isEmpty() ? data.spells : spells;
 }
 
-List<Dps> optimizeAny(Tables data, Req request) {
-    List<Dps> merged = new ArrayList<>();
+List<Result> optimizeAny(Tables data, Req request) {
+    List<Result> merged = new ArrayList<>();
     Set<String> seen = new HashSet<>();
     for (Style style : concreteValues()) {
         Req styled = request.withStyle(style);
-        for (Dps result : optimize(data, styled)) {
-            String signature = result.attackType + ":" + signature(result.loadout);
+        for (Result result : optimize(data, styled)) {
+            String signature = result.attackType + ":" + signature(result.kit);
             if (seen.add(signature)) merged.add(result);
         }
     }
-    merged.sort(comparingDouble(Dps::getDps).reversed() .thenComparingLong(r -> -setUtility(r.loadout))
-        .thenComparingLong(r -> -setCrossStyleDamage(r.loadout)) .thenComparingInt(Dps::getPurchaseCost));
+    merged.sort(comparingDouble(Result::getDps).reversed() .thenComparingLong(r -> -setUtility(r.kit))
+        .thenComparingLong(r -> -setCrossStyleDamage(r.kit)) .thenComparingInt(Result::getPurchaseCost));
     return limit(merged, request);
 }
 
@@ -954,7 +954,7 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
         // at most one and the spell-matched one is luck (field report
         // 2026-10-18: the tome of water lost to the ward).
         boolean protective = needProtectiveShield && isProtectiveShield(item) || slot == SHIELD && request.style == MAGIC
-                && item.lname.startsWith("tome of ") && "charged".equals(item.ver)
+                && item.norm.startsWith("tome of ") && "charged".equals(item.ver)
             || hurts || slot == RING && tier > 0 && item.id == EFARITAY || keepInPool(request.monster, item);
         boolean ri = rk != null && rk.contains(item.id);
         // Defense-weighted runs must SEE pure-defence gear - ring of
@@ -978,7 +978,7 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
         rows.add(item);
     }
 
-    var byScore = comparingDouble((Gear item) -> candidateScore(request, item, atl)).reversed().thenComparingInt(Gear::getPriceOrZero);
+    var byScore = comparingDouble((Gear item) -> candidateScore(request, item, atl)).reversed().thenComparingInt(Gear::cost);
     rows.sort(byScore);
     rows = dedupe(rows, request);
     if (rows.size() > limit) {
@@ -1083,7 +1083,7 @@ static double candidateScore(Req request, Gear item, boolean atl) {
         }
     }
     if (request.monster != null) {
-        if (request.monster.hasAttribute("undead") && name.contains("salve amulet")) {
+        if (request.monster.is("undead") && name.contains("salve amulet")) {
             // Tiered: the salve family stat-ties at zero raw stats, so
             // dedupe keeps the first of equals - score the stronger
             // enchant/imbue higher so the survivor is the variant the
@@ -1092,7 +1092,7 @@ static double candidateScore(Req request, Gear item, boolean atl) {
             // pools, so ranged/magic "salve" suggestions did nothing.
             score += name.contains("(ei)") ? 5_300.0 : name.contains("(i)") || name.contains("salve amulet (e)") ? 5_150.0 : 5_000.0;
         }
-        if (item.demonbane && request.monster.hasAttribute("demon")) score += 4_000.0;
+        if (item.demonbane && request.monster.is("demon")) score += 4_000.0;
         // One-shot demonbane vs the Sire's vents lives entirely in the
         // DPS model - raw stats rank the Scorching bow under a blowpipe,
         // so without a boost the weapon cut prunes the actual answer
@@ -1109,7 +1109,7 @@ static double candidateScore(Req request, Gear item, boolean atl) {
     // table's notes), keyed "attr:<attribute>".
     boolean usable = !badVersion(item);
     List<String> keys = new ArrayList<>(List.of("all", request.style.name(),
-        usable && request.inWilderness ? "wilderness" : "", usable && isRevenantMonster(request) ? "revenant" : ""));
+        usable && request.wild ? "wilderness" : "", usable && isRevenantMonster(request) ? "revenant" : ""));
     if (request.monster != null) for (String attribute : request.monster.attributesLower) keys.add("attr:" + attribute);
     for (String key : keys) {
         for (Map<String, Integer> block : SHORTLIST_BOOSTS.getOrDefault(key, List.of())) {
@@ -1169,9 +1169,9 @@ class RuleBounds {
     }
 
     // Could the slots from index k on still bring every rule home?
-    boolean reachable(Kit loadout, int k) {
+    boolean reachable(Kit kit, int k) {
         for (int r = 0; r < rules.size(); r++) {
-            double total = Rules.total(loadout, rules.get(r).getStat());
+            double total = Rules.total(kit, rules.get(r).getStat());
             if (!rules.get(r).reachable(total + lo[r][k], total + hi[r][k])) return false;
         }
         return true;
@@ -1201,17 +1201,17 @@ public static class RiskGuard {
     }
 
     // The set (plus a carried spec weapon) would drop more than the cap.
-    boolean exceedsCap(Kit loadout, Gear spec) { return riskGp(loadout, spec, kept) > capGp; }
+    boolean exceedsCap(Kit kit, Gear spec) { return riskGp(kit, spec, kept) > capGp; }
 
     // A rebuild-burdened item (salve line, imbued gear) may never ride
     // UNPROTECTED in a low-risk set, no matter the cap (field request) -
     // unless the player PINNED it.
-    boolean unprotected(Kit loadout, Gear spec) {
-        return risksUnprotected(loadout, spec, kept, pinned, protectOnly);
+    boolean unprotected(Kit kit, Gear spec) {
+        return risksUnprotected(kit, spec, kept, pinned, protectOnly);
     }
 
-    public boolean vetoes(Kit loadout, Gear spec) {
-        return exceedsCap(loadout, spec) || unprotected(loadout, spec);
+    public boolean vetoes(Kit kit, Gear spec) {
+        return exceedsCap(kit, spec) || unprotected(kit, spec);
     }
 }
 
@@ -1220,7 +1220,7 @@ static boolean isRevenantMonster(Req request) {
 }
 
 static boolean slayerTaskHeadCandidate(Req request, Gear item) {
-    if (!request.onSlayerTask || request.monster == null || !request.monster.slayerMonster || item == null || !item.isSlayerHead()) return false;
+    if (!request.onTask || request.monster == null || !request.monster.slayerMonster || item == null || !item.isSlayerHead()) return false;
     return request.style == MELEE || item.imbuedHead();
 }
 
@@ -1246,19 +1246,19 @@ static {
     table("spell_staves.json", new TypeToken<List<String>>() { }.getType(), SPELL_STAVES);
 }
 
-static boolean spellAllowed(Req request, Kit loadout, Spell spell) {
+static boolean spellAllowed(Req request, Kit kit, Spell spell) {
     String sn = spell.name;
-    String weapon = label(loadout.getWeapon());
-    if (isPoweredStaff(loadout.getWeapon())) return false;
-    if (sn.contains("Demonbane") && (request.monster == null || !request.monster.hasAttribute("demon"))) return false;
-    if ("Crumble Undead".equals(sn) && (request.monster == null || !request.monster.hasAttribute("undead"))) return false;
+    String weapon = label(kit.weapon());
+    if (powered(kit.weapon())) return false;
+    if (sn.contains("Demonbane") && (request.monster == null || !request.monster.is("demon"))) return false;
+    if ("Crumble Undead".equals(sn) && (request.monster == null || !request.monster.is("undead"))) return false;
     List<String> staves = SPELL_STAVES.get("ancient".equalsIgnoreCase(spell.spellbook) ? "ancient" : sn);
     return staves == null || !weapon.contains("harmonised") && staves.stream().anyMatch(weapon::contains);
 }
 
 static String label(Gear item) { return item == null ? "" : item.labelLower(); }
 
-static boolean isPoweredStaff(Gear weapon) { return Calc.isPoweredStaff(weapon); }
+static boolean powered(Gear weapon) { return Calc.powered(weapon); }
 
 static boolean allowedByMode(Req request, Gear item) {
     // THE GAUNTLET (field spec 2026-07-18): fights inside are locked
@@ -1279,7 +1279,7 @@ static boolean allowedByMode(Req request, Gear item) {
                 || (mode == OWNED_OR_BUDGET && QuestRewardItems.isQuestReward(item)));
     }
     // A tradeable with no price is unaffordable in the budget modes.
-    boolean affordable = item.estimatedPrice != null && item.getPriceOrZero() <= request.budget;
+    boolean affordable = item.estimatedPrice != null && item.cost() <= request.budget;
     switch (mode) {
         case ALL_STANDARD:
             return item.estimatedPrice != null || owned;
@@ -1304,7 +1304,7 @@ static int budgetCost(Req request, Gear item) {
         || request.isPinned(item.id) || (request.candidateMode == OWNED_OR_BUDGET && QuestRewardItems.isQuestReward(item))) {
         return 0;
     }
-    return item.getPriceOrZero();
+    return item.cost();
 }
 
 static boolean withinBudget(Req request, int cost) {
@@ -1338,7 +1338,7 @@ static class StatKey {
         // The element amulets are stat-identical and differ only in the
         // spell they lift: collapsed, the pool kept air and lost fire
         // (field 2026-09-27). Their name keeps them apart.
-        String name = item.lname;
+        String name = item.norm;
         category = item.category + (name.equals("elemental amulet")
             || name.startsWith("amulet of ") && ELEMENTS.contains(name.substring(10)) ? name : "");
         twoh = item.twoh;
@@ -1371,7 +1371,7 @@ static boolean betterEquivalent(Req request, Gear candidate, Gear current) {
     // +50% passive (field report: craw's bow missing at revenants).
     // Cross-item ties (uncharged glory vs amulet of the damned) must
     // NOT use this - there tradeability/death behavior decides.
-    if (candidate.lname.equals(current.lname)) {
+    if (candidate.norm.equals(current.norm)) {
         boolean cb = badVersion(candidate);
         if (cb != badVersion(current)) return !cb;
         // Poison tiers stat-tie but are NOT equal in game: the venom
@@ -1383,8 +1383,8 @@ static boolean betterEquivalent(Req request, Gear candidate, Gear current) {
     // A Rada's blessing beats the god blessing it stat-ties with: the
     // teleports are the free edge (field report 2026-10-19 - the
     // tradeable rule below had been handing the slot to a holy blessing).
-    boolean cr = candidate.lname.startsWith("rada's blessing");
-    if (cr != current.lname.startsWith("rada's blessing")) return cr;
+    boolean cr = candidate.norm.startsWith("rada's blessing");
+    if (cr != current.norm.startsWith("rada's blessing")) return cr;
     // Stat ties prefer the tradeable base item: untradeable stat-clones
     // (fire arrows, locked variants) read as 'cost 0' and would shadow
     // the item players actually recognize.
@@ -1421,10 +1421,10 @@ static boolean badVersion(Gear item) {
     return version.contains("broken") || version.contains("locked") || version.contains("uncharged") || version.contains("inactive");
 }
 
-static String signature(Kit loadout) {
+static String signature(Kit kit) {
     var builder = new StringBuilder();
     for (Slot slot : Slot.values()) {
-        Gear item = loadout.get(slot);
+        Gear item = kit.get(slot);
         builder.append(slot.name()).append('=');
         if (item != null) builder.append(item.id);
         builder.append(';');

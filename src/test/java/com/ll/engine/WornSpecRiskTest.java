@@ -26,7 +26,7 @@ public class WornSpecRiskTest {
 
 	private static Gear byName(String name) {
 		return data().getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear())
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear())
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + name));
 	}
 
@@ -37,10 +37,10 @@ public class WornSpecRiskTest {
 		gear.put(Slot.WEAPON, weapon);
 		gear.put(Slot.BODY, byName("bandos chestplate"));
 		gear.put(Slot.FEET, byName("primordial boots"));
-		Kit loadout = new Kit(gear);
+		Kit kit = new Kit(gear);
 
-		PvpRisk.Assessment worn = PvpRisk.assess(loadout, weapon, 3);
-		PvpRisk.Assessment none = PvpRisk.assess(loadout, null, 3);
+		PvpRisk.Assessment worn = PvpRisk.assess(kit, weapon, 3);
+		PvpRisk.Assessment none = PvpRisk.assess(kit, null, 3);
 		Assert.assertEquals("a worn spec weapon adds nothing to the death",
 			none.riskGp, worn.riskGp);
 		long appearances = java.util.stream.Stream
@@ -50,8 +50,8 @@ public class WornSpecRiskTest {
 
 		// The beam's fast path must agree with the shown line, or the
 		// filter prices deaths the card never displays.
-		Assert.assertEquals(worn.riskGp, PvpRisk.riskGp(loadout, weapon, 3));
-		Assert.assertEquals(none.riskGp, PvpRisk.riskGp(loadout, null, 3));
+		Assert.assertEquals(worn.riskGp, PvpRisk.riskGp(kit, weapon, 3));
+		Assert.assertEquals(none.riskGp, PvpRisk.riskGp(kit, null, 3));
 	}
 
 	@Test
@@ -59,11 +59,11 @@ public class WornSpecRiskTest {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, byName("abyssal whip"));
 		gear.put(Slot.BODY, byName("bandos chestplate"));
-		Kit loadout = new Kit(gear);
+		Kit kit = new Kit(gear);
 		Gear carried = byName("dragon warhammer");
 
-		long withCarried = PvpRisk.riskGp(loadout, carried, 1);
-		long without = PvpRisk.riskGp(loadout, null, 1);
+		long withCarried = PvpRisk.riskGp(kit, carried, 1);
+		long without = PvpRisk.riskGp(kit, null, 1);
 		Assert.assertTrue("a genuinely carried spec still costs you",
 			withCarried > without);
 	}

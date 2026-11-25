@@ -83,7 +83,7 @@ class RaidSelectionTest {
 			},
 			link);
 		engine.execute("select", Map.of("query", "Chambers of Xeric"));
-		List<com.ll.data.Monster> mobs = state.rmobs();
+		List<com.ll.data.Mob> mobs = state.rmobs();
 		assertNotNull(mobs, "the group select must set a roster");
 		List<Map<com.ll.engine.Style, com.ll.optimizer.Service.Pick>> empty =
 			new java.util.ArrayList<>();

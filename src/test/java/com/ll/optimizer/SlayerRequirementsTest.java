@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.RequiredGear;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
@@ -42,17 +42,17 @@ class SlayerRequirementsTest {
 		data = new DataService().load();
 	}
 
-	private static Monster mob(String name) {
+	private static Mob mob(String name) {
 		return data.searchMonsters(name, 1).get(0);
 	}
 
-	private static int id(String lname) {
+	private static int id(String norm) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear() && !data.isVariant(g.getId()))
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + lname)).getId();
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + norm)).getId();
 	}
 
-	private static Service.Pick melee(Monster monster, boolean kourendElite, String... owned)
+	private static Service.Pick melee(Mob monster, boolean kourendElite, String... owned)
 		throws Exception {
 		Map<Integer, Integer> bank = new HashMap<>();
 		for (String name : owned) {
@@ -84,22 +84,22 @@ class SlayerRequirementsTest {
 	void unownedRequiredIsWorn() throws Exception {
 		Service.Pick melee = melee(mob("cave horror"), false,
 			"abyssal whip", "amulet of torture", "fighter torso", "dragon defender");
-		assertEquals("Witchwood icon", melee.owned.get(0).getLoadout().get(Slot.NECK).getName(),
+		assertEquals("Witchwood icon", melee.owned.get(0).getKit().get(Slot.NECK).getName(),
 			"needed even unowned - not the torture");
 	}
 
 	@Test
 	@DisplayName("Karuulm needs boots of stone (or brimstone, granite) until the elite Kourend & Kebos diary")
 	void karuulmBoots() throws Exception {
-		Monster drake = mob("drake");
+		Mob drake = mob("drake");
 		assertTrue(RequiredGear.requiredIds(drake, data, Set.of()).containsKey(Slot.FEET));
 		assertFalse(RequiredGear.requiredIds(drake, data, Set.of(RequiredGear.KOUREND_ELITE)).containsKey(Slot.FEET),
 			"the elite diary waives them");
 		Service.Pick without = melee(drake, false, "abyssal whip", "dragon boots", "fighter torso");
-		assertEquals("Boots of stone", without.owned.get(0).getLoadout().get(Slot.FEET).getName(),
+		assertEquals("Boots of stone", without.owned.get(0).getKit().get(Slot.FEET).getName(),
 			"unowned, the first acceptable pair is worn");
 		Service.Pick with = melee(drake, true, "abyssal whip", "dragon boots", "fighter torso");
-		assertEquals("Dragon boots", with.owned.get(0).getLoadout().get(Slot.FEET).getName(),
+		assertEquals("Dragon boots", with.owned.get(0).getKit().get(Slot.FEET).getName(),
 			"the diary frees the slot");
 	}
 

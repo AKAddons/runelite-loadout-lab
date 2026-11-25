@@ -20,19 +20,19 @@ class PreferAtHandTest {
 
     private static int id(String name) {
         for (Slot slot : Slot.values()) {
-            for (Gear item : data.getGearItems(slot)) if (item.getLname().equals(name)) return item.getId();
+            for (Gear item : data.getGearItems(slot)) if (item.getNorm().equals(name)) return item.getId();
         }
         throw new AssertionError(name);
     }
 
     private static Gear boots(String mob, Set<Integer> ah, Map<Integer, Integer> bank) throws Exception {
-        Monster monster = data.getMonsters().stream().filter(m -> m.getName().equalsIgnoreCase(mob))
+        Mob monster = data.getMonsters().stream().filter(m -> m.getName().equalsIgnoreCase(mob))
             .findFirst().orElseThrow(AssertionError::new);
         var done = new CompletableFuture<Map<Style, Service.Pick>>();
         ServiceCalls.bestPerStyle(new Service(data), monster, Levels.MAXED, Levels.MAXED,
             new Prayers(true, true, true, true, true), RequirementProfile.MAXED, new Owned(bank, true, ah), 1,
-            false, false, "", Set.of(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, Set.of(), 0, done::complete);
-        return done.get(5, TimeUnit.MINUTES).get(Style.RANGED).owned.get(0).getLoadout().get(Slot.FEET);
+            false, false, "", Set.of(), -1, Req.RISK_GP, false, Set.of(), 0, done::complete);
+        return done.get(5, TimeUnit.MINUTES).get(Style.RANGED).owned.get(0).getKit().get(Slot.FEET);
     }
 
     @Test

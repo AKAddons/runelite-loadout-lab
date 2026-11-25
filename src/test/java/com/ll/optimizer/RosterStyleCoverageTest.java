@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,10 +44,10 @@ public class RosterStyleCoverageTest {
 	@Test
 	public void everyStyleASingleAnswersSurvivesTheRoster() throws Exception {
 		Tables data = new DataService().load();
-		Monster vents = data.searchMonsters("respiratory system", 1).get(0);
-		Monster phase1 = sire(data, "Phase 1");
-		Monster phase3 = sire(data, "Phase 3 (stage 2)");
-		List<Monster> mobs = new ArrayList<>(List.of(vents, phase1, phase3));
+		Mob vents = data.searchMonsters("respiratory system", 1).get(0);
+		Mob phase1 = sire(data, "Phase 1");
+		Mob phase3 = sire(data, "Phase 3 (stage 2)");
+		List<Mob> mobs = new ArrayList<>(List.of(vents, phase1, phase3));
 
 		Service service = new Service(data);
 		// The shared client-call harness, at the screenshot's Inventory: 3.
@@ -80,9 +80,9 @@ public class RosterStyleCoverageTest {
 		// out of the mob row (field bug 2026-08-06: the vents row showed a
 		// whole ranged set on a melee kit).
 		Tables data = new DataService().load();
-		Monster vents = data.searchMonsters("respiratory system", 1).get(0);
-		Monster phase1 = sire(data, "Phase 1");
-		List<Monster> mobs = new ArrayList<>(List.of(vents, phase1));
+		Mob vents = data.searchMonsters("respiratory system", 1).get(0);
+		Mob phase1 = sire(data, "Phase 1");
+		List<Mob> mobs = new ArrayList<>(List.of(vents, phase1));
 
 		Service service = new Service(data);
 		Service.RosterResult roster = ServiceCalls.runRoster(
@@ -109,7 +109,7 @@ public class RosterStyleCoverageTest {
 		}
 	}
 
-	private static Monster sire(Tables data, String version) {
+	private static Mob sire(Tables data, String version) {
 		return data.searchMonsters("abyssal sire", 6).stream()
 			.filter(m -> version.equals(m.getVersion()))
 			.findFirst().orElseThrow(() -> new AssertionError("missing Sire " + version));

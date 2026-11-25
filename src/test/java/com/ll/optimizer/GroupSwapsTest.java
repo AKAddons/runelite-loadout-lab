@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import java.util.HashMap;
 import java.util.List;
@@ -27,16 +27,16 @@ class GroupSwapsTest {
 		data = new DataService().load();
 	}
 
-	private static int id(String lname) {
+	private static int id(String norm) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear() && !data.isVariant(g.getId()))
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + lname)).getId();
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + norm)).getId();
 	}
 
 	@Test
 	@DisplayName("a group search has swaps: one strip on every member, scored by the group's HP-weighted DPS")
 	void groupStrip() throws Exception {
-		List<Monster> mobs = List.of(data.searchMonsters("abyssal demon", 1).get(0),
+		List<Mob> mobs = List.of(data.searchMonsters("abyssal demon", 1).get(0),
 			data.searchMonsters("black demon", 1).get(0));
 		Map<Integer, Integer> owned = new HashMap<>();
 		for (String name : new String[]{"abyssal whip", "dragon scimitar", "rune scimitar", "fighter torso",

@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,7 +30,7 @@ public class NearTieTest {
 	@Test
 	public void theFireCapeWinsAWithinHalfAPercentTieOnPrayerAndDefence() {
 		Tables data = new DataService().load();
-		Monster ezekiel = data.searchMonsters("ezekiel", 1).get(0);
+		Mob ezekiel = data.searchMonsters("ezekiel", 1).get(0);
 		EnumMap<Slot, Gear> worn = new EnumMap<>(Slot.class);
 		worn.put(Slot.HEAD, item(data, "Neitiznot faceguard", null));
 		worn.put(Slot.CAPE, item(data, "Mythical cape", null));
@@ -54,9 +54,9 @@ public class NearTieTest {
 		LoadoutOptimizer optimizer = new LoadoutOptimizer();
 		// Everything is owned: the search hands the polish a set that cost
 		// nothing to buy (the raw calculator prices every piece).
-		Dps start = new Calc().calculate(request, new Kit(worn)).withPurchaseCost(0);
-		Dps polished = optimizer.fillDpsNeutralSlots(data, request, start);
-		Assert.assertEquals("Fire cape", polished.getLoadout().get(Slot.CAPE).getName());
+		Result start = new Calc().calculate(request, new Kit(worn)).withPurchaseCost(0);
+		Result polished = optimizer.fillDpsNeutralSlots(data, request, start);
+		Assert.assertEquals("Fire cape", polished.getKit().get(Slot.CAPE).getName());
 		Assert.assertTrue("a real, small loss: " + polished.getDps() + " vs " + start.getDps(),
 			polished.getDps() < start.getDps() && polished.getDps() >= start.getDps() * 0.995);
 	}
@@ -65,17 +65,17 @@ public class NearTieTest {
 	public void thePolishNeverCostsMoreThanHalfAPercentInTotal() {
 		Tables data = new DataService().load();
 		for (String q : new String[]{"ezekiel", "vorkath", "general graardor", "zulrah"}) {
-			Monster mob = data.searchMonsters(q, 1).get(0);
+			Mob mob = data.searchMonsters(q, 1).get(0);
 			for (Style style : new Style[]{Style.MELEE, Style.RANGED, Style.MAGIC}) {
 				Req request = TestRequests.of(mob, style, Levels.MAXED,
 					PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD, true, false,
 					Owned.EMPTY, 1);
 				LoadoutOptimizer optimizer = new LoadoutOptimizer();
-				java.util.List<Dps> best = optimizer.optimize(data, request);
+				java.util.List<Result> best = optimizer.optimize(data, request);
 				if (best.isEmpty()) {
 					continue;
 				}
-				Dps polished = optimizer.fillDpsNeutralSlots(data, request, best.get(0));
+				Result polished = optimizer.fillDpsNeutralSlots(data, request, best.get(0));
 				Assert.assertTrue(q + " " + style, polished.getDps() >= best.get(0).getDps() * 0.995 - 1e-9);
 			}
 		}

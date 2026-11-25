@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -29,15 +29,15 @@ public class SpecSimTest {
 	@Test
 	public void aSimmedSpecWeaponCompetes() throws Exception {
 		Tables data = new DataService().load();
-		Monster guthan = data.searchMonsters("guthan", 1).get(0);
+		Mob guthan = data.searchMonsters("guthan", 1).get(0);
 
 		Gear claws = null;
 		Gear whip = null;
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().startsWith("burning claws") && g.isStandardGear()) {
+			if (g.getNorm().startsWith("burning claws") && g.isStandardGear()) {
 				claws = g;
 			}
-			if (g.getLname().equals("abyssal whip")) {
+			if (g.getNorm().equals("abyssal whip")) {
 				whip = g;
 			}
 		}
@@ -54,7 +54,7 @@ public class SpecSimTest {
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
 			RequirementProfile.MAXED, new Owned(owned, true), 1,
 			false, false, "", excludedByStyle, -1,
-			com.ll.engine.Req.DEFAULT_RISK_BUDGET_GP,
+			com.ll.engine.Req.RISK_GP,
 			false, false, Set.of(claws.getId()), 0,
 			Collections.emptyMap(), null, Collections.emptySet(),
 			results -> {
@@ -68,6 +68,6 @@ public class SpecSimTest {
 			melee.specWeapon);
 		Assert.assertTrue("the sim was the only spec weapon available, picked: "
 				+ melee.specWeapon.label(),
-			melee.specWeapon.getLname().startsWith("burning claws"));
+			melee.specWeapon.getNorm().startsWith("burning claws"));
 	}
 }

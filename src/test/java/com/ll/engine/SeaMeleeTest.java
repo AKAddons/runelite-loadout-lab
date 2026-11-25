@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -29,13 +29,13 @@ class SeaMeleeTest {
 	void seaMonstersRejectMelee() {
 		Kit bare = new Kit(new EnumMap<>(com.ll.data.Slot.class));
 		for (String name : com.ll.data.NavalCombat.NAVAL) {
-			Monster mob = data.searchMonsters(name, 1).get(0);
-			assertTrue(MonsterMechanics.isImmune(mob, Style.MELEE, bare, null),
+			Mob mob = data.searchMonsters(name, 1).get(0);
+			assertTrue(Mechanics.isImmune(mob, Style.MELEE, bare, null),
 				name + " must reject melee at sea");
-			assertFalse(MonsterMechanics.isImmune(mob, Style.RANGED, bare, null),
+			assertFalse(Mechanics.isImmune(mob, Style.RANGED, bare, null),
 				name + " must still take ranged");
 		}
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
-		assertFalse(MonsterMechanics.isImmune(graardor, Style.MELEE, bare, null));
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
+		assertFalse(Mechanics.isImmune(graardor, Style.MELEE, bare, null));
 	}
 }

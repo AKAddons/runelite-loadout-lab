@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -22,7 +22,7 @@ public class AscensionShortlistTest {
 	@Test
 	public void theCrossbowsMakeTheRangedShortlistInAFullBank() {
 		Tables data = new DataService().load();
-		Monster crab = data.searchMonsters("gemstone crab", 1).get(0);
+		Mob crab = data.searchMonsters("gemstone crab", 1).get(0);
 		Req request = TestRequests.of(crab, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, 1);

@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class DragonfireHonestyTest {
 	private static Tables data;
-	private static Monster vorkath;
+	private static Mob vorkath;
 
 	@BeforeAll
 	static void load() {
@@ -36,14 +36,14 @@ class DragonfireHonestyTest {
 		assertTrue(DragonfireRules.breathesFire(vorkath));
 	}
 
-	private static Gear byName(String lname, String ver) {
+	private static Gear byName(String norm, String ver) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)
+			if (item.getNorm().equals(norm)
 				&& (ver == null || ver.equals(item.getVer()))) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
 	private static Req owning(Style style, Gear... items) {
@@ -61,9 +61,9 @@ class DragonfireHonestyTest {
 	@DisplayName("no protective shield owned: the 2h Shadow comes back, flagged antifire-assumed")
 	void unsatisfiableConstraintFallsBackHonestly() {
 		Gear shadow = byName("tumeken's shadow", "charged");
-		List<Dps> results = new LoadoutOptimizer().optimize(data, owning(Style.MAGIC, shadow));
+		List<Result> results = new LoadoutOptimizer().optimize(data, owning(Style.MAGIC, shadow));
 		assertFalse(results.isEmpty(), "the shadow line must not die");
-		assertEquals("tumeken's shadow", results.get(0).getLoadout().getWeapon().getLname());
+		assertEquals("tumeken's shadow", results.get(0).getKit().weapon().getNorm());
 		assertTrue(results.get(0).isAntifireAssumed(),
 			"the result must confess it assumes a super antifire");
 	}
@@ -73,14 +73,14 @@ class DragonfireHonestyTest {
 	void satisfiableConstraintStaysHonest() {
 		Gear sang = byName("sanguinesti staff", "charged");
 		Gear antiDragon = byName("anti-dragon shield", null);
-		List<Dps> results = new LoadoutOptimizer().optimize(
+		List<Result> results = new LoadoutOptimizer().optimize(
 			data, owning(Style.MAGIC, sang, antiDragon));
 		assertFalse(results.isEmpty());
-		Dps best = results.get(0);
-		assertNotNull(best.getLoadout().get(com.ll.data.Slot.SHIELD),
+		Result best = results.get(0);
+		assertNotNull(best.getKit().get(com.ll.data.Slot.SHIELD),
 			"protection must be worn");
 		assertTrue(DragonfireRules.isProtectiveShield(
-			best.getLoadout().get(com.ll.data.Slot.SHIELD)));
+			best.getKit().get(com.ll.data.Slot.SHIELD)));
 		assertFalse(best.isAntifireAssumed());
 	}
 
@@ -88,10 +88,10 @@ class DragonfireHonestyTest {
 	@DisplayName("an explicit antifire potion is the user's own assumption - not flagged")
 	void explicitPotionIsNotFlagged() {
 		Gear shadow = byName("tumeken's shadow", "charged");
-		List<Dps> results = new LoadoutOptimizer().optimize(
+		List<Result> results = new LoadoutOptimizer().optimize(
 			data, owning(Style.MAGIC, shadow).withAntifirePotion(true));
 		assertFalse(results.isEmpty());
-		assertEquals("tumeken's shadow", results.get(0).getLoadout().getWeapon().getLname());
+		assertEquals("tumeken's shadow", results.get(0).getKit().weapon().getNorm());
 		assertFalse(results.get(0).isAntifireAssumed());
 	}
 }

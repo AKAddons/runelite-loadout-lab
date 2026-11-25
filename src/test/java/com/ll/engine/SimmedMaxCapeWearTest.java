@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +43,7 @@ class SimmedMaxCapeWearTest {
 	@DisplayName("the waiver lets a 70s player wear the fire max cape and nothing else above them")
 	void waiverCoversOnlyTheSimmedCapes() {
 		Gear cape = data.getGear(FIRE_MAX_CAPE);
-		Gear fang = data.getGearItems().stream().filter(g -> g.getLname().equals("osmumten's fang")).findFirst().get();
+		Gear fang = data.getGearItems().stream().filter(g -> g.getNorm().equals("osmumten's fang")).findFirst().get();
 		assertFalse(seventies().canWear(cape), "no waiver: 99s required");
 		RequirementProfile simmed = seventies().waiving(Set.of(FIRE_MAX_CAPE));
 		assertTrue(simmed.canWear(cape));
@@ -53,13 +53,13 @@ class SimmedMaxCapeWearTest {
 	@Test
 	@DisplayName("a 70s player owning the fire max cape under the sim's waiver wears it in the best melee set")
 	void optimizerWearsTheSimmedCape() {
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Levels levels = new Levels(70, 70, 70, 70, 70, 70, 70);
 		Req request = new Req(graardor, Style.MELEE, levels,
 			PrayerBonuses.bestAvailable(levels), null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(Map.of(FIRE_MAX_CAPE, 1, 4151, 1), true), seventies().waiving(Set.of(FIRE_MAX_CAPE)), 1);
-		List<Dps> best = new LoadoutOptimizer().optimize(data, request);
-		Gear cape = best.get(0).getLoadout().get(Slot.CAPE);
+		List<Result> best = new LoadoutOptimizer().optimize(data, request);
+		Gear cape = best.get(0).getKit().get(Slot.CAPE);
 		assertEquals(FIRE_MAX_CAPE, cape == null ? -1 : cape.getId());
 	}
 }

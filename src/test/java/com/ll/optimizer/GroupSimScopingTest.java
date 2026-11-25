@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.GearSearchTestSupport;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -29,8 +29,8 @@ public class GroupSimScopingTest {
 	@Test
 	public void perMobSimReachesTheRosterAnswer() throws Exception {
 		Tables data = new DataService().load();
-		Monster vorkath = data.searchMonsters("vorkath", 1).get(0);
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob vorkath = data.searchMonsters("vorkath", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		int whip = 4151;
 		int rapier = GearSearchTestSupport.searchGear(data, "ghrazi rapier", 1).get(0).getId();
 		Map<Integer, Integer> owned = new HashMap<>();
@@ -60,9 +60,9 @@ public class GroupSimScopingTest {
 					+ " goblin weapon=" + name(vsGoblin)
 					+ " vorkath weapon=" + name(vsVorkath));
 				Assert.assertEquals("the simmed rapier answers the goblin (maxSwaps=" + maxSwaps + ")",
-					rapier, vsGoblin.owned.get(0).getLoadout().get(Slot.WEAPON).getId());
+					rapier, vsGoblin.owned.get(0).getKit().get(Slot.WEAPON).getId());
 				Assert.assertEquals("vorkath stays on the real bank",
-					whip, vsVorkath.owned.get(0).getLoadout().get(Slot.WEAPON).getId());
+					whip, vsVorkath.owned.get(0).getKit().get(Slot.WEAPON).getId());
 			}
 		} finally {
 			service.shutdown();
@@ -73,7 +73,7 @@ public class GroupSimScopingTest {
 		if (r == null || r.owned == null || r.owned.isEmpty()) {
 			return "EMPTY";
 		}
-		return r.owned.get(0).getLoadout().get(Slot.WEAPON) == null ? "none"
-			: r.owned.get(0).getLoadout().get(Slot.WEAPON).getLname();
+		return r.owned.get(0).getKit().get(Slot.WEAPON) == null ? "none"
+			: r.owned.get(0).getKit().get(Slot.WEAPON).getNorm();
 	}
 }

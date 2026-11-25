@@ -4,9 +4,9 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +25,7 @@ public class RosterSlotLegalityTest {
 	@Test
 	public void moonsRosterNeverWearsAShieldUnderATwoHander() throws Exception {
 		Tables data = new DataService().load();
-		List<Monster> moons = List.of(
+		List<Mob> moons = List.of(
 			data.searchMonsters("blood moon", 1).get(0),
 			data.searchMonsters("blue moon", 1).get(0),
 			data.searchMonsters("eclipse moon", 1).get(0));
@@ -51,10 +51,10 @@ public class RosterSlotLegalityTest {
 		Assert.assertTrue("the roster answered something", checked > 0);
 	}
 
-	private static void assertLegal(Monster mob, Style style,
-		String side, Dps result) {
-		Gear weapon = result.getLoadout().getWeapon();
-		Gear shield = result.getLoadout().get(Slot.SHIELD);
+	private static void assertLegal(Mob mob, Style style,
+		String side, Result result) {
+		Gear weapon = result.getKit().weapon();
+		Gear shield = result.getKit().get(Slot.SHIELD);
 		if (weapon != null && weapon.isTwoh()) {
 			Assert.assertNull(mob.label() + " " + style + " " + side + " wears "
 					+ weapon.label() + " (two-handed) WITH " + (shield == null ? "" : shield.label()),

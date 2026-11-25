@@ -25,7 +25,7 @@ static final String RESOURCE = "monster_groups.json";
 public static class MonsterGroup {
     String name;
     String note;
-    List<Monster> mobs;
+    List<Mob> mobs;
     List<String> aliases;
     int inventory;
     boolean comingSoon;
@@ -64,9 +64,9 @@ public static List<MonsterGroup> load(Tables data) {
     List<MonsterGroup> groups = new ArrayList<>();
     try {
         for (Row row : read(RESOURCE, Row[].class)) {
-            List<Monster> mobs = new ArrayList<>();
+            List<Mob> mobs = new ArrayList<>();
             for (Member member : row.members) {
-                Monster resolved = resolve(data, member.name, member.version);
+                Mob resolved = resolve(data, member.name, member.version);
                 if (resolved == null) continue;
                 if (member.immuneTo != null) {
                     // A synthetic per-phase variant (TD shields, KQ
@@ -94,12 +94,12 @@ public static List<MonsterGroup> load(Tables data) {
                     }
                     String label = member.label != null ? member.label : joined + " immune";
                     resolved = resolved.immuneVariant(
-                        Monster.SYNTHETIC_ID_BASE + resolved.id * 10 + mask, label, attributes);
+                        Mob.SYNTHETIC + resolved.id * 10 + mask, label, attributes);
                 } else if (member.without != null) {
                     // A phase that loses an attribute; id bit 8.
                     List<String> removed = new ArrayList<>();
                     for (String e : member.without) removed.add(lower(e));
-                    resolved = resolved.withoutAttributes( Monster.SYNTHETIC_ID_BASE + resolved.id * 10 + 8,
+                    resolved = resolved.withoutAttributes( Mob.SYNTHETIC + resolved.id * 10 + 8,
                         member.label, removed);
                 } else if (member.label != null) resolved = resolved.withVersion(member.label);
                 if (member.nick != null) resolved = resolved.withDisplayName(member.nick);
@@ -137,9 +137,9 @@ static int styleBit(String style) {
 
 // Exact-name match; version disambiguates when given, otherwise the
 // name must be unique (ambiguity = curation bug, caught by tests).
-static Monster resolve(Tables data, String name, String version) {
+static Mob resolve(Tables data, String name, String version) {
     // Two hits = ambiguous: the curation must name a version.
-    List<Monster> matches = data.monsters.stream().filter(m -> m.name.equalsIgnoreCase(name)
+    List<Mob> matches = data.monsters.stream().filter(m -> m.name.equalsIgnoreCase(name)
         && (version == null || version.equalsIgnoreCase(m.version))).limit(2).collect(Collectors.toList());
     return matches.size() == 1 ? matches.get(0) : null;
 }

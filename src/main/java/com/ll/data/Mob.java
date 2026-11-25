@@ -7,7 +7,7 @@ import java.util.*;
 import lombok.Getter;
 
 @Getter
-public class Monster {
+public class Mob {
 public int id;
 public String name;
 public String version;
@@ -25,18 +25,18 @@ public boolean slayerMonster;
 public String weaknessElement;
 public int weaknessSeverity;
 // Lowercased monster name, cached (per-trial engine gates).
-public String lname;
+public String norm;
 boolean wilderness;
 boolean revenant;
 // 0, or the vampyre tier (attribute vampyre1-3): read per trial set.
 public int vampyreTier;
 
-public Monster( int id, String name, String version, int combatLevel, int hitpoints, int defence, int magic,
+public Mob( int id, String name, String version, int combatLevel, int hitpoints, int defence, int magic,
     MonsterDefences defensive, List<String> attributes) {
     this(id, name, version, combatLevel, hitpoints, 1, defence, magic, 0, defensive, MonsterOffence.NONE, attributes, false, "", 0);
 }
 
-public Monster( int id, String name, String version, int combatLevel, int hitpoints, int size, int defence,
+public Mob( int id, String name, String version, int combatLevel, int hitpoints, int size, int defence,
     int magic, int offensiveMagic, MonsterDefences defensive, MonsterOffence offence, List<String> attributes,
     boolean slayerMonster, String weaknessElement, int weaknessSeverity) {
     this.id = id;
@@ -54,7 +54,7 @@ public Monster( int id, String name, String version, int combatLevel, int hitpoi
     this.slayerMonster = slayerMonster;
     this.weaknessElement = weaknessElement == null ? "" : Names.lower(weaknessElement);
     this.weaknessSeverity = max(0, weaknessSeverity);
-    // hasAttribute runs per candidate set in the optimizer's inner loop;
+    // is() runs per candidate set in the optimizer's inner loop;
     // lowercase once instead of per query.
     var lower = new HashSet<String>();
     for (String value : this.attributes) if (value != null) lower.add(Names.lower(value));
@@ -62,9 +62,9 @@ public Monster( int id, String name, String version, int combatLevel, int hitpoi
     vampyreTier = lower.contains("vampyre3") ? 3 : lower.contains("vampyre2") ? 2 : lower.contains("vampyre1") ? 1 : 0;
     // The revenant/wilderness gates lowercase the name per DPS trial -
     // that allocation was ~20% of optimizer samples. Once, here.
-    lname = Names.lower(this.name);
-    this.wilderness = WildernessMonsters.containsName(lname);
-    this.revenant = lname.startsWith("revenant");
+    norm = Names.lower(this.name);
+    this.wilderness = WildernessMonsters.containsName(norm);
+    this.revenant = norm.startsWith("revenant");
 }
 
 // A synthetic per-phase variant (M-3 groups): the same stat sheet under
@@ -75,10 +75,10 @@ public Monster( int id, String name, String version, int combatLevel, int hitpoi
 // TD damage reduction, boss overrides) keep applying.
 // Same sheet under a different version label (load-time
 // normalization of quest/post-quest noise).
-Monster withVersion(String newVersion) { return copy(id, newVersion, attributes, defence); }
+Mob withVersion(String newVersion) { return copy(id, newVersion, attributes, defence); }
 
-Monster copy(int newId, String newVersion, List<String> newAttributes, int newDefence) {
-    var copy = new Monster(newId, name, newVersion, combatLevel, hitpoints,
+Mob copy(int newId, String newVersion, List<String> newAttributes, int newDefence) {
+    var copy = new Mob(newId, name, newVersion, combatLevel, hitpoints,
         size, newDefence, magic, offensiveMagic, defensive, offence, newAttributes, slayerMonster, weaknessElement, weaknessSeverity);
     copy.wikiVersion = getWikiVersion();
     copy.displayName = displayName;
@@ -115,14 +115,14 @@ public String attributeValue(String prefix) {
 }
 
 // A copy carrying extra attributes (the group's stipulations).
-Monster withAttributes(List<String> extra) {
+Mob withAttributes(List<String> extra) {
     List<String> extended = new ArrayList<>(attributes);
     extended.addAll(extra);
     return copy(id, version, extended, defence);
 }
 
-Monster withDisplayName(String nick) {
-    Monster copy = withVersion(version);
+Mob withDisplayName(String nick) {
+    Mob copy = withVersion(version);
     copy.displayName = nick;
     return copy;
 }
@@ -138,29 +138,29 @@ public int toaLevel() { return toaInvocationLevel; }
 // A copy priced at this raid level (SET, not compounded - re-applying
 // a different level replaces the old one); returns this when the
 // level already matches.
-public Monster withToaInvocation(int level) {
+public Mob withToaInvocation(int level) {
     int clamped = max(0, level);
     if (clamped == toaInvocationLevel) return this;
-    Monster copy = withVersion(version);
+    Mob copy = withVersion(version);
     copy.toaInvocationLevel = clamped;
     return copy;
 }
 
-public Monster immuneVariant(int syntheticId, String versionLabel, String immuneAttribute) {
+public Mob immuneVariant(int syntheticId, String versionLabel, String immuneAttribute) {
     return immuneVariant(syntheticId, versionLabel, Collections.singletonList(immuneAttribute));
 }
 
 // Multi-immunity variant: a phase can lock out SEVERAL styles at
 // once (Kalphite Queen's first form prays off magic AND ranged; a
 // Nylocas form takes only its own style).
-public Monster immuneVariant(int syntheticId, String versionLabel, List<String> immuneAttributes) {
+public Mob immuneVariant(int syntheticId, String versionLabel, List<String> immuneAttributes) {
     List<String> extended = new ArrayList<>(attributes);
     extended.addAll(immuneAttributes);
     return copy(syntheticId, versionLabel, extended, defence);
 }
 
 // A phase variant with attributes taken away.
-public Monster withoutAttributes(int syntheticId, String versionLabel, List<String> removed) {
+public Mob withoutAttributes(int syntheticId, String versionLabel, List<String> removed) {
     List<String> kept = new ArrayList<>(attributes);
     kept.removeIf(a -> removed.contains(Names.lower(a)));
     return copy(syntheticId, versionLabel, kept, defence);
@@ -178,10 +178,10 @@ public boolean isRevenantMonster() { return revenant; }
 // A copy at a different Defence level - defence-drain spec modeling.
 // Carries the invocation level: a drained ToA row keeps its raid
 // scaling or the drain would be valued at invocation 0.
-public Monster withDefence(int newDefence) { return copy(id, version, attributes, max(0, newDefence)); }
+public Mob withDefence(int newDefence) { return copy(id, version, attributes, max(0, newDefence)); }
 
 // The attribute is lower-case where it is written (code and data).
-public boolean hasAttribute(String attribute) { return attributesLower.contains(attribute); }
+public boolean is(String attribute) { return attributesLower.contains(attribute); }
 
 // True when this variant's version label starts with the prefix - the
 // phase gate the mechanics rules share ("Phase 1...").
@@ -209,7 +209,7 @@ static String normalizeQuery(String text) {
 
 // Synthetic phase-variant ids live above this base (M-3 groups):
 // base + realId * 10 + styleOrdinal.
-public static final int SYNTHETIC_ID_BASE = 9_000_000;
+public static final int SYNTHETIC = 9_000_000;
 
 // The id user-profile data (pins, exclusions, notes) attaches to -
 // a synthetic phase variant maps back to its real monster, so a
@@ -219,7 +219,7 @@ public int profileId() { return profileIdOf(id); }
 // The same mapping for a bare id (the profile store normalises every
 // read and write through it, so a pin made on a phase card is the
 // real monster's pin - field report 2026-10-09, Tormented Demons).
-public static int profileIdOf(int id) { return id >= SYNTHETIC_ID_BASE ? (id - SYNTHETIC_ID_BASE) / 10 : id; }
+public static int profileIdOf(int id) { return id >= SYNTHETIC ? (id - SYNTHETIC) / 10 : id; }
 
 
 

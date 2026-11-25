@@ -33,7 +33,7 @@ class StaffFamilyFoldTest {
 
 	private static Gear item(String name) {
 		return data.getGearItems(Slot.WEAPON).stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
@@ -43,7 +43,7 @@ class StaffFamilyFoldTest {
 
 	private static List<String> fold(Gear worn, Service.Step... rungs) {
 		return Service.foldStaffFamilies(List.of(rungs), worn).stream()
-			.map(r -> r.item.getLname()).collect(Collectors.toList());
+			.map(r -> r.item.getNorm()).collect(Collectors.toList());
 	}
 
 	@Test

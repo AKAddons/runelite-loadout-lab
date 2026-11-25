@@ -19,7 +19,7 @@ static final Map<Integer, Integer> BY_ID = new HashMap<>();
 static final Set<Integer> NO_DEATH_CHARGE = new HashSet<>();
 
 static {
-    JsonObject root = Json.objectOrThrow( "defence_floors.json");
+    JsonObject root = Json.obj( "defence_floors.json");
     for (JsonElement e : root.getAsJsonArray("rules")) {
         JsonObject row = e.getAsJsonObject();
         int floor = "base".equals(row.get("floor").getAsString()) ? BASE : row.get("floor").getAsInt();
@@ -34,11 +34,11 @@ static {
 
 
 // Whether a Death Charge pays out on this monster (the Moons: no).
-public static boolean deathChargeWorks(Monster monster) { return monster == null || !NO_DEATH_CHARGE.contains(monster.profileId()); }
+public static boolean deathChargeWorks(Mob monster) { return monster == null || !NO_DEATH_CHARGE.contains(monster.profileId()); }
 
 // The defence level a drain cannot pass for this monster - 0 when
 // unfloored. Synthetic group rows resolve through profileId().
-public static int floorFor(Monster monster) {
+public static int floorFor(Mob monster) {
     if (monster == null) return 0;
     Integer floor = BY_ID.get(monster.profileId());
     if (floor == null) return 0;

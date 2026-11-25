@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.Assert;
 import org.junit.Test;
@@ -38,14 +38,14 @@ public class AscensionCrossbowsTest {
 	@Test
 	public void rapidFiresAtTwoTicks() {
 		Tables data = new DataService().load();
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Req request = new Req(goblin, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
 			RequirementProfile.MAXED, 10);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, data.getGear(CROSSBOWS));
 		gear.put(Slot.AMMO, data.getGear(34702));
-		Dps result = new Calc().calculate(request, new Kit(gear));
+		Result result = new Calc().calculate(request, new Kit(gear));
 		Assert.assertEquals(2, result.getAttackSpeed());
 		Assert.assertTrue(result.getAttackType(), result.getAttackType().contains("rapid"));
 	}

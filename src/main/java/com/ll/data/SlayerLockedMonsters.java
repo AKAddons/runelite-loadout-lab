@@ -10,11 +10,11 @@ public class SlayerLockedMonsters {
 static final Set<String> NAMES = new HashSet<>();
 
 static {
-    Json.strings(Json.objectOrThrow("slayer_locked_monsters.json"), "names", NAMES);
+    Json.strings(Json.obj("slayer_locked_monsters.json"), "names", NAMES);
 }
 
 
-public static boolean isTaskOnly(Monster monster) {
-    return monster != null && NAMES.contains(monster.lname);
+public static boolean isTaskOnly(Mob monster) {
+    return monster != null && NAMES.contains(monster.norm);
 }
 }

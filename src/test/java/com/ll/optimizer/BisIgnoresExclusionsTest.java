@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
 import com.ll.engine.Owned;
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * "BiS ignores exclusions (Recommended)").
  */
 class BisIgnoresExclusionsTest {
-	private static Service.Pick melee(Tables data, Monster mob,
+	private static Service.Pick melee(Tables data, Mob mob,
 		Map<Style, Set<Integer>> excluded) throws Exception {
 		Service service = new Service(data);
 		try {
@@ -53,10 +53,10 @@ class BisIgnoresExclusionsTest {
 	@DisplayName("excluding the best weapon leaves Best in game wearing it - exclusions shape Yours only")
 	void exclusionsLeaveTheCeiling() throws Exception {
 		Tables data = new DataService().load();
-		Monster demon = data.searchMonsters("abyssal demon", 1).get(0);
-		int bisWeapon = melee(data, demon, Map.of()).overallBest.getLoadout().getWeapon().getId();
+		Mob demon = data.searchMonsters("abyssal demon", 1).get(0);
+		int bisWeapon = melee(data, demon, Map.of()).overallBest.getKit().weapon().getId();
 		Service.Pick excluded = melee(data, demon, Map.of(Style.MELEE, Set.of(bisWeapon)));
-		assertEquals(bisWeapon, excluded.overallBest.getLoadout().getWeapon().getId(),
+		assertEquals(bisWeapon, excluded.overallBest.getKit().weapon().getId(),
 			"the ceiling ignores the exclusion");
 	}
 }

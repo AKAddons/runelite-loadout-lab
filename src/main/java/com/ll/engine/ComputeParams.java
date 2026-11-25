@@ -9,11 +9,11 @@ import java.util.*;
 // Arceuus veto.
 public class ComputeParams implements Cloneable {
 public boolean f2pOnly;
-public boolean onSlayerTask;
-public boolean inWilderness;
+public boolean onTask;
+public boolean wild;
 public String spellbookLock = "";
 public int maxTr = -1;
-public int riskBudgetGp = Req.DEFAULT_RISK_BUDGET_GP;
+public int riskBudgetGp = Req.RISK_GP;
 public boolean antifirePotion;
 // antifireMode as is: 0 none, 1 antifire, 2 super antifire.
 public int afire;

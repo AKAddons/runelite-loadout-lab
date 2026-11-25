@@ -11,8 +11,8 @@ public class GauntletRules {
 
 // "crystal" inside the Gauntlet, "corrupted" inside the Corrupted
 // Gauntlet, null anywhere else.
-static String family(Monster monster) {
-    String name = monster.lname;
+static String family(Mob monster) {
+    String name = monster.norm;
     if (name.startsWith("corrupted ")) return "corrupted";
     if (name.startsWith("crystalline ")) return "crystal";
     return null;
@@ -20,7 +20,7 @@ static String family(Monster monster) {
 
 // Only the family's raid-crafted tiers exist inside.
 static boolean allowed(String family, Gear item) {
-    String name = item.lname;
+    String name = item.norm;
     if (!name.startsWith(family + " ")) return false;
     return name.endsWith("(basic)") || name.endsWith("(attuned)") || name.endsWith("(perfected)");
 }

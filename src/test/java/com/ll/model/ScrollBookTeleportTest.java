@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +48,7 @@ class ScrollBookTeleportTest {
 		engine.setSupplyDefaults(() -> Map.of("bossTeleport", "DETECT_BEST"));
 		engine.setUnl(v -> false);
 		engine.setInScrollBook(inBook);
-		Monster cerberus = data.searchMonsters("cerberus", 1).get(0);
+		Mob cerberus = data.searchMonsters("cerberus", 1).get(0);
 		engine.execute("select", Map.of("id", cerberus.getId()));
 		engine.onResults(cerberus, Map.of());
 		try {

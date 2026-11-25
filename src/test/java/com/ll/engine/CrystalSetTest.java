@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import org.junit.Assert;
 import org.junit.Test;
@@ -27,7 +27,7 @@ public class CrystalSetTest {
 	public void eachCrystalPieceScalesTheBofaByItsExactWeight() {
 		Tables data = new DataService().load();
 		Req request = request(data, false);
-		Dps bare = calc(data, request, "Bow of faerdhinen", null, null);
+		Result bare = calc(data, request, "Bow of faerdhinen", null, null);
 		assertExactScaling(data, request, bare, 1, "Crystal helm");
 		assertExactScaling(data, request, bare, 2, "Crystal legs");
 		assertExactScaling(data, request, bare, 3, "Crystal body");
@@ -38,8 +38,8 @@ public class CrystalSetTest {
 	public void fullCrystalSetBoostsTheCrystalBowByThirtyAccFifteenDamage() {
 		Tables data = new DataService().load();
 		Req request = request(data, false);
-		Dps bare = calc(data, request, "Crystal bow", null, null);
-		Dps withSet = calc(data, request, "Crystal bow", null,
+		Result bare = calc(data, request, "Crystal bow", null, null);
+		Result withSet = calc(data, request, "Crystal bow", null,
 			new String[]{"Crystal helm", "Crystal body", "Crystal legs"});
 		Assert.assertEquals(expectedRoll(bare, withSet, 6), withSet.getAr());
 		Assert.assertEquals(bare.getMaxHit() * 46 / 40, withSet.getMaxHit());
@@ -50,8 +50,8 @@ public class CrystalSetTest {
 	public void inactiveCrystalPiecesGiveTheBofaNothing() {
 		Tables data = new DataService().load();
 		Req request = request(data, false);
-		Dps bare = calc(data, request, "Bow of faerdhinen", null, null);
-		Dps withInactive = calc(data, request, "Bow of faerdhinen", "Inactive",
+		Result bare = calc(data, request, "Bow of faerdhinen", null, null);
+		Result withInactive = calc(data, request, "Bow of faerdhinen", "Inactive",
 			new String[]{"Crystal helm", "Crystal body", "Crystal legs"});
 		// Inactive pieces have zero bonuses AND must not count for scaling.
 		Assert.assertEquals(bare.getAr(), withInactive.getAr());
@@ -65,8 +65,8 @@ public class CrystalSetTest {
 		// gives a max hit one higher at these stats.
 		Tables data = new DataService().load();
 		Req request = request(data, true);
-		Dps bare = calc(data, request, "Bow of faerdhinen", null, null);
-		Dps slayerSet = calc(data, request, "Bow of faerdhinen", null,
+		Result bare = calc(data, request, "Bow of faerdhinen", null, null);
+		Result slayerSet = calc(data, request, "Bow of faerdhinen", null,
 			new String[]{"Slayer helmet (i)", "Crystal body", "Crystal legs"});
 		int base = bare.getMaxHit();
 		int crystalFirst = (base * 45 / 40) * 23 / 20;
@@ -78,27 +78,27 @@ public class CrystalSetTest {
 	@Test
 	public void crystalArmourDoesNotScaleTheBladeOfSaeldor() {
 		Tables data = new DataService().load();
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Req request = new Req(
 			graardor, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		Dps bare = calc(data, request, "Blade of saeldor", null, null);
-		Dps withSet = calc(data, request, "Blade of saeldor", null,
+		Result bare = calc(data, request, "Blade of saeldor", null, null);
+		Result withSet = calc(data, request, "Blade of saeldor", null,
 			new String[]{"Crystal helm", "Crystal body", "Crystal legs"});
 		Assert.assertEquals(bare.getMaxHit(), withSet.getMaxHit());
 	}
 
 	private static void assertExactScaling(Tables data, Req request,
-		Dps bare, int pieces, String... armour) {
-		Dps result = calc(data, request, "Bow of faerdhinen", null, armour);
+		Result bare, int pieces, String... armour) {
+		Result result = calc(data, request, "Bow of faerdhinen", null, armour);
 		Assert.assertEquals(String.join("+", armour) + " accuracy",
 			expectedRoll(bare, result, pieces), result.getAr());
 		// Crystal armour has no ranged strength, so the base max is shared.
 		Assert.assertEquals(String.join("+", armour) + " ranged strength",
-			bare.getLoadout().getBonuses().getRangedStrength(),
-			result.getLoadout().getBonuses().getRangedStrength());
+			bare.getKit().getBonuses().getRangedStrength(),
+			result.getKit().getBonuses().getRangedStrength());
 		Assert.assertEquals(String.join("+", armour) + " max hit",
 			bare.getMaxHit() * (40 + pieces) / 40, result.getMaxHit());
 	}
@@ -108,16 +108,16 @@ public class CrystalSetTest {
 	 * other multiplier. Derive the effective level from the bare bow's roll
 	 * (identity multiplier), then rebuild the scaled loadout's expectation.
 	 */
-	private static long expectedRoll(Dps bare, Dps scaled, int pieces) {
-		long bareBonus = bare.getLoadout().getOffensive().getRanged() + 64;
+	private static long expectedRoll(Result bare, Result scaled, int pieces) {
+		long bareBonus = bare.getKit().getOffensive().getRanged() + 64;
 		Assert.assertEquals("effective level derivation", 0, bare.getAr() % bareBonus);
 		long effective = bare.getAr() / bareBonus;
-		long scaledBonus = scaled.getLoadout().getOffensive().getRanged() + 64;
+		long scaledBonus = scaled.getKit().getOffensive().getRanged() + 64;
 		return effective * scaledBonus * (20 + pieces) / 20;
 	}
 
 	private static Req request(Tables data, boolean onTask) {
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		return new Req(
 			graardor, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
@@ -125,7 +125,7 @@ public class CrystalSetTest {
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
 	}
 
-	private static Dps calc(Tables data, Req request,
+	private static Result calc(Tables data, Req request,
 		String weapon, String armourVersion, String[] armour) {
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, byName(data, weapon, null));

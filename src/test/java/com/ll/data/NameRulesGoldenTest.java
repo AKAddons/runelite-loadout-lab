@@ -132,7 +132,7 @@ public class NameRulesGoldenTest {
 	public void slayerMonsterDetectionMatchesTheOldOrChain() throws Exception {
 		List<String> mismatches = new ArrayList<>();
 		int matched = 0;
-		for (Monster monster : data.getMonsters()) {
+		for (Mob monster : data.getMonsters()) {
 			boolean expected = LegacyNameRules.knownSlayerMonster(monster.getName());
 			boolean actual = (Boolean) knownSlayerMonster.invoke(null, monster.getName());
 			if (expected != actual) {
@@ -171,7 +171,7 @@ public class NameRulesGoldenTest {
 
 	private static List<String> questNames() {
 		com.google.gson.JsonObject root =
-			Json.objectOrThrow("/com/ll/data/name_rules.json");
+			Json.obj("/com/ll/data/name_rules.json");
 		List<String> names = new ArrayList<>();
 		for (com.google.gson.JsonElement rule : root.getAsJsonArray("questRules")) {
 			names.add(rule.getAsJsonObject().get("quest").getAsString());
@@ -183,7 +183,7 @@ public class NameRulesGoldenTest {
 	@Test
 	public void resourceTableSizesAreTheVerifiedCounts() {
 		com.google.gson.JsonObject root =
-			Json.objectOrThrow("/com/ll/data/name_rules.json");
+			Json.obj("/com/ll/data/name_rules.json");
 		assertEquals("spell rows", 48, root.getAsJsonObject("spellLevels").size());
 		assertEquals("slayer contains terms", 29, root.getAsJsonArray("slayerContains").size());
 		assertEquals("slayer startsWith terms", 1, root.getAsJsonArray("slayerStartsWith").size());

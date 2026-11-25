@@ -184,11 +184,11 @@ public class TripSuppliesTest {
 		}
 	}
 
-	private static Monster named(String name) {
+	private static Mob named(String name) {
 		if (name == null) {
 			return null;
 		}
-		return new Monster(1, name, "", 100, 100, 1, 1, null, null);
+		return new Mob(1, name, "", 100, 100, 1, 1, null, null);
 	}
 
 	@Test
@@ -214,8 +214,8 @@ public class TripSuppliesTest {
 	@Test
 	public void antipoisonCoversThePoisonersTheVenomListDoesNot() {
 		Tables data = new DataService().load();
-		Monster rex = data.searchMonsters("Dagannoth Rex", 1).get(0);
-		Monster zulrah = data.searchMonsters("Zulrah", 1).get(0);
+		Mob rex = data.searchMonsters("Dagannoth Rex", 1).get(0);
+		Mob zulrah = data.searchMonsters("Zulrah", 1).get(0);
 		Assert.assertTrue(Trip.inflictsPoison(rex));
 		Assert.assertFalse(Trip.inflictsVenom(rex));
 		Assert.assertFalse("venom is its own category", Trip.inflictsPoison(zulrah));
@@ -230,7 +230,7 @@ public class TripSuppliesTest {
 	 * wiki infobox says poisonous = No. The name had been on the list. */
 	@Test
 	public void sarachnisDoesNotPoison() {
-		Monster sarachnis = new DataService().load().searchMonsters("sarachnis", 1).get(0);
+		Mob sarachnis = new DataService().load().searchMonsters("sarachnis", 1).get(0);
 		Assert.assertEquals("Sarachnis", sarachnis.getName());
 		Assert.assertFalse("wiki infobox: poisonous = No", Trip.inflictsPoison(sarachnis));
 		Assert.assertFalse(Trip.inflictsVenom(sarachnis));

@@ -17,7 +17,7 @@ static final int[][] TIERS;
 static final String[] TIER_NAMES;
 
 static {
-    JsonObject root = Json.objectOrThrow("blowpipe_darts.json");
+    JsonObject root = Json.obj("blowpipe_darts.json");
     List<String> names = new ArrayList<>();
     Json.strings(root, "names", names);
     TIER_NAMES = names.toArray(new String[0]);
@@ -70,7 +70,7 @@ static boolean tierExcluded(Req request, int tier) {
 }
 
 static int tierFor(Req request, Gear weapon) {
-    if (weapon == null || !weapon.lname.contains("blowpipe")) return -1;
+    if (weapon == null || !weapon.norm.contains("blowpipe")) return -1;
     boolean ownershipScoped = request.candidateMode == CandidateMode.OWNED_ONLY
         || request.candidateMode == CandidateMode.OWNED_OR_BUDGET;
     if (!ownershipScoped) {

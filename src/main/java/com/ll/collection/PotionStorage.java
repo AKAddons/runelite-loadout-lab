@@ -17,7 +17,7 @@ static final Map<Integer, Integer> BY_VARBIT = new LinkedHashMap<>();
 static final Set<Integer> SCROLLS = new HashSet<>();
 
 static {
-    JsonObject root = Json.objectOrThrow("potion_storage.json");
+    JsonObject root = Json.obj("potion_storage.json");
     Json.ints(root, "_scrolls", SCROLLS);
     for (String key : root.keySet()) if (!key.startsWith("_")) BY_VARBIT.put(Integer.parseInt(key), root.get(key).getAsInt());
 }

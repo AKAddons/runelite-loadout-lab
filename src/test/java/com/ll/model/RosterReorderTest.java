@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +31,7 @@ class RosterReorderTest {
 
 	private static List<String> labels(PageState state) {
 		List<String> out = new ArrayList<>();
-		for (Monster mob : state.rmobs()) {
+		for (Mob mob : state.rmobs()) {
 			out.add(mob.label());
 		}
 		return out;
@@ -83,7 +83,7 @@ class RosterReorderTest {
 			link);
 		engine.setStoreOps(new TestStoreOps());
 		assertTrue(engine.execute("select", Map.of("query", "Tombs of Amascut")));
-		List<Monster> mobs = state.rmobs();
+		List<Mob> mobs = state.rmobs();
 		List<Map<com.ll.engine.Style, com.ll.optimizer.Service.Pick>> pm = new ArrayList<>();
 		for (int i = 0; i < mobs.size(); i++) {
 			pm.add(Map.of());

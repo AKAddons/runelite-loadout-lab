@@ -10,7 +10,7 @@
         "optimizer/Service.java",
         "engine/LoadoutOptimizer.java",
         "engine/Calc.java",
-        "engine/Dps.java",
+        "engine/Result.java",
         "engine/Kit.java"
       ],
       "tests": [
@@ -450,7 +450,7 @@
         "LoadoutLabPlugin.java",
         "model/RenderModel.java",
         "model/CommandEngine.java",
-        "engine/MonsterMechanics.java"
+        "engine/Mechanics.java"
       ],
       "tests": [
         "engine/ExtraDpsTest.java",
@@ -470,7 +470,7 @@
       "anchor": "teammate-drains",
       "code": [
         "data/TeamDrains.java",
-        "data/Monster.java",
+        "data/Mob.java",
         "data/DefenceFloors.java",
         "model/PageState.java",
         "model/CommandEngine.java",
@@ -488,7 +488,7 @@
       ],
       "since": "0.8.6",
       "capture": "A raid boss search with the Team chip lit and its row open: DWH 2 in the drop-down, a BGS damage typed. Single PNG screenshot.",
-      "notes": "2026-11-25 (field report: 'i cant seem to find def reduction for the loadout. does it auto assume max reduction? ... it might not be clear for raids where i dont have ralos but my team mate does'). Until now a drain counted only as the player's own spec weapon. A 'team' page param holds the reductions the rest of the team has landed, in the official calculator's own keys ('dwh:2,bgs:40,vulnerability:1'); CommandEngine.atInvocation applies them after the raid scaling, so every compute - sets, the player's own spec (its drain stacks on the team's), kill time - prices the drained row. TeamDrains is a port of the calculator's DefenceReduction.ts: order (sceptre or vulnerability, maul, warhammer, arclight, emberlight, ralos, godsword with its spill into Strength, Attack, Magic), truncation, and the floors of defence_floors.json. The spec rides the Monster (like the ToA level) and both Service cache keys carry it. UI: a Team chip opens a row of drop-downs (Andrew, same day: 'i don't like chip cycling, drop downs are better'), the godsword damage typed, the two spells as switches, arclight/emberlight only against a demon; the chip's hover shows 'Defence a -> b'. The Wiki calc link fills defenceReductions. A new search clears the param; the F2P lock vetoes it without clearing. Left out: seercull, eye of ayak, the tome of water's stronger Vulnerability (the calculator's own todo). Not seen in the client yet: the row's layout in the side panel."
+      "notes": "2026-11-25 (field report: 'i cant seem to find def reduction for the loadout. does it auto assume max reduction? ... it might not be clear for raids where i dont have ralos but my team mate does'). Until now a drain counted only as the player's own spec weapon. A 'team' page param holds the reductions the rest of the team has landed, in the official calculator's own keys ('dwh:2,bgs:40,vulnerability:1'); CommandEngine.atInvocation applies them after the raid scaling, so every compute - sets, the player's own spec (its drain stacks on the team's), kill time - prices the drained row. TeamDrains is a port of the calculator's DefenceReduction.ts: order (sceptre or vulnerability, maul, warhammer, arclight, emberlight, ralos, godsword with its spill into Strength, Attack, Magic), truncation, and the floors of defence_floors.json. The spec rides the Mob (like the ToA level) and both Service cache keys carry it. UI: a Team chip opens a row of drop-downs (Andrew, same day: 'i don't like chip cycling, drop downs are better'), the godsword damage typed, the two spells as switches, arclight/emberlight only against a demon; the chip's hover shows 'Defence a -> b'. The Wiki calc link fills defenceReductions. A new search clears the param; the F2P lock vetoes it without clearing. Left out: seercull, eye of ayak, the tome of water's stronger Vulnerability (the calculator's own todo). Not seen in the client yet: the row's layout in the side panel."
     },
     {
       "id": "multi-card",

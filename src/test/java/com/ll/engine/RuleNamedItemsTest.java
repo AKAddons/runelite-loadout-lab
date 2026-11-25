@@ -30,7 +30,7 @@ class RuleNamedItemsTest {
         everything = new Owned(bank, true);
     }
 
-    private static Monster mob(String name) {
+    private static Mob mob(String name) {
         return data.searchMonsters(name, 1).get(0);
     }
 
@@ -38,12 +38,12 @@ class RuleNamedItemsTest {
         return Rules.of(List.of(new Rules.Rule(stat, op, value)), Set.of(), null);
     }
 
-    private static Req request(Monster mob, Style style) {
+    private static Req request(Mob mob, Style style) {
         return new Req(mob, style, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
             null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 3);
     }
 
-    private static void hasASet(Monster mob, Rules rules, boolean superAntifire, List<Style> styles) throws Exception {
+    private static void hasASet(Mob mob, Rules rules, boolean superAntifire, List<Style> styles) throws Exception {
         ComputeParams p = new ComputeParams();
         p.setRules = rules;
         p.antifirePotion = superAntifire;
@@ -62,36 +62,36 @@ class RuleNamedItemsTest {
             Service.Pick result = results.get(style);
             assertNotNull(result, label);
             assertNotNull(result.overallBest, label + ": a best set");
-            assertTrue(rules.holds(result.overallBest.getLoadout()), label + ": the best set holds, wears " + worn(result.overallBest));
+            assertTrue(rules.holds(result.overallBest.getKit()), label + ": the best set holds, wears " + worn(result.overallBest));
             assertFalse(result.owned.isEmpty(), label + ": a set of yours");
-            assertTrue(rules.holds(result.owned.get(0).getLoadout()), label + ": your set holds, wears " + worn(result.owned.get(0)));
+            assertTrue(rules.holds(result.owned.get(0).getKit()), label + ": your set holds, wears " + worn(result.owned.get(0)));
         }
     }
 
-    private static List<String> worn(Dps result) {
+    private static List<String> worn(Result result) {
         List<String> names = new ArrayList<>();
-        for (Gear item : result.getLoadout().getGear().values()) names.add(item.name);
+        for (Gear item : result.getKit().getGear().values()) names.add(item.name);
         return names;
     }
 
     @Test
     @DisplayName("I'm your son: two Hueycoatl pieces on every style, gear that scores nothing for melee or magic")
     void hueycoatlHide() throws Exception {
-        Monster hueycoatl = mob("the hueycoatl");
+        Mob hueycoatl = mob("the hueycoatl");
         hasASet(hueycoatl, CombatAchievements.byId(575).rulesFor(List.of(hueycoatl)), false, STYLES);
     }
 
     @Test
     @DisplayName("Antifire Protection with super antifire on: the anti-dragon shield still reaches the set")
     void antiDragonShield() throws Exception {
-        Monster kbd = mob("king black dragon");
+        Mob kbd = mob("king black dragon");
         hasASet(kbd, CombatAchievements.byId(166).rulesFor(List.of(kbd)), true, STYLES);
     }
 
     @Test
     @DisplayName("a salve amulet task keeps its amulet on every style")
     void salveAmulet() throws Exception {
-        Monster bloat = mob("pestilent bloat");
+        Mob bloat = mob("pestilent bloat");
         hasASet(bloat, CombatAchievements.byId(387).rulesFor(List.of(bloat)), false, STYLES);
     }
 
@@ -104,7 +104,7 @@ class RuleNamedItemsTest {
     @Test
     @DisplayName("the beam: Hueycoatl pieces on melee keep the 11.4 dps set, which falls to 10.6 without the reserve")
     void beamReserve() {
-        Monster hueycoatl = mob("the hueycoatl");
+        Mob hueycoatl = mob("the hueycoatl");
         Req req = request(hueycoatl, Style.MELEE).withSetRules(CombatAchievements.byId(575).rulesFor(List.of(hueycoatl)));
         double dps = new LoadoutOptimizer().optimize(data, req).get(0).dps;
         assertTrue(dps > 11.2, "dps " + dps);

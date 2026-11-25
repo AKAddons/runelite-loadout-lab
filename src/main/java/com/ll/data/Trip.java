@@ -112,10 +112,10 @@ public static Option option(String category, String key) {
 // Detect best for a trip: in the wilderness a banked blighted variant
 // wins outright (cheap to lose, wilderness-only); on land no
 // wilderness-only option is ever picked (Andrew 2026-09-01).
-public static Option detectBest(List<Option> options, IntPredicate owns, boolean inWilderness) {
+public static Option detectBest(List<Option> options, IntPredicate owns, boolean wild) {
     Option pick = null;
     for (Option o : options) {
-        if (!o.detect || (o.wildyOnly && !inWilderness)) continue;
+        if (!o.detect || (o.wildyOnly && !wild)) continue;
         for (int id : o.ids) {
             if (owns.test(id)) {
                 if (o.wildyOnly) return o;
@@ -133,10 +133,10 @@ public static Option detectBest(String category, IntPredicate owns) { return det
 
 // The options that fit a trip: any general one; a boss-specific one when a
 // trip mob is one of its bosses and its unlock (if any) is set.
-public static List<Option> fitting(String category, List<Monster> mobs, IntPredicate unlocked) {
+public static List<Option> fitting(String category, List<Mob> mobs, IntPredicate unlocked) {
     List<Option> out = new ArrayList<>();
     for (Option o : options(category)) {
-        if ((o.monsters.length == 0 || mobs.stream().anyMatch(m -> Arrays.asList(o.monsters).contains(m.lname)))
+        if ((o.monsters.length == 0 || mobs.stream().anyMatch(m -> Arrays.asList(o.monsters).contains(m.norm)))
             && (o.unlock == 0 || unlocked.test(o.unlock))) { out.add(o); }
     }
     return out;
@@ -151,22 +151,22 @@ public static Set<Integer> unlocked(IntUnaryOperator varbit) {
 
 // True when the monster can inflict venom (wiki Venom page inflictor
 // list, matched by name so araxyte/snakeling variants count).
-public static boolean inflictsVenom(Monster monster) { return named(monster, VENOMOUS); }
+public static boolean inflictsVenom(Mob monster) { return named(monster, VENOMOUS); }
 
 // Poisons but does not envenom (the Kings' spinolyps, KQ...) - the
 // antipoison category; venomous mobs keep anti-venom.
-public static boolean inflictsPoison(Monster monster) {
+public static boolean inflictsPoison(Mob monster) {
     return named(monster, POISONOUS) && !named(monster, VENOMOUS);
 }
 
 // No cannon here: a prohibited arena or cannon-immune (exact names).
-public static boolean noCannon(Monster monster) {
-    return monster != null && NO_CANNON.contains(monster.lname);
+public static boolean noCannon(Mob monster) {
+    return monster != null && NO_CANNON.contains(monster.norm);
 }
 
-static boolean named(Monster monster, Set<String> tokens) {
+static boolean named(Mob monster, Set<String> tokens) {
     if (monster == null) return false;
-    String name = monster.lname;
+    String name = monster.norm;
     return tokens.stream().anyMatch(name::contains);
 }
 }

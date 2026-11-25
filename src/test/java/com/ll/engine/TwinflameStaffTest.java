@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import java.util.EnumMap;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TwinflameStaffTest {
 	private static Tables data;
-	private static Monster dharok;
+	private static Mob dharok;
 	private static final Calc calc = new Calc();
 
 	@BeforeAll
@@ -55,8 +55,8 @@ class TwinflameStaffTest {
 	@Test
 	@DisplayName("the twinflame casts at 6 ticks and doubles Wave but not Surge")
 	void doublesWaveNotSurge() {
-		Dps wave = calc.calculate(request().withSpell(spell("Wind Wave")), wielding(30634));
-		Dps surge = calc.calculate(request().withSpell(spell("Wind Surge")), wielding(30634));
+		Result wave = calc.calculate(request().withSpell(spell("Wind Wave")), wielding(30634));
+		Result surge = calc.calculate(request().withSpell(spell("Wind Surge")), wielding(30634));
 		assertNotNull(wave);
 		assertNotNull(surge);
 		assertEquals(6, wave.getAttackSpeed(), "wiki: attack and cast speed of 6");
@@ -76,8 +76,8 @@ class TwinflameStaffTest {
 		// 1.10x damage multiplier instead of +100 into the magic-damage
 		// pool, and a smooth 1.4x second hit instead of the per-roll
 		// trunc(0.4 x roll). The honest ordering flips.
-		Dps twinflame = calc.calculate(request().withSpell(spell("Wind Wave")), wielding(30634));
-		Dps trident = calc.calculate(request(), wielding(12899));
+		Result twinflame = calc.calculate(request().withSpell(spell("Wind Wave")), wielding(30634));
+		Result trident = calc.calculate(request(), wielding(12899));
 		assertNotNull(twinflame);
 		assertNotNull(trident);
 		assertTrue(trident.getDps() > twinflame.getDps(),

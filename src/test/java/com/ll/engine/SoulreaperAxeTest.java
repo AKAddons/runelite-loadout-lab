@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -32,15 +32,15 @@ public class SoulreaperAxeTest {
 		return data;
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		return data().getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear())
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + lname));
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear())
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + norm));
 	}
 
 	@Test
 	public void fiveSoulStacksBeatTheNoxiousHalberdOnThermy() {
-		Monster thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
+		Mob thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(byName("soulreaper axe").getId(), 1);
 		owned.put(byName("noxious halberd").getId(), 1);
@@ -49,9 +49,9 @@ public class SoulreaperAxeTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), RequirementProfile.MAXED, 1);
-		List<Dps> results = new LoadoutOptimizer().optimize(data(), request);
+		List<Result> results = new LoadoutOptimizer().optimize(data(), request);
 		Assert.assertFalse(results.isEmpty());
-		String weapon = results.get(0).getLoadout().get(Slot.WEAPON).labelLower();
+		String weapon = results.get(0).getKit().get(Slot.WEAPON).labelLower();
 		Assert.assertTrue("at 5 stacks the axe outhits the halberd: " + weapon,
 			weapon.contains("soulreaper axe"));
 	}
@@ -61,7 +61,7 @@ public class SoulreaperAxeTest {
 		// The exact wiki-calc chain: effective strength gains
 		// floor(level * 30/100) on top of the prayer-multiplied level -
 		// never level * prayer * 1.30 (that would over-price the axe).
-		Monster thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
+		Mob thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
 		Req request = new Req(
 			thermy, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
@@ -69,7 +69,7 @@ public class SoulreaperAxeTest {
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, byName("soulreaper axe"));
-		Dps result = new Calc().calculate(request, new Kit(gear));
+		Result result = new Calc().calculate(request, new Kit(gear));
 		Assert.assertNotNull(result);
 
 		int level = request.getLevels().getStrength();
@@ -84,7 +84,7 @@ public class SoulreaperAxeTest {
 
 	@Test
 	public void otherAxesDoNotInheritTheStackBonus() {
-		Monster thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
+		Mob thermy = data().searchMonsters("thermonuclear smoke devil", 1).get(0);
 		Req request = new Req(
 			thermy, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
@@ -92,7 +92,7 @@ public class SoulreaperAxeTest {
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, byName("dragon axe"));
-		Dps result = new Calc().calculate(request, new Kit(gear));
+		Result result = new Calc().calculate(request, new Kit(gear));
 		Assert.assertNotNull(result);
 		int level = request.getLevels().getStrength();
 		double prayer = request.getPrayers().getMeleeStrength();
@@ -103,7 +103,7 @@ public class SoulreaperAxeTest {
 	}
 
 	/** The strength-stance bonus of the variant the engine chose. */
-	private static int stanceBonus(Dps result) {
+	private static int stanceBonus(Result result) {
 		return result.getAttackType().contains("aggressive") ? 3
 			: result.getAttackType().contains("controlled") ? 1 : 0;
 	}

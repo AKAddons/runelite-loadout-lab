@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -34,19 +34,19 @@ class WeaponPinStyleTest {
 
 	private static int id(String name, String version) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.getVersion().equalsIgnoreCase(version))
+			.filter(g -> g.getNorm().equals(name) && g.getVersion().equalsIgnoreCase(version))
 			.findFirst().orElseThrow(() -> new AssertionError(name + " (" + version + ")")).getId();
 	}
 
 	private static String weapon(Service.Pick result) {
-		Gear weapon = result.owned.get(0).getLoadout().get(Slot.WEAPON);
-		return weapon == null ? "none" : weapon.getLname();
+		Gear weapon = result.owned.get(0).getKit().get(Slot.WEAPON);
+		return weapon == null ? "none" : weapon.getNorm();
 	}
 
 	@Test
 	@DisplayName("a trident pinned for every style: magic wears it, ranged still builds with the bow of faerdhinen")
 	void pinKeepsToItsStyle() throws Exception {
-		Monster warden = data.searchMonsters("tumeken's warden", 1).get(0);
+		Mob warden = data.searchMonsters("tumeken's warden", 1).get(0);
 		int trident = id("trident of the seas", "charged");
 		int bowfa = id("bow of faerdhinen", "charged");
 		Owned owned = new Owned(Map.of(trident, 1, bowfa, 1), true);

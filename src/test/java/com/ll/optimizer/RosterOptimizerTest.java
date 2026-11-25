@@ -4,9 +4,9 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Kit;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -47,17 +47,17 @@ public class RosterOptimizerTest {
 		return owned;
 	}
 
-	private static RosterResultView run(Service service, List<Monster> mobs,
+	private static RosterResultView run(Service service, List<Mob> mobs,
 		Map<Integer, Integer> owned) throws Exception {
 		return run(service, mobs, owned, 1);
 	}
 
-	private static RosterResultView run(Service service, List<Monster> mobs,
+	private static RosterResultView run(Service service, List<Mob> mobs,
 		Map<Integer, Integer> owned, int maxSwaps) throws Exception {
 		return run(service, mobs, owned, maxSwaps, Collections.emptyMap());
 	}
 
-	private static RosterResultView run(Service service, List<Monster> mobs,
+	private static RosterResultView run(Service service, List<Mob> mobs,
 		Map<Integer, Integer> owned, int maxSwaps,
 		Map<Integer, Map<Style, java.util.Set<Integer>>> excludedByMob) throws Exception {
 		return new RosterResultView(
@@ -65,11 +65,11 @@ public class RosterOptimizerTest {
 	}
 
 	/** The worn item ids of a set, sorted - a set-identity fingerprint. */
-	private static List<Integer> setIds(Kit loadout) {
+	private static List<Integer> setIds(Kit kit) {
 		List<Integer> ids = new ArrayList<>();
 		for (Slot slot : Slot.values()) {
-			if (loadout.get(slot) != null) {
-				ids.add(loadout.get(slot).getId());
+			if (kit.get(slot) != null) {
+				ids.add(kit.get(slot).getId());
 			}
 		}
 		Collections.sort(ids);
@@ -79,7 +79,7 @@ public class RosterOptimizerTest {
 	@Test
 	public void singleMobRosterReducesToBestPerStyle() throws Exception {
 		Tables data = new DataService().load();
-		Monster ankou = data.searchMonsters("ankou", 1).get(0);
+		Mob ankou = data.searchMonsters("ankou", 1).get(0);
 		Map<Integer, Integer> owned = ownedMelee();
 		Service service = new Service(data);
 		try {
@@ -94,7 +94,7 @@ public class RosterOptimizerTest {
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, ankou, Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, "",
-				Collections.emptyMap(), -1, Req.DEFAULT_RISK_BUDGET_GP, false, false,
+				Collections.emptyMap(), -1, Req.RISK_GP, false, false,
 				Collections.emptySet(), 0, 				Collections.emptyMap(), null, Collections.emptySet(),
 				map -> {
 					out.set(map);
@@ -113,8 +113,8 @@ public class RosterOptimizerTest {
 		Tables data = new DataService().load();
 		// Two monsters with clearly different defence so the same set does
 		// visibly different dps - the lens invariant (same set, numbers flip).
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
-		Monster ankou = data.searchMonsters("ankou", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob ankou = data.searchMonsters("ankou", 1).get(0);
 		Service service = new Service(data);
 		try {
 			RosterResultView roster = run(service, Arrays.asList(goblin, ankou), ownedMelee());
@@ -129,7 +129,7 @@ public class RosterOptimizerTest {
 
 			// ONE shared set: the worn items are identical across both mobs.
 			Assert.assertEquals("the roster shares a single owned set",
-				setIds(m0.owned.get(0).getLoadout()), setIds(m1.owned.get(0).getLoadout()));
+				setIds(m0.owned.get(0).getKit()), setIds(m1.owned.get(0).getKit()));
 
 			// The numbers flip: the same set does different dps per mob.
 			double dps0 = m0.owned.get(0).getDps();
@@ -152,8 +152,8 @@ public class RosterOptimizerTest {
 		// The corpus rows disagree hard (ranged def 300 / 50 / 0), so the
 		// shared ranged set MUST produce three different numbers.
 		Tables data = new DataService().load();
-		List<Monster> forms = new ArrayList<>();
-		for (Monster hit : data.searchMonsters("zulrah", 10)) {
+		List<Mob> forms = new ArrayList<>();
+		for (Mob hit : data.searchMonsters("zulrah", 10)) {
 			if ("Zulrah".equals(hit.getName())) {
 				forms.add(hit);
 			}
@@ -174,7 +174,7 @@ public class RosterOptimizerTest {
 				Assert.assertNotNull(ranged);
 				Assert.assertFalse(ranged.owned.isEmpty());
 				dps.add(ranged.owned.get(0).getDps());
-				sets.add(setIds(ranged.owned.get(0).getLoadout()));
+				sets.add(setIds(ranged.owned.get(0).getKit()));
 			}
 			// ONE set...
 			Assert.assertEquals(sets.get(0), sets.get(1));
@@ -196,8 +196,8 @@ public class RosterOptimizerTest {
 		// ride. (A mob the set cannot damage contributes zero everywhere,
 		// so an unhittable giant drops out of the choice naturally.)
 		Tables data = new DataService().load();
-		Monster vorkath = data.searchMonsters("vorkath", 1).get(0);
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob vorkath = data.searchMonsters("vorkath", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Assert.assertTrue("premise: vorkath dwarfs the goblin",
 			vorkath.getHitpoints() >= 10 * goblin.getHitpoints());
 		Map<Integer, Integer> owned = new HashMap<>();
@@ -210,10 +210,10 @@ public class RosterOptimizerTest {
 			Service.Pick melee = roster.result.pm.get(0).get(Style.MELEE);
 			Assert.assertNotNull(melee);
 			Assert.assertFalse(melee.owned.isEmpty());
-			Gear neck = melee.owned.get(0).getLoadout().get(Slot.NECK);
+			Gear neck = melee.owned.get(0).getKit().get(Slot.NECK);
 			Assert.assertNotNull(neck);
 			Assert.assertEquals("the 750hp undead's salve wins the shared neck",
-				"salve amulet(ei)", neck.getLname());
+				"salve amulet(ei)", neck.getNorm());
 		} finally {
 			service.shutdown();
 		}
@@ -233,8 +233,8 @@ public class RosterOptimizerTest {
 		// the trip carries a spec rather than none (regression 2026-08-08:
 		// argmax-then-veto used to drop the spec slot entirely).
 		Tables data = new DataService().load();
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
-		Monster fireGiant = data.searchMonsters("fire giant", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob fireGiant = data.searchMonsters("fire giant", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // whip
 		owned.put(1215, 1);   // dragon dagger
@@ -273,7 +273,7 @@ public class RosterOptimizerTest {
 		// same disease as the quiver relocation. Every non-empty shown set
 		// on both sides must satisfy the recoil requirement.
 		Tables data = new DataService().load();
-		List<Monster> forms = new ArrayList<>(data.searchMonsters("zulrah", 5));
+		List<Mob> forms = new ArrayList<>(data.searchMonsters("zulrah", 5));
 		Assert.assertTrue("the Zulrah forms must load", forms.size() >= 3);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(12926, 1);  // toxic blowpipe - Zulrah rejects melee
@@ -293,13 +293,13 @@ public class RosterOptimizerTest {
 						Assert.assertTrue("owned set vs " + forms.get(j).getVersion()
 								+ " " + s + " must carry recoil",
 							com.ll.engine.RequiredUtility.hasRecoil(
-								sr.owned.get(0).getLoadout()));
+								sr.owned.get(0).getKit()));
 					}
 					if (sr.overallBest != null) {
 						Assert.assertTrue("BiS set vs " + forms.get(j).getVersion()
 								+ " " + s + " must carry recoil",
 							com.ll.engine.RequiredUtility.hasRecoil(
-								sr.overallBest.getLoadout()));
+								sr.overallBest.getKit()));
 					}
 				}
 			}
@@ -317,9 +317,9 @@ public class RosterOptimizerTest {
 		// spec in the damage-blind seat currency (elder maul = 58 there,
 		// 1,100+ in honest drain-aware value) - so the whole BiS trip lost
 		// its spec. The contest now scores what the card SHOWS: kit total
-		// plus the kept spec's dpsAdded value.
+		// plus the kept spec's gain value.
 		Tables data = new DataService().load();
-		List<Monster> mobs = new ArrayList<>(data.searchMonsters("phantom muspah", 10));
+		List<Mob> mobs = new ArrayList<>(data.searchMonsters("phantom muspah", 10));
 		Assert.assertTrue("the Muspah phases must load", mobs.size() >= 3);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // whip - the owned side is irrelevant here
@@ -348,14 +348,14 @@ public class RosterOptimizerTest {
 		// Against a stat-less alternative (ring of dueling) the Lightbearer
 		// must take the shared slot whenever any spec value is in play.
 		Tables data = new DataService().load();
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
-		Monster fireGiant = data.searchMonsters("fire giant", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob fireGiant = data.searchMonsters("fire giant", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // whip
 		owned.put(13576, 1);  // dragon warhammer
 		for (Gear g : data.getGearItems()) {
-			if ((g.getLname().equals("ring of dueling")
-				|| g.getLname().equals("lightbearer")) && g.isStandardGear()) {
+			if ((g.getNorm().equals("ring of dueling")
+				|| g.getNorm().equals("lightbearer")) && g.isStandardGear()) {
 				owned.put(g.getId(), 1);
 			}
 		}
@@ -364,10 +364,10 @@ public class RosterOptimizerTest {
 			RosterResultView roster = run(service, Arrays.asList(graardor, fireGiant), owned);
 			Service.Pick m0 = roster.result.pm.get(0).get(Style.MELEE);
 			Assert.assertNotNull(m0);
-			Gear ring = m0.owned.get(0).getLoadout().get(com.ll.data.Slot.RING);
+			Gear ring = m0.owned.get(0).getKit().get(com.ll.data.Slot.RING);
 			Assert.assertNotNull("a ring must be worn", ring);
 			Assert.assertTrue("doubled regen with no stat cost must take the shared slot, was: "
-				+ ring.label(), ring.getLname().contains("lightbearer"));
+				+ ring.label(), ring.getNorm().contains("lightbearer"));
 			Assert.assertNotNull("the trip still carries its spec", m0.specWeapon);
 		} finally {
 			service.shutdown();
@@ -379,13 +379,13 @@ public class RosterOptimizerTest {
 		// Two goblins die before any sustained spec fires - the Berserker
 		// ring's strength beats regen nobody spends.
 		Tables data = new DataService().load();
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // whip
 		owned.put(13576, 1);  // dragon warhammer
 		for (Gear g : data.getGearItems()) {
-			if ((g.getLname().equals("berserker ring (i)")
-				|| g.getLname().equals("lightbearer")) && g.isStandardGear()) {
+			if ((g.getNorm().equals("berserker ring (i)")
+				|| g.getNorm().equals("lightbearer")) && g.isStandardGear()) {
 				owned.put(g.getId(), 1);
 			}
 		}
@@ -394,10 +394,10 @@ public class RosterOptimizerTest {
 			RosterResultView roster = run(service, Arrays.asList(goblin, goblin), owned);
 			Service.Pick m0 = roster.result.pm.get(0).get(Style.MELEE);
 			Assert.assertNotNull(m0);
-			Gear ring = m0.owned.get(0).getLoadout().get(com.ll.data.Slot.RING);
+			Gear ring = m0.owned.get(0).getKit().get(com.ll.data.Slot.RING);
 			Assert.assertNotNull(ring);
 			Assert.assertTrue("no spec value, no swap - the stat ring stands, was: "
-				+ ring.label(), ring.getLname().contains("berserker"));
+				+ ring.label(), ring.getNorm().contains("berserker"));
 		} finally {
 			service.shutdown();
 		}
@@ -426,7 +426,7 @@ public class RosterOptimizerTest {
 			Assert.assertFalse("hittable phases carry the shared melee set", m1.owned.isEmpty());
 			Assert.assertFalse(m2.owned.isEmpty());
 			Assert.assertEquals("one shared set across the hittable phases",
-				setIds(m1.owned.get(0).getLoadout()), setIds(m2.owned.get(0).getLoadout()));
+				setIds(m1.owned.get(0).getKit()), setIds(m2.owned.get(0).getKit()));
 		} finally {
 			service.shutdown();
 		}
@@ -453,10 +453,10 @@ public class RosterOptimizerTest {
 			// shield (phase order matches the immunity order).
 			Style[] immuneTo = {Style.MELEE, Style.RANGED, Style.MAGIC};
 			for (int j = 0; j < 3; j++) {
-				Dps best = null;
+				Result best = null;
 				for (Style style : Style.values()) {
 					Service.Pick r = roster.result.pm.get(j).get(style);
-					Dps shown = r == null || r.owned.isEmpty() ? null : r.owned.get(0);
+					Result shown = r == null || r.owned.isEmpty() ? null : r.owned.get(0);
 					if (shown != null && (best == null || shown.getDps() > best.getDps())) {
 						best = shown;
 					}
@@ -481,7 +481,7 @@ public class RosterOptimizerTest {
 			Assert.assertNotNull(rangedKit);
 			Assert.assertFalse(rangedKit.owned.isEmpty());
 			Assert.assertEquals("the carried blowpipe answers the melee shield",
-				12926, rangedKit.owned.get(0).getLoadout().getWeapon().getId());
+				12926, rangedKit.owned.get(0).getKit().weapon().getId());
 			Assert.assertTrue("the displaced whip rides the bench",
 				rangedKit.bench.stream().anyMatch(i -> i.getId() == 4151));
 			Assert.assertTrue("the worn blowpipe never duplicates into the bench",
@@ -490,7 +490,7 @@ public class RosterOptimizerTest {
 			Service.Pick meleeKit = roster.result.pm.get(1).get(Style.MELEE);
 			Assert.assertNotNull(meleeKit);
 			Assert.assertFalse(meleeKit.owned.isEmpty());
-			Assert.assertEquals(4151, meleeKit.owned.get(0).getLoadout().getWeapon().getId());
+			Assert.assertEquals(4151, meleeKit.owned.get(0).getKit().weapon().getId());
 			Assert.assertTrue("the benched blowpipe waits in the backpack",
 				meleeKit.bench.stream().anyMatch(i -> i.getId() == 12926));
 			Assert.assertTrue(meleeKit.bench.stream().noneMatch(i -> i.getId() == 4151));
@@ -545,7 +545,7 @@ public class RosterOptimizerTest {
 			// item is worn by some mob's best answer (or is the spec swap).
 			java.util.Set<Integer> planned = new java.util.HashSet<>();
 			for (int j = 0; j < 3; j++) {
-				Dps best = null;
+				Result best = null;
 				for (Style style : Style.values()) {
 					Service.Pick r = roster.result.pm.get(j).get(style);
 					if (r != null && !r.owned.isEmpty()
@@ -554,7 +554,7 @@ public class RosterOptimizerTest {
 					}
 				}
 				if (best != null) {
-					for (Gear item : best.getLoadout().getGear().values()) {
+					for (Gear item : best.getKit().getGear().values()) {
 						if (item != null) {
 							planned.add(item.getId());
 						}
@@ -599,7 +599,7 @@ public class RosterOptimizerTest {
 				roster.result.pm.get(1).get(Style.MELEE);
 			Assert.assertNotNull(melee);
 			Assert.assertFalse(melee.owned.isEmpty());
-			Gear wornAmmo = melee.owned.get(0).getLoadout().get(Slot.AMMO);
+			Gear wornAmmo = melee.owned.get(0).getKit().get(Slot.AMMO);
 			Assert.assertNotNull("the melee set wears the ranged ammo", wornAmmo);
 			Assert.assertEquals(9144, wornAmmo.getId());
 			// ...and no inventory list carries an ammo-slot item.
@@ -642,7 +642,7 @@ public class RosterOptimizerTest {
 		try {
 			RosterResultView roster = run(service, tds.getMobs(), owned, 1);
 			// The melee-immune phase gets the bow's answer.
-			Dps phase0 = null;
+			Result phase0 = null;
 			for (Style style : Style.values()) {
 				Service.Pick r = roster.result.pm.get(0).get(style);
 				if (r != null && !r.owned.isEmpty()
@@ -652,7 +652,7 @@ public class RosterOptimizerTest {
 			}
 			Assert.assertNotNull("the melee-immune phase has an answer", phase0);
 			Assert.assertEquals("the carried bow answers the melee shield",
-				29591, phase0.getLoadout().getWeapon().getId());
+				29591, phase0.getKit().weapon().getId());
 			// The spec lost its seat, and the dagger stays home.
 			Service.Pick melee = roster.result.pm.get(1).get(Style.MELEE);
 			Assert.assertNotNull(melee);
@@ -683,7 +683,7 @@ public class RosterOptimizerTest {
 			Style[] immuneTo = {Style.MELEE, Style.RANGED, Style.MAGIC};
 			boolean anyInventory = false;
 			for (int j = 0; j < 3; j++) {
-				Dps best = null;
+				Result best = null;
 				for (Style style : Style.values()) {
 					Service.Pick r = roster.result.pm.get(j).get(style);
 					if (r == null) {
@@ -712,8 +712,8 @@ public class RosterOptimizerTest {
 		// usable for the rest of the roster - the excluding mob's answer
 		// just never wears it, even when the shared set carries it.
 		Tables data = new DataService().load();
-		Monster vorkath = data.searchMonsters("vorkath", 1).get(0);
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob vorkath = data.searchMonsters("vorkath", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // abyssal whip
 		owned.put(12018, 1);  // salve amulet(ei)
@@ -727,11 +727,11 @@ public class RosterOptimizerTest {
 			Service.Pick vsVorkath = roster.result.pm.get(0).get(Style.MELEE);
 			Assert.assertNotNull(vsVorkath);
 			Assert.assertFalse("the roster still uses the whip", vsVorkath.owned.isEmpty());
-			Assert.assertEquals(4151, vsVorkath.owned.get(0).getLoadout().getWeapon().getId());
+			Assert.assertEquals(4151, vsVorkath.owned.get(0).getKit().weapon().getId());
 			Service.Pick vsGoblin = roster.result.pm.get(1).get(Style.MELEE);
 			boolean goblinWearsWhip = vsGoblin != null && !vsGoblin.owned.isEmpty()
-				&& vsGoblin.owned.get(0).getLoadout().getWeapon() != null
-				&& vsGoblin.owned.get(0).getLoadout().getWeapon().getId() == 4151;
+				&& vsGoblin.owned.get(0).getKit().weapon() != null
+				&& vsGoblin.owned.get(0).getKit().weapon().getId() == 4151;
 			Assert.assertFalse("the excluding mob never wears its excluded item", goblinWearsWhip);
 		} finally {
 			service.shutdown();
@@ -763,8 +763,8 @@ public class RosterOptimizerTest {
 		// WORN only against the goblin - per-mob combinations over one
 		// carried kit.
 		Tables data = new DataService().load();
-		Monster vorkath = data.searchMonsters("vorkath", 1).get(0);
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob vorkath = data.searchMonsters("vorkath", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1);   // abyssal whip
 		owned.put(12018, 1);  // salve amulet(ei)
@@ -774,12 +774,12 @@ public class RosterOptimizerTest {
 			RosterResultView roster = run(service, Arrays.asList(vorkath, goblin), owned);
 			Service.Pick vsVorkath = roster.result.pm.get(0).get(Style.MELEE);
 			Service.Pick vsGoblin = roster.result.pm.get(1).get(Style.MELEE);
-			Gear vorkathNeck = vsVorkath.owned.get(0).getLoadout().get(Slot.NECK);
-			Gear goblinNeck = vsGoblin.owned.get(0).getLoadout().get(Slot.NECK);
+			Gear vorkathNeck = vsVorkath.owned.get(0).getKit().get(Slot.NECK);
+			Gear goblinNeck = vsGoblin.owned.get(0).getKit().get(Slot.NECK);
 			Assert.assertEquals("the 750hp undead anchors the salve",
-				"salve amulet(ei)", vorkathNeck.getLname());
+				"salve amulet(ei)", vorkathNeck.getNorm());
 			Assert.assertEquals("the goblin wears the benched torture",
-				"amulet of torture", goblinNeck.getLname());
+				"amulet of torture", goblinNeck.getNorm());
 			// The bench is a per-mob BACKPACK: it holds what is NOT worn -
 			// the torture waits vs Vorkath, the displaced salve vs the
 			// goblin, and a worn item never duplicates into it.

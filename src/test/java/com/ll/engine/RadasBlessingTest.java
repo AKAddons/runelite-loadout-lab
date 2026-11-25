@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +25,7 @@ class RadasBlessingTest {
 	private static final int RADAS_3 = 22945;
 	private static final int HOLY_BLESSING = 20220;
 	private static Tables data;
-	private static Monster goblin;
+	private static Mob goblin;
 
 	@BeforeAll
 	static void load() {
@@ -33,10 +33,10 @@ class RadasBlessingTest {
 		goblin = data.searchMonsters("goblin", 1).get(0);
 	}
 
-	private static void own(Map<Integer, Integer> owned, String lname) {
+	private static void own(Map<Integer, Integer> owned, String norm) {
 		Gear item = data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(lname) && g.isStandardGear())
-			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + lname));
+			.filter(g -> g.getNorm().equals(norm) && g.isStandardGear())
+			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + norm));
 		owned.put(item.getId(), 1);
 	}
 
@@ -53,9 +53,9 @@ class RadasBlessingTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), RequirementProfile.MAXED, 1);
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(results.isEmpty());
-		return results.get(0).getLoadout().get(Slot.AMMO);
+		return results.get(0).getKit().get(Slot.AMMO);
 	}
 
 	@Test

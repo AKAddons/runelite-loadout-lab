@@ -5,7 +5,7 @@ import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.List;
 import org.junit.Assert;
@@ -29,12 +29,12 @@ public class RoyalTitansTest {
 		return data;
 	}
 
-	private static Monster farTitan(String name) {
+	private static Mob farTitan(String name) {
 		for (MonsterGroups.MonsterGroup group : MonsterGroups.load(data())) {
 			if (!"Royal Titans".equals(group.getName())) {
 				continue;
 			}
-			for (Monster mob : group.getMobs()) {
+			for (Mob mob : group.getMobs()) {
 				if (mob.getName().toLowerCase().contains(name)
 					&& mob.label().contains("Out of reach")) {
 					return mob;
@@ -46,10 +46,10 @@ public class RoyalTitansTest {
 
 	@Test
 	public void farFormsAreMeleeImmuneNearFormsAreNot() {
-		Monster far = farTitan("branda");
+		Mob far = farTitan("branda");
 		Assert.assertTrue(com.ll.engine.Immunity.styleImmune(far, Style.MELEE));
 		Assert.assertFalse(com.ll.engine.Immunity.styleImmune(far, Style.RANGED));
-		Monster near = data().searchMonsters("branda the fire queen", 1).get(0);
+		Mob near = data().searchMonsters("branda the fire queen", 1).get(0);
 		Assert.assertFalse("the near-phase base row keeps melee",
 			com.ll.engine.Immunity.styleImmune(near, Style.MELEE));
 		Assert.assertTrue(com.ll.engine.Immunity.styleImmune(farTitan("eldric"), Style.MELEE));
@@ -57,20 +57,20 @@ public class RoyalTitansTest {
 
 	@Test
 	public void outOfReachGrantsSixTimesRangedAccuracyOnly() {
-		Monster near = data().searchMonsters("branda the fire queen", 1).get(0);
-		Monster far = farTitan("branda");
+		Mob near = data().searchMonsters("branda the fire queen", 1).get(0);
+		Mob far = farTitan("branda");
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (Gear g : data().getGearItems()) {
-			if (g.getLname().equals("twisted bow") && g.isStandardGear()) {
+			if (g.getNorm().equals("twisted bow") && g.isStandardGear()) {
 				gear.put(Slot.WEAPON, g);
 			}
-			if (g.getLname().equals("dragon arrow") && g.isStandardGear()) {
+			if (g.getNorm().equals("dragon arrow") && g.isStandardGear()) {
 				gear.put(Slot.AMMO, g);
 			}
 		}
-		Kit loadout = new Kit(gear);
-		Dps atNear = calc(near, loadout);
-		Dps atFar = calc(far, loadout);
+		Kit kit = new Kit(gear);
+		Result atNear = calc(near, kit);
+		Result atFar = calc(far, kit);
 		Assert.assertEquals("the multiplier is accuracy-only",
 			atNear.getMaxHit(), atFar.getMaxHit());
 		Assert.assertEquals("attack roll is exactly 6x while out of reach",
@@ -79,11 +79,11 @@ public class RoyalTitansTest {
 			atFar.getAccuracy() > atNear.getAccuracy() * 2);
 	}
 
-	private static Dps calc(Monster mob, Kit loadout) {
+	private static Result calc(Mob mob, Kit kit) {
 		Req request = TestRequests.of(mob, Style.RANGED,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		Dps result = new Calc().calculate(request, loadout);
+		Result result = new Calc().calculate(request, kit);
 		Assert.assertNotNull(result);
 		return result;
 	}
@@ -93,7 +93,7 @@ public class RoyalTitansTest {
 		for (MonsterGroups.MonsterGroup group : MonsterGroups.load(data())) {
 			if ("Royal Titans".equals(group.getName())) {
 				Assert.assertEquals(6, group.getMobs().size());
-				List<Monster> mobs = group.getMobs();
+				List<Mob> mobs = group.getMobs();
 				long far = mobs.stream().filter(m -> m.label().contains("Out of reach")).count();
 				Assert.assertEquals(2, far);
 				return;

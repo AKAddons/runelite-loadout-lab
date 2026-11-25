@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ToaInvocationTest {
 	private static Tables data;
-	private static Monster enraged;
+	private static Mob enraged;
 
 	@BeforeAll
 	static void load() {
@@ -33,20 +33,20 @@ class ToaInvocationTest {
 		enraged = data.searchMonsters("tumeken's warden", 8).stream()
 			.filter(m -> "Enraged".equals(m.getVersion()))
 			.findFirst().orElseThrow();
-		assertTrue(MonsterMechanics.toaScaled(enraged));
+		assertTrue(Mechanics.toaScaled(enraged));
 	}
 
-	private static Gear byName(String lname, String ver) {
+	private static Gear byName(String norm, String ver) {
 		for (Gear g : data.getGearItems()) {
-			if (g.getLname().equals(lname)
+			if (g.getNorm().equals(norm)
 				&& (ver == null || g.getVer().equals(ver))) {
 				return g;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
-	private static Req req(Monster monster, CandidateMode mode,
+	private static Req req(Mob monster, CandidateMode mode,
 		Owned owned) {
 		return TestRequests.of(monster, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
@@ -61,9 +61,9 @@ class ToaInvocationTest {
 		gear.put(com.ll.data.Slot.WEAPON, byName("bow of faerdhinen", "charged"));
 		Kit bofa = new Kit(gear);
 
-		Dps at0 = new Calc().calculate(
+		Result at0 = new Calc().calculate(
 			req(enraged, CandidateMode.ALL_STANDARD, Owned.EMPTY), bofa);
-		Dps at300 = new Calc().calculate(
+		Result at300 = new Calc().calculate(
 			req(enraged.withToaInvocation(300), CandidateMode.ALL_STANDARD, Owned.EMPTY), bofa);
 		assertEquals(at0.getDr() * 550 / 250, at300.getDr(),
 			"long math, multiply before divide - matches the official trackFactor");
@@ -87,46 +87,46 @@ class ToaInvocationTest {
 		}
 		Owned bank = new Owned(owned, true);
 
-		List<Dps> at0 = new LoadoutOptimizer().optimize(data,
+		List<Result> at0 = new LoadoutOptimizer().optimize(data,
 			req(enraged, CandidateMode.OWNED_ONLY, bank));
 		assertFalse(at0.isEmpty());
-		assertTrue(at0.get(0).getLoadout().getWeapon().getLname().startsWith("toxic blowpipe"),
+		assertTrue(at0.get(0).getKit().weapon().getNorm().startsWith("toxic blowpipe"),
 			"invocation 0: the blowpipe genuinely edges it, was: "
-				+ at0.get(0).getLoadout().getWeapon().label());
+				+ at0.get(0).getKit().weapon().label());
 
-		List<Dps> at300 = new LoadoutOptimizer().optimize(data,
+		List<Result> at300 = new LoadoutOptimizer().optimize(data,
 			req(enraged.withToaInvocation(300), CandidateMode.OWNED_ONLY, bank));
 		assertFalse(at300.isEmpty());
-		assertTrue(at300.get(0).getLoadout().getWeapon().getLname().startsWith("bow of faerdhinen"),
+		assertTrue(at300.get(0).getKit().weapon().getNorm().startsWith("bow of faerdhinen"),
 			"invocation 300: the scaling flips it to the bowfa, was: "
-				+ at300.get(0).getLoadout().getWeapon().label());
+				+ at300.get(0).getKit().weapon().label());
 	}
 
 	@Test
 	@DisplayName("the group's synthetic warden phases scale too (profileId mapping)")
 	void syntheticVariantsScale() {
-		Monster p2 = MonsterGroups.load(data).stream()
+		Mob p2 = MonsterGroups.load(data).stream()
 			.filter(g -> "Tombs of Amascut".equals(g.getName()))
 			.flatMap(g -> g.getMobs().stream())
-			.filter(m -> m.getId() >= Monster.SYNTHETIC_ID_BASE)
+			.filter(m -> m.getId() >= Mob.SYNTHETIC)
 			.findFirst().orElseThrow();
-		assertTrue(MonsterMechanics.toaScaled(p2),
+		assertTrue(Mechanics.toaScaled(p2),
 			"immuneVariant rows carry synthetic ids - profileId maps them back");
 		assertEquals(300,
-			MonsterMechanics.atToaInvocation(p2, 300).toaLevel());
+			Mechanics.atToaInvocation(p2, 300).toaLevel());
 	}
 
 	@Test
 	@DisplayName("non-ToA monsters and level 0 are no-ops; re-applying replaces, never compounds")
 	void scalingIsScopedAndSetNotCompounded() {
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
-		assertSame(goblin, MonsterMechanics.atToaInvocation(goblin, 300),
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
+		assertSame(goblin, Mechanics.atToaInvocation(goblin, 300),
 			"a goblin has no raid level");
-		assertSame(enraged, MonsterMechanics.atToaInvocation(enraged, 0),
+		assertSame(enraged, Mechanics.atToaInvocation(enraged, 0),
 			"level 0 on an unfactored row stays the same instance");
-		Monster rescaled = enraged.withToaInvocation(300).withToaInvocation(150);
+		Mob rescaled = enraged.withToaInvocation(300).withToaInvocation(150);
 		assertEquals(150, rescaled.toaLevel(), "SET semantics");
-		assertEquals(0, MonsterMechanics.atToaInvocation(
+		assertEquals(0, Mechanics.atToaInvocation(
 				enraged.withToaInvocation(300), 0).toaLevel(),
 			"cycling the chip back to 0 clears the factor");
 	}

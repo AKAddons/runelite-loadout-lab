@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.RequiredGear;
 import com.ll.engine.*;
 import com.ll.model.CommandEngine;
@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CerberusTacticsTest {
 	private static final int SPECTRAL = 12821;
 	private static Tables data;
-	private static Monster cerberus;
+	private static Mob cerberus;
 
 	@BeforeAll
 	static void load() {
@@ -42,7 +42,7 @@ class CerberusTacticsTest {
 
 	private static int id(String name) {
 		return data.getGearItems().stream()
-			.filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError(name)).getId();
 	}
 
@@ -52,7 +52,7 @@ class CerberusTacticsTest {
 		assertEquals(List.of(SPECTRAL), RequiredGear.swapIds(cerberus));
 		assertTrue(RequiredGear.swapNote(SPECTRAL).contains("summoned souls"));
 		assertTrue(RequiredGear.ward(cerberus));
-		Monster zulrah = data.searchMonsters("zulrah", 1).get(0);
+		Mob zulrah = data.searchMonsters("zulrah", 1).get(0);
 		assertTrue(RequiredGear.swapIds(zulrah).isEmpty());
 		assertFalse(RequiredGear.ward(zulrah));
 	}

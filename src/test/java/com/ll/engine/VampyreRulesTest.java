@@ -3,7 +3,7 @@ package com.ll.engine;
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +20,7 @@ public class VampyreRulesTest {
 		return data;
 	}
 
-	private static Monster monster(String query) {
+	private static Mob monster(String query) {
 		return data().searchMonsters(query, 1).get(0);
 	}
 
@@ -33,8 +33,8 @@ public class VampyreRulesTest {
 
 	@Test
 	public void regularWeaponsCannotDamageVyrewatchSentinels() {
-		Monster sentinel = monster("vyrewatch sentinel");
-		Assert.assertTrue(sentinel.hasAttribute("vampyre3"));
+		Mob sentinel = monster("vyrewatch sentinel");
+		Assert.assertTrue(sentinel.is("vampyre3"));
 		Assert.assertFalse(VampyreRules.canDamage(sentinel, Style.MELEE, byName("Abyssal whip")));
 		Assert.assertTrue(VampyreRules.canDamage(sentinel, Style.MELEE, byName("Blisterwood flail")));
 		Assert.assertTrue(VampyreRules.canDamage(sentinel, Style.MELEE, byName("Ivandis flail")));
@@ -42,7 +42,7 @@ public class VampyreRulesTest {
 
 	@Test
 	public void optimizerNeverSuggestsNonVyreWeaponsAgainstSentinels() {
-		Monster sentinel = monster("vyrewatch sentinel");
+		Mob sentinel = monster("vyrewatch sentinel");
 		Map<Integer, Integer> owned = new HashMap<>();
 		owned.put(4151, 1); // abyssal whip - must NOT be suggested
 		Req request = new Req(
@@ -64,7 +64,7 @@ public class VampyreRulesTest {
 
 	@Test
 	public void gameBestAgainstSentinelsUsesAVyreWeapon() {
-		Monster sentinel = monster("vyrewatch sentinel");
+		Mob sentinel = monster("vyrewatch sentinel");
 		Req request = new Req(
 			sentinel,
 			Style.MELEE,
@@ -78,11 +78,11 @@ public class VampyreRulesTest {
 			Owned.EMPTY,
 			RequirementProfile.MAXED,
 			1);
-		List<Dps> results = new LoadoutOptimizer().optimize(data(), request);
+		List<Result> results = new LoadoutOptimizer().optimize(data(), request);
 		Assert.assertFalse(results.isEmpty());
-		String weapon = results.get(0).getLoadout().getWeapon().getName().toLowerCase();
+		String weapon = results.get(0).getKit().weapon().getName().toLowerCase();
 		Assert.assertTrue("expected a vyre-baneful weapon, got: " + weapon,
-			VampyreRules.canDamage(sentinel, Style.MELEE, results.get(0).getLoadout().getWeapon()));
+			VampyreRules.canDamage(sentinel, Style.MELEE, results.get(0).getKit().weapon()));
 	}
 
 	@Test
@@ -90,15 +90,15 @@ public class VampyreRulesTest {
 		// Vs guaranteed-hit monsters all accuracy gear ties on DPS; the
 		// attack-roll tie-break must still pick the strongest gear, and the
 		// Avernic treads combos (wrongly non-standard upstream) must be in.
-		Monster td = data().searchMonsters("tormented demon", 1).get(0);
+		Mob td = data().searchMonsters("tormented demon", 1).get(0);
 		Req request = new Req(
 			td, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		Dps best = new LoadoutOptimizer().optimize(data(), request).get(0);
-		Gear feet = best.getLoadout().get(com.ll.data.Slot.FEET);
-		Gear hands = best.getLoadout().get(com.ll.data.Slot.HANDS);
+		Result best = new LoadoutOptimizer().optimize(data(), request).get(0);
+		Gear feet = best.getKit().get(com.ll.data.Slot.FEET);
+		Gear hands = best.getKit().get(com.ll.data.Slot.HANDS);
 		Assert.assertNotNull(feet);
 		Assert.assertTrue("expected avernic treads, got " + feet.getName(),
 			feet.getName().toLowerCase().startsWith("avernic treads"));
@@ -111,8 +111,8 @@ public class VampyreRulesTest {
 	 * (ISS-01M5RM2A7FFR9XWKATPX877TDD - VampyreParityTest pins the maths). */
 	@Test
 	public void juvinatesNeedSilverAVampyrebaneWeaponOrEfaritaysAid() {
-		Monster juvinate = monster("vampyre juvinate");
-		Assert.assertTrue(juvinate.hasAttribute("vampyre2"));
+		Mob juvinate = monster("vampyre juvinate");
+		Assert.assertTrue(juvinate.is("vampyre2"));
 		Assert.assertTrue(VampyreRules.immune(juvinate, Style.MELEE, wearing("Abyssal whip")));
 		Assert.assertFalse(VampyreRules.immune(juvinate, Style.MELEE, wearing("Abyssal whip", "Efaritay's aid")));
 		Assert.assertFalse(VampyreRules.immune(juvinate, Style.MELEE, wearing("Blisterwood flail")));

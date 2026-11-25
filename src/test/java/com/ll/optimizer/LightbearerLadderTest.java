@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LightbearerLadderTest {
 	private static Tables data;
-	private static Monster cerberus;
+	private static Mob cerberus;
 
 	@BeforeAll
 	static void load() {
@@ -36,7 +36,7 @@ class LightbearerLadderTest {
 	}
 
 	private static int id(String name) {
-		return data.getGearItems().stream().filter(g -> g.getLname().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
+		return data.getGearItems().stream().filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError(name)).getId();
 	}
 
@@ -82,10 +82,10 @@ class LightbearerLadderTest {
 		Service.Ladder ring = melee.ladder.get(Slot.RING);
 		assertNotNull(ring, "a ring ladder");
 		assertTrue(ring.spec, "priced with the spec");
-		Gear worn = melee.owned.get(0).loadout.get(Slot.RING);
+		Gear worn = melee.owned.get(0).kit.get(Slot.RING);
 		List<String> names = new ArrayList<>();
-		for (Service.Step r : steps(ring)) names.add(r.item.getLname());
-		String other = worn.getLname().equals("lightbearer") ? "ultor ring" : "lightbearer";
-		assertTrue(names.contains(other), "the ring the arbitration did not seat is a step: worn " + worn.getLname() + ", steps " + names);
+		for (Service.Step r : steps(ring)) names.add(r.item.getNorm());
+		String other = worn.getNorm().equals("lightbearer") ? "ultor ring" : "lightbearer";
+		assertTrue(names.contains(other), "the ring the arbitration did not seat is a step: worn " + worn.getNorm() + ", steps " + names);
 	}
 }

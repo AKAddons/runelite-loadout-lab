@@ -2,7 +2,7 @@ package com.ll.optimizer;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import java.util.Collections;
 import java.util.Map;
@@ -25,7 +25,7 @@ class ThrowingComputeTest {
 	@DisplayName("a compute whose request the engine rejects still calls back, empty")
 	void throwingComputeStillAnswers() throws Exception {
 		Tables data = new DataService().load();
-		Monster graardor = data.searchMonsters("general graardor", 1).get(0);
+		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
@@ -35,7 +35,7 @@ class ThrowingComputeTest {
 			ServiceCalls.bestPerStyle(service, graardor, Levels.MAXED, Levels.MAXED,
 				Prayers.ALL, null, new Owned(Map.of(4151, 1), true), 1,
 				false, false, "", Collections.emptySet(), -1,
-				Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0,
+				Req.RISK_GP, false, Collections.emptySet(), 0,
 				results -> { out.set(results); done.countDown(); });
 			assertTrue(done.await(30, TimeUnit.SECONDS), "the compute must call back even when it throws");
 			assertTrue(out.get().isEmpty(), "a failed compute answers empty: " + out.get().keySet());

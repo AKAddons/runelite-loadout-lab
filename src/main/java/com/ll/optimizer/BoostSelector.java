@@ -30,7 +30,7 @@ public class BoostSelector {
 static final Map<String, int[]> IDS = new HashMap<>();
 
 static {
-    JsonObject root = Json.objectOrThrow("boost_items.json");
+    JsonObject root = Json.obj("boost_items.json");
     for (String key : root.keySet()) {
         if (!key.startsWith("_")) {
             List<Integer> ids = new ArrayList<>();
@@ -63,7 +63,7 @@ public static BoostProfile ceilingFor(Style style, boolean f2p) {
 static final Map<Style, String[]> LADDERS = new EnumMap<>(Style.class);
 
 static {
-    JsonObject lads = Json.objectOrThrow("boost_items.json").getAsJsonObject("_ladders");
+    JsonObject lads = Json.obj("boost_items.json").getAsJsonObject("_ladders");
     for (String style : lads.keySet()) {
         List<String> names = new ArrayList<>();
         Json.strings(lads, style, names);

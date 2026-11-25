@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.NavalCombat;
 import com.ll.engine.Style;
 import java.util.ArrayList;
@@ -34,9 +34,9 @@ class SeaRowDpsTest {
 		}
 	}
 
-	private static List<Monster> twoSeaMobs() {
-		List<Monster> out = new ArrayList<>();
-		for (Monster m : data.getMonsters()) {
+	private static List<Mob> twoSeaMobs() {
+		List<Mob> out = new ArrayList<>();
+		for (Mob m : data.getMonsters()) {
 			if (NavalCombat.nav(m.getName())
 				&& (out.isEmpty() || out.get(0).getDefence() != m.getDefence())) {
 				out.add(m);
@@ -49,7 +49,7 @@ class SeaRowDpsTest {
 		return out;
 	}
 
-	private static Map<String, Object> entryFor(List<Monster> mobs, String operator) {
+	private static Map<String, Object> entryFor(List<Mob> mobs, String operator) {
 		PageState state = new PageState();
 		state.setParam("cannonCount", 1);
 		state.setParam("cannon1Material", "dragon");
@@ -88,7 +88,7 @@ class SeaRowDpsTest {
 	@Test
 	@DisplayName("every sea mob in the roster carries its own cannon dps; the lensed one matches the ship total")
 	void eachSeaMobPriced() {
-		List<Monster> mobs = twoSeaMobs();
+		List<Mob> mobs = twoSeaMobs();
 		Map<String, Object> entry = entryFor(mobs, "crew1");
 		double first = shipDps(entry, 0);
 		double second = shipDps(entry, 1);
@@ -102,8 +102,8 @@ class SeaRowDpsTest {
 	@Test
 	@DisplayName("a land mob carries no cannon dps, and a manned cannon zeroes the rows")
 	void landAndManned() {
-		List<Monster> sea = twoSeaMobs();
-		Monster land = data.searchMonsters("general graardor", 1).get(0);
+		List<Mob> sea = twoSeaMobs();
+		Mob land = data.searchMonsters("general graardor", 1).get(0);
 		Map<String, Object> mixed = entryFor(List.of(sea.get(0), land), "crew1");
 		assertTrue(shipDps(mixed, 0) > 0);
 		assertEquals(0.0, shipDps(mixed, 1), "a land mob takes no cannon fire");

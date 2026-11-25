@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.Spell;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ class SmokeStaffNoSecondHitTest {
 	@DisplayName("a smoke battlestaff's Earth Wave gets the +10% but no second hit; the Twinflame's does, so it hits harder")
 	void onlyTheTwinflameSplits() {
 		Tables data = new DataService().load();
-		Monster giant = data.searchMonsters("fire giant", 1).get(0);
+		Mob giant = data.searchMonsters("fire giant", 1).get(0);
 		Spell wave = data.getSpells().stream().filter(s -> s.getName().equals("Earth Wave")).findFirst()
 			.orElseThrow(() -> new AssertionError("no Earth Wave"));
 		Map<Integer, Integer> owned = new HashMap<>();
@@ -42,11 +42,11 @@ class SmokeStaffNoSecondHitTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), RequirementProfile.MAXED, 3).withSpell(wave);
 
-		Dps smoke = cast(data, request, "smoke battlestaff");
-		Dps mystic = cast(data, request, "mystic smoke staff");
-		Dps twinflame = cast(data, request, "twinflame staff");
+		Result smoke = cast(data, request, "smoke battlestaff");
+		Result mystic = cast(data, request, "mystic smoke staff");
+		Result twinflame = cast(data, request, "twinflame staff");
 
-		for (Dps staff : new Dps[]{smoke, mystic}) {
+		for (Result staff : new Result[]{smoke, mystic}) {
 			assertTrue(staff.getCountedBonuses().stream().anyMatch(b -> b.contains("+10% accuracy and damage")),
 				"the smoke staves keep the +10%: " + staff.getCountedBonuses());
 			assertFalse(staff.getCountedBonuses().stream().anyMatch(b -> b.contains("second hit")),
@@ -59,11 +59,11 @@ class SmokeStaffNoSecondHitTest {
 		assertEquals(smoke.getMaxHit(), twinflame.getMaxHit(), "same max hit: the split rides on expected damage, not the max");
 	}
 
-	private static Dps cast(Tables data, Req request, String staffName) {
+	private static Result cast(Tables data, Req request, String staffName) {
 		Gear staff = data.getGearItems(Slot.WEAPON).stream()
-			.filter(g -> g.getLname().equals(staffName) && g.isStandardGear() && !data.isVariant(g.getId()))
+			.filter(g -> g.getNorm().equals(staffName) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + staffName));
-		Dps result = new Calc().calculate(request, new Kit(Map.of(Slot.WEAPON, staff)));
+		Result result = new Calc().calculate(request, new Kit(Map.of(Slot.WEAPON, staff)));
 		assertTrue(result != null, staffName + " casts Earth Wave");
 		return result;
 	}

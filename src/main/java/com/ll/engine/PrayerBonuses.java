@@ -71,7 +71,8 @@ public static PrayerBonuses bestAvailable(Levels levels, Prayers unl) {
     boolean rigour = levels.prayer >= 74 && unl.rigour();
     boolean deadeye = levels.prayer >= 62 && unl.deadeye();
     double rangedAccuracy = rigour ? 1.20 : deadeye ? 1.18 : levels.prayer >= 44 ? 1.15 : levels.prayer >= 26 ? 1.10 : levels.prayer >= 8 ? 1.05 : 1.0;
-    double rangedStrength = rigour ? 1.23 : deadeye ? 1.18 : levels.prayer >= 44 ? 1.15 : levels.prayer >= 26 ? 1.10 : levels.prayer >= 8 ? 1.05 : 1.0;
+    // Only Rigour splits the two: every other tier boosts accuracy and strength alike.
+    double rangedStrength = rigour ? 1.23 : rangedAccuracy;
     boolean augury = levels.prayer >= 77 && unl.augury();
     boolean vigour = levels.prayer >= 77 && unl.mv();
     double magic = augury ? 1.25 : vigour ? 1.18 : levels.prayer >= 45 ? 1.15 : levels.prayer >= 27 ? 1.10 : levels.prayer >= 9 ? 1.05 : 1.0;
@@ -104,7 +105,7 @@ public static String[] optionsFor(Style style) {
 static final Map<String, Object[][]> PICKS = new HashMap<>();
 
 static {
-    JsonObject root = Json.objectOrThrow("prayer_picks.json");
+    JsonObject root = Json.obj("prayer_picks.json");
     for (String style : new String[]{"melee", "ranged", "magic"}) {
         JsonArray rows = root.getAsJsonArray(style);
         Object[][] picks = new Object[rows.size()][];

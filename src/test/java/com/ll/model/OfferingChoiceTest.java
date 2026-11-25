@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +52,7 @@ class OfferingChoiceTest {
 		engine.setOwnedCheck(id -> id == ASH_SANCTIFIER || id == BONECRUSHER || id == SOUL || id == WRATH || id == BLOOD);
 		engine.setSupplyDefaults(() -> new HashMap<>(choices));
 		engine.setArceuus(magic -> castable && magic >= 84);
-		Monster mob = data.searchMonsters(query, 1).get(0);
+		Mob mob = data.searchMonsters(query, 1).get(0);
 		engine.execute("select", Map.of("id", mob.getId()));
 		engine.onResults(mob, Map.of());
 		try {

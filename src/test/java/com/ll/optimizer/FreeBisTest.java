@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.*;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
@@ -21,14 +21,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * inventory budget, so the bench size never moves the ceiling.
  */
 class FreeBisTest {
-	private static Service.RosterResult roster(Tables data, List<Monster> mobs, int bench) throws Exception {
+	private static Service.RosterResult roster(Tables data, List<Mob> mobs, int bench) throws Exception {
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Service.RosterResult> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyleAcross(service, mobs, Levels.MAXED, Levels.MAXED, Prayers.ALL,
 				RequirementProfile.MAXED, Owned.EMPTY, 0, false, false, "", Collections.emptyMap(), -1,
-				Req.DEFAULT_RISK_BUDGET_GP, false, false, Collections.emptySet(), 0, bench,
+				Req.RISK_GP, false, false, Collections.emptySet(), 0, bench,
 				Collections.emptyMap(), null, Collections.emptySet(), r -> {
 					out.set(r);
 					done.countDown();
@@ -44,7 +44,7 @@ class FreeBisTest {
 	@DisplayName("the Zulrah roster's BiS per style is the same at Inventory 1, 4 and 8")
 	void benchNeverMovesTheCeiling() throws Exception {
 		Tables data = new DataService().load();
-		List<Monster> mobs = null;
+		List<Mob> mobs = null;
 		for (MonsterGroups.MonsterGroup g : MonsterGroups.load(data)) {
 			if (g.getName().toLowerCase().contains("zulrah")) mobs = g.getMobs();
 		}

@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,7 +47,7 @@ class WildyPouchTest {
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(bank::contains);
 		engine.setMag(99);
-		Monster mob = data.searchMonsters(wildy ? "callisto" : "general graardor", 1).get(0);
+		Mob mob = data.searchMonsters(wildy ? "callisto" : "general graardor", 1).get(0);
 		engine.execute("select", Map.of("id", mob.getId()));
 		state.setParam("thralls", true); // a casting trip, so the kit renders
 		if (wildy) {

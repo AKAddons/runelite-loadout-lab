@@ -2,7 +2,7 @@ package com.ll.model;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import java.util.Map;
 import javax.swing.SwingUtilities;
@@ -41,7 +41,7 @@ class CaDoneTest {
 		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
 		}, link);
 		engine.setCaDone(id -> id == 161);
-		Monster kq = data.searchMonsters("kalphite queen", 1).get(0);
+		Mob kq = data.searchMonsters("kalphite queen", 1).get(0);
 		engine.execute("select", Map.of("id", kq.getId()));
 		engine.onResults(kq, Map.of());
 		SwingUtilities.invokeAndWait(() -> {

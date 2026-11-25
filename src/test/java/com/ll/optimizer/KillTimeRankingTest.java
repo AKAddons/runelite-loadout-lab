@@ -4,11 +4,11 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
 import com.ll.engine.Calc;
-import com.ll.engine.Dps;
+import com.ll.engine.Result;
 import com.ll.engine.Kit;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -43,7 +43,7 @@ class KillTimeRankingTest {
 	private static Tables data;
 	private static Service service;
 	private static Owned owned;
-	private static List<Monster> moons;
+	private static List<Mob> moons;
 
 	@BeforeAll
 	static void load() {
@@ -52,7 +52,7 @@ class KillTimeRankingTest {
 		Map<Integer, Integer> bank = new HashMap<>();
 		for (Slot slot : Slot.values()) {
 			for (Gear g : data.getGearItems(slot)) {
-				if (GroupModesTest.BANK.contains(g.lname)) bank.put(g.id, 1);
+				if (GroupModesTest.BANK.contains(g.norm)) bank.put(g.id, 1);
 			}
 		}
 		owned = new Owned(bank, true);
@@ -66,7 +66,7 @@ class KillTimeRankingTest {
 		service.shutdown();
 	}
 
-	private static Map<Style, Pick> single(Monster mob) throws Exception {
+	private static Map<Style, Pick> single(Mob mob) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Pick>> out = new AtomicReference<>();
 		service.bestPerStyle(mob, GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL, RequirementProfile.MAXED, owned, 1,
@@ -96,7 +96,7 @@ class KillTimeRankingTest {
 	private static Gear item(String name) {
 		for (Slot slot : Slot.values()) {
 			for (Gear g : data.getGearItems(slot)) {
-				if (g.lname.equals(name)) return g;
+				if (g.norm.equals(name)) return g;
 			}
 		}
 		throw new AssertionError("no " + name);
@@ -108,8 +108,8 @@ class KillTimeRankingTest {
 		return new Kit(gear);
 	}
 
-	private static Req melee(Monster moon) {
-		Service.ComputeContext ctx = service.buildContext(GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL,
+	private static Req melee(Mob moon) {
+		Service.Context ctx = service.buildContext(GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL,
 			RequirementProfile.MAXED, owned, 1, new ComputeParams(), Collections.emptyMap(), Collections.emptySet(),
 			Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.<Integer>emptySet());
 		return service.ownedRequestFor(ctx, moon, Style.MELEE, Service.stylePlan(ctx, Style.MELEE, null).levels, null);
@@ -119,14 +119,14 @@ class KillTimeRankingTest {
 	@DisplayName("alone, Blood Moon's Max DPS card counts her heal: its net DPS is below its DPS, its kill time reads the net, and no set in the bank kills faster")
 	void singleBloodMoonRanksByNet() throws Exception {
 		Pick melee = single(moons.get(0)).get(Style.MELEE);
-		Dps shown = melee.owned.get(0);
+		Result shown = melee.owned.get(0);
 		assertTrue(melee.incoming.healDps > 0, "she heals");
 		assertEquals(shown.dps - melee.incoming.healDps, shown.net, 1e-9);
 		Calc calc = new Calc();
 		Req req = melee(moons.get(0));
 		Kit bloodMoon = set("blood moon helm", "fire cape", "amulet of torture", "holy blessing", "abyssal tentacle",
 			"blood moon chestplate", "blood moon tassets", "barrows gloves", "dragon boots", "berserker ring (i)");
-		Dps bm = service.calcR(calc, req, bloodMoon);
+		Result bm = service.calcR(calc, req, bloodMoon);
 		assertTrue(shown.net >= bm.net - 1e-9, "the shown set kills at least as fast as blood moon armour: " + shown.net + " vs " + bm.net);
 		assertTrue(bm.net < bm.dps, "blood moon armour feeds her heal");
 	}
@@ -150,11 +150,11 @@ class KillTimeRankingTest {
 	void moonsKitRanksByTripTime() throws Exception {
 		Service.RosterResult roster = group();
 		Pick blood = roster.pm.get(0).get(Style.MELEE);
-		Dps shown = blood.owned.get(0);
-		Set<Integer> worn = shown.getLoadout().ids();
+		Result shown = blood.owned.get(0);
+		Set<Integer> worn = shown.getKit().ids();
 		assertFalse(worn.contains(item("blood moon chestplate").id), "the heal-feeding chestplate is not worn on her");
 		Calc calc = new Calc();
-		Dps bm = service.calcR(calc, melee(moons.get(0)), set("blood moon helm", "fire cape",
+		Result bm = service.calcR(calc, melee(moons.get(0)), set("blood moon helm", "fire cape",
 			"amulet of torture", "holy blessing", "abyssal tentacle", "blood moon chestplate", "blood moon tassets",
 			"barrows gloves", "dragon boots", "berserker ring (i)"));
 		assertTrue(shown.net > bm.net, "faster than blood moon armour on her: " + shown.net + " vs " + bm.net);

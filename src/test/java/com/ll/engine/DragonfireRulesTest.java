@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.List;
 import org.junit.Assert;
 import org.junit.BeforeClass;
@@ -18,7 +18,7 @@ public class DragonfireRulesTest {
 		data = new DataService().load();
 	}
 
-	private static Monster monster(String name) {
+	private static Mob monster(String name) {
 		return data.searchMonsters(name, 1).get(0);
 	}
 
@@ -37,13 +37,13 @@ public class DragonfireRulesTest {
 		Req req = TestRequests.of(monster("vorkath"), Style.RANGED,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new LoadoutOptimizer().optimize(data, req);
 		Assert.assertFalse(out.isEmpty());
-		Gear shield = out.get(0).getLoadout().get(Slot.SHIELD);
+		Gear shield = out.get(0).getKit().get(Slot.SHIELD);
 		Assert.assertNotNull("gear mode must fill the shield slot", shield);
 		Assert.assertTrue(shield.label() + " is not dragonfire-protective",
 			DragonfireRules.isProtectiveShield(shield));
-		Assert.assertFalse(out.get(0).getLoadout().getWeapon().isTwoh());
+		Assert.assertFalse(out.get(0).getKit().weapon().isTwoh());
 	}
 
 	@Test
@@ -61,9 +61,9 @@ public class DragonfireRulesTest {
 		Req req = TestRequests.of(monster("general graardor"), Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Dps> out = new LoadoutOptimizer().optimize(data, req);
-		Gear shield = out.get(0).getLoadout().get(Slot.SHIELD);
+		List<Result> out = new LoadoutOptimizer().optimize(data, req);
+		Gear shield = out.get(0).getKit().get(Slot.SHIELD);
 		Assert.assertTrue(shield == null || !DragonfireRules.isProtectiveShield(shield)
-			|| out.get(0).getLoadout().getWeapon().isTwoh() == false);
+			|| out.get(0).getKit().weapon().isTwoh() == false);
 	}
 }

@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.data.SpellRunes;
 import com.ll.data.Spell;
 import java.util.HashMap;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class SpellRuneWiringTest {
 	private static Tables data;
-	private static Monster zulrah;
+	private static Mob zulrah;
 
 	@BeforeAll
 	static void load() {

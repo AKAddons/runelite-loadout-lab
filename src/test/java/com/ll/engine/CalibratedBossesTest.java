@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,14 +48,14 @@ class CalibratedBossesTest {
 		data = new DataService().load();
 	}
 
-	private static Monster find(Object[] mob) {
+	private static Mob find(Object[] mob) {
 		String name = (String) mob[0];
 		int hp = (Integer) mob[1];
 		String version = (String) mob[2];
-		List<Monster> rows = data.searchMonsters(name, 40);
-		Monster byVersion = null;
-		Monster byHp = null;
-		for (Monster m : rows) {
+		List<Mob> rows = data.searchMonsters(name, 40);
+		Mob byVersion = null;
+		Mob byHp = null;
+		for (Mob m : rows) {
 			if (!m.getName().equalsIgnoreCase(name) || m.getHitpoints() != hp) {
 				continue;
 			}
@@ -66,12 +66,12 @@ class CalibratedBossesTest {
 				byHp = m;
 			}
 		}
-		Monster found = byVersion != null ? byVersion : byHp;
+		Mob found = byVersion != null ? byVersion : byHp;
 		assertTrue(found != null, "corpus is missing " + name + " " + hp + " hp " + version);
 		return found;
 	}
 
-	private static Incoming.Result incoming(Object[] mob) {
+	private static Incoming.Taken incoming(Object[] mob) {
 		return Incoming.calculate(find(mob), new Kit(Map.of()), 99, 99, 0);
 	}
 
@@ -79,7 +79,7 @@ class CalibratedBossesTest {
 	@DisplayName("every boss the wiki prices has a damage-taken number: curated, sheet-priced, or a non-attacker's 0")
 	void pricedBossesHaveNumbers() {
 		for (Object[] mob : PRICED) {
-			Incoming.Result result = incoming(mob);
+			Incoming.Taken result = incoming(mob);
 			assertNotEquals(Incoming.NONE, result.coverage,
 				mob[0] + " " + mob[1] + " hp reads ? - " + result.overrideNote);
 		}
@@ -89,7 +89,7 @@ class CalibratedBossesTest {
 	@DisplayName("every boss the wiki cannot price yet says why instead of a bare question mark")
 	void unpricedBossesSayWhy() {
 		for (Object[] mob : UNPRICED) {
-			Incoming.Result result = incoming(mob);
+			Incoming.Taken result = incoming(mob);
 			assertEquals(Incoming.NONE, result.coverage, mob[0] + " " + mob[1] + " hp");
 			assertTrue(result.overrideNote != null && result.overrideNote.startsWith("No estimate"),
 				mob[0] + " " + mob[1] + " hp: " + result.overrideNote);

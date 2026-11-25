@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,25 +22,25 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LeafBladedTest {
 	private static Tables data;
-	private static Monster kurask;
+	private static Mob kurask;
 
 	@BeforeAll
 	static void load() {
 		data = new DataService().load();
 		kurask = data.searchMonsters("kurask", 1).get(0);
-		assertTrue(kurask.hasAttribute("leafy"), "test premise: kurask is leafy");
+		assertTrue(kurask.is("leafy"), "test premise: kurask is leafy");
 	}
 
-	private static Gear byName(String lname) {
+	private static Gear byName(String norm) {
 		for (Gear item : data.getGearItems()) {
-			if (item.getLname().equals(lname)) {
+			if (item.getNorm().equals(norm)) {
 				return item;
 			}
 		}
-		throw new AssertionError("corpus is missing: " + lname);
+		throw new AssertionError("corpus is missing: " + norm);
 	}
 
-	private static Dps calc(Monster monster, Gear weapon) {
+	private static Result calc(Mob monster, Gear weapon) {
 		Req request = new Req(monster,
 			Style.MELEE, Levels.MAXED, PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, true,
@@ -58,7 +58,7 @@ class LeafBladedTest {
 
 		// Same weapon vs a non-leafy target of any defence: max hit is a pure
 		// function of strength gear, so the leafy bump shows in maxHit alone.
-		Monster goblin = data.searchMonsters("goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		int plainMax = calc(goblin, axe).getMaxHit();
 		int leafyMax = calc(kurask, axe).getMaxHit();
 		assertEquals(plainMax * 47 / 40, leafyMax,
@@ -76,10 +76,10 @@ class LeafBladedTest {
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, true,
 			Owned.EMPTY, RequirementProfile.MAXED, 3);
-		List<Dps> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new LoadoutOptimizer().optimize(data, request);
 		assertFalse(results.isEmpty());
 		assertEquals("leaf-bladed battleaxe",
-			results.get(0).getLoadout().getWeapon().getLname(),
+			results.get(0).getKit().weapon().getNorm(),
 			"the +17.5% must make the axe the melee pick, not just a dps footnote");
 	}
 }

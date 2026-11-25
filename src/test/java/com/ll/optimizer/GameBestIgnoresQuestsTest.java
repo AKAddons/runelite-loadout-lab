@@ -3,7 +3,7 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -31,7 +31,7 @@ class GameBestIgnoresQuestsTest {
 	@DisplayName("game-best hands at 70/70/70 with no quests done are Barrows gloves, not a quest-free fallback")
 	void barrowsGlovesInTheCeiling() throws Exception {
 		Tables data = new DataService().load();
-		Monster goblin = data.searchMonsters("Goblin", 1).get(0);
+		Mob goblin = data.searchMonsters("Goblin", 1).get(0);
 		EnumMap<Skill, Integer> levels = new EnumMap<>(Skill.class);
 		for (Skill skill : Skill.values()) {
 			levels.put(skill, 99);
@@ -48,12 +48,12 @@ class GameBestIgnoresQuestsTest {
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, goblin, player, player, Prayers.ALL, noQuests,
 				new Owned(owned, true), 1, false, false, "", Collections.emptySet(), -1,
-				Req.DEFAULT_RISK_BUDGET_GP, false, Collections.emptySet(), 0, results -> {
+				Req.RISK_GP, false, Collections.emptySet(), 0, results -> {
 					out.set(results);
 					done.countDown();
 				});
 			assertTrue(done.await(120, TimeUnit.SECONDS));
-			assertEquals(7462, out.get().get(Style.MELEE).overallBest.getLoadout().get(Slot.HANDS).getId(),
+			assertEquals(7462, out.get().get(Style.MELEE).overallBest.getKit().get(Slot.HANDS).getId(),
 				"Barrows gloves: RFD is not a wall on the ceiling; Ferocious stays out on levels");
 		} finally {
 			service.shutdown();

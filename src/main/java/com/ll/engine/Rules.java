@@ -150,7 +150,7 @@ boolean allowsStyle(Style style) { return styles == null || styles.contains(styl
 // May this item be worn at all (bans, the level cap, and the weapon rules for weapons)?
 boolean allows(Gear item) {
     if (item == null) return true;
-    if (banned.contains(item.lname)) return false;
+    if (banned.contains(item.norm)) return false;
     if (levelCap > 0 && item.requirements.getSkills().values().stream().anyMatch(level -> level > levelCap)) return false;
     if (item.slot != Slot.WEAPON) return true;
     if (unarmed || bannedDemonbane && item.demonbane || oneHanded && item.twoh) return false;
@@ -158,7 +158,7 @@ boolean allows(Gear item) {
     if (poisonWeapon && !poisons(item)) return false;
     for (Rules part : also) if (!part.allows(item)) return false;
     if (weapons == null && weaponCategories == null && !demonbaneWeapon) return true;
-    return weapons != null && weapons.contains(item.lname)
+    return weapons != null && weapons.contains(item.norm)
         || weaponCategories != null && weaponCategories.contains(item.categoryLower)
         || demonbaneWeapon && item.demonbane;
 }
@@ -167,7 +167,7 @@ boolean allows(Gear item) {
 static boolean poisons(Gear weapon) {
     if (weapon.poisonTier() > 0) return true;
     String version = Names.lower(weapon.version);
-    return weapon.lname.startsWith("toxic ") && !version.contains("uncharged") && !version.contains("empty");
+    return weapon.norm.startsWith("toxic ") && !version.contains("uncharged") && !version.contains("empty");
 }
 
 // May magic cast with no weapon?
@@ -185,7 +185,7 @@ boolean allowsSpell(String spellNameLower) {
 // (1 when the name starts with it) or "slot:<slot>" (1 in that slot).
 public static double of(Gear item, String stat) {
     if (item == null) return 0;
-    if (stat.startsWith("has:")) return item.lname.startsWith(stat.substring(4)) ? 1 : 0;
+    if (stat.startsWith("has:")) return item.norm.startsWith(stat.substring(4)) ? 1 : 0;
     if (stat.startsWith("slot:")) return item.slot.name().equalsIgnoreCase(stat.substring(5)) ? 1 : 0;
     Stats off = item.offensive, def = item.defensive, bon = item.bonuses;
     switch (stat) {
@@ -200,9 +200,9 @@ public static double of(Gear item, String stat) {
     }
 }
 
-public static double total(Kit loadout, String stat) {
+public static double total(Kit kit, String stat) {
     double sum = 0;
-    for (Gear item : loadout.getGear().values()) sum += of(item, stat);
+    for (Gear item : kit.getGear().values()) sum += of(item, stat);
     return sum;
 }
 
@@ -210,17 +210,17 @@ public static double total(Kit loadout, String stat) {
 // rule counts the same however far past it the set is, and more than any
 // unmet count (a set holds 11 items), so two of one do not outrank
 // one each of two rules. The beam keeps lines at every count.
-int namedProgress(Kit loadout) {
+int namedProgress(Kit kit) {
     int sum = 0;
-    for (Rule r : rules) if (r.names()) sum += r.holds(total(loadout, r.stat)) ? 12 : (int) total(loadout, r.stat);
+    for (Rule r : rules) if (r.names()) sum += r.holds(total(kit, r.stat)) ? 12 : (int) total(kit, r.stat);
     return sum;
 }
 
 // Every item is allowed and every rule holds on this finished set.
-public boolean holds(Kit loadout) {
-    for (Gear item : loadout.getGear().values()) if (!allows(item)) return false;
-    if (poisonWeapon && loadout.getWeapon() == null) return false;
-    for (Rule rule : rules) if (!rule.holds(total(loadout, rule.getStat()))) return false;
+public boolean holds(Kit kit) {
+    for (Gear item : kit.getGear().values()) if (!allows(item)) return false;
+    if (poisonWeapon && kit.weapon() == null) return false;
+    for (Rule rule : rules) if (!rule.holds(total(kit, rule.getStat()))) return false;
     return true;
 }
 }

@@ -2,7 +2,7 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,16 +25,16 @@ class WhispererIncomingTest {
 	void standardPlayPlusLeak() {
 		Tables data = new DataService().load();
 		// The loader drops the "Post-quest" label: the 900-hp row is the bare fight.
-		Monster whisperer = data.searchMonsters("the whisperer", 10).stream()
+		Mob whisperer = data.searchMonsters("the whisperer", 10).stream()
 			.filter(m -> m.getName().equals("The Whisperer") && m.getHitpoints() == 900).findFirst()
 			.orElseThrow(() -> new AssertionError("no 900-hp Whisperer in the corpus"));
-		Incoming.Result result = Incoming.calculate(whisperer, new Kit(Map.of()), 99, 99, 0);
+		Incoming.Taken result = Incoming.calculate(whisperer, new Kit(Map.of()), 99, 99, 0);
 
 		assertEquals(Incoming.CURATED, result.coverage);
 		assertNotNull(result.protectPrayer);
 		assertTrue(result.protectPrayer.endsWith("on cue"), result.protectPrayer);
-		assertTrue(result.tot > 0 && result.tot < result.unprayedDps,
-			result.tot + " prayed vs " + result.unprayedDps + " unprayed");
+		assertTrue(result.tot > 0 && result.tot < result.unprayed,
+			result.tot + " prayed vs " + result.unprayed + " unprayed");
 
 		boolean volley = false, bind = false, tentacles = false;
 		double counted = 0;

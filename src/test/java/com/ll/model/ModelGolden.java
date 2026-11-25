@@ -3,7 +3,7 @@ package com.ll.model;
 import com.ll.data.DataService;
 import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
-import com.ll.data.Monster;
+import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.optimizer.Service;
@@ -51,11 +51,11 @@ public final class ModelGolden {
 		Tables data = new DataService().load();
 		PlayerProfile profile = FixtureBank.profile(data);
 		for (String name : MOBS) {
-			Monster mob = data.searchMonsters(name, 1).get(0);
+			Mob mob = data.searchMonsters(name, 1).get(0);
 			System.out.println("##### " + mob.label());
 			System.out.println(Json.write(RenderModel.page(List.of(single(data, profile, mob)))));
 		}
-		Monster wildy = data.searchMonsters(WILDERNESS_MOB, 1).get(0);
+		Mob wildy = data.searchMonsters(WILDERNESS_MOB, 1).get(0);
 		System.out.println("##### " + wildy.label() + " | low-risk");
 		System.out.println(Json.write(RenderModel.page(
 			List.of(single(data, profile, wildy, LOW_RISK_TRADEABLES)))));
@@ -75,12 +75,12 @@ public final class ModelGolden {
 	}
 
 	private static Map<String, Object> single(Tables data, PlayerProfile profile,
-		Monster mob) throws Exception {
+		Mob mob) throws Exception {
 		return single(data, profile, mob, -1);
 	}
 
 	private static Map<String, Object> single(Tables data, PlayerProfile profile,
-		Monster mob, int maxTr) throws Exception {
+		Mob mob, int maxTr) throws Exception {
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
@@ -89,7 +89,7 @@ public final class ModelGolden {
 				profile.realLevels, profile.boostedLevels, profile.prayerUnlocks,
 				profile.requirements, profile.oi(), profile.owned.hashCode(),
 				false, false, "", new EnumMap<>(Style.class), maxTr,
-				Req.DEFAULT_RISK_BUDGET_GP, false, false,
+				Req.RISK_GP, false, false,
 				Collections.emptySet(), 0,
 				Collections.emptyMap(), null, 0, Collections.emptySet(),
 				r -> {
@@ -110,7 +110,7 @@ public final class ModelGolden {
 	}
 
 	private static Map<String, Object> roster(Tables data, PlayerProfile profile,
-		List<Monster> mobs, int bench) throws Exception {
+		List<Mob> mobs, int bench) throws Exception {
 		Service service = new Service(data);
 		try {
 			CountDownLatch done = new CountDownLatch(1);
@@ -119,7 +119,7 @@ public final class ModelGolden {
 				profile.realLevels, profile.boostedLevels, profile.prayerUnlocks,
 				profile.requirements, profile.oi(), profile.owned.hashCode(),
 				false, false, "", Collections.emptyMap(), -1,
-				Req.DEFAULT_RISK_BUDGET_GP, false, false,
+				Req.RISK_GP, false, false,
 				Collections.emptySet(), 0, bench,
 				Collections.emptyMap(), null, Collections.emptySet(),
 				roster -> {
