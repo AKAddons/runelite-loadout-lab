@@ -184,16 +184,18 @@
         "data/StashUnits.java",
         "LoadoutLabPlugin.java",
         "collection/RunePouchScan.java",
-        "collection/PotionStorage.java"
+        "collection/PotionStorage.java",
+        "data/CostumeSets.java"
       ],
       "tests": [
         "data/StashUnitsTest.java",
         "collection/CollectionLedgerTest.java",
         "collection/RunePouchScanTest.java",
-        "collection/PotionStorageTest.java"
+        "collection/PotionStorageTest.java",
+        "data/CostumeSetsTest.java"
       ],
       "since": "0.2.0",
-      "notes": "2026-10-14 (Mumblerit, Discord): the rune pouch is a ledger source - six type/quantity varbit pairs mapped through the client's RUNEPOUCH_RUNE enum (RunePouchScan), dirty on those varbits, drained per tick, persisted per scope; runes moved into the pouch keep their spells castable. No DWMS needed: the STASH chart (widget 493) marks filled units' default items owned in one read; the POH costume container (gameval 637, shared across cases) and the five sailing cargo holds scan like the bank. STASH table vendored from DWMS's StashUnit enum (BSD-2) via scripts/gen_stash_units.py. The POH shared-container union assumption and chart cell types need one in-client verification lap. 2026-10-19 (Andrew, client test: super antifires in the bank's potion storage were invisible): the potion storage is varbits (POTIONSTORE_VILE_SIZE_*), read via potion_storage.json (29 potions a feature detects -> their 4-dose item), merged into owned items, the ownership fingerprint and the 'potion storage' origin; refreshed at each compute and when one of those varbits changes (PotionStorageTest)."
+      "notes": "2026-11-24 (field report, an Ultimate Ironman: 'it's finding my partial Blessed D'Hide sets in the POH ... I have yet to complete a set so I can't actually use them'): a 'Full costume sets only' setting (Defaults, off by default - a setting, not account detection). On, a costume room piece - by our own scan or DWMS's poh family - counts as owned only when every slot of its set is owned somewhere (wiki Costume room: a UIM cannot withdraw before first depositing the entire set). costume-sets.tsv (scripts/gen_costume_sets.py, 253 sets from the wiki's storage pages, names only) lists each set one column per equip slot; pieces sharing a slot are alternatives (platelegs or plateskirt, trimmed or untrimmed cape). Single-slot entries (blessed d'hide boots, void helms) always count; the toy box is left out. Not checked in game: whether elegant shirt + skirt or any max hood + any max cape pass the real rule (ours is the lenient reading). 2026-10-14 (Mumblerit, Discord): the rune pouch is a ledger source - six type/quantity varbit pairs mapped through the client's RUNEPOUCH_RUNE enum (RunePouchScan), dirty on those varbits, drained per tick, persisted per scope; runes moved into the pouch keep their spells castable. No DWMS needed: the STASH chart (widget 493) marks filled units' default items owned in one read; the POH costume container (gameval 637, shared across cases) and the five sailing cargo holds scan like the bank. STASH table vendored from DWMS's StashUnit enum (BSD-2) via scripts/gen_stash_units.py. The POH shared-container union assumption and chart cell types need one in-client verification lap. 2026-10-19 (Andrew, client test: super antifires in the bank's potion storage were invisible): the potion storage is varbits (POTIONSTORE_VILE_SIZE_*), read via potion_storage.json (29 potions a feature detects -> their 4-dose item), merged into owned items, the ownership fingerprint and the 'potion storage' origin; refreshed at each compute and when one of those varbits changes (PotionStorageTest)."
     },
     {
       "id": "location-hints",

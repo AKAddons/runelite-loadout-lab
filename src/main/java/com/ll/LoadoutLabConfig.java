@@ -127,6 +127,16 @@ default AssumeDefault defaultThralls() { return AssumeDefault.DETECT; }
     description = "Detect assumes Death Charge where it benefits; None starts off.", section = defaults,
     position = 10 ) default AssumeDefault defaultDeathCharge() { return AssumeDefault.DETECT; }
 
+// Field report 2026-11-24 (an Ultimate Ironman): partial blessed d'hide
+// sets in the costume room were suggested, and a UIM cannot take a piece
+// out before the whole set has been deposited. A setting, not detection:
+// the plugin reads no account type (see CLAUDE.md).
+@ConfigItem(
+    keyName = "fullCostumeSets", name = "Full costume sets only",
+    description = "For Ultimate Ironmen: a piece stored in the POH costume room counts as owned only when you own every"
+        + " piece of its set.", section = defaults, position = 17 )
+default boolean fullCostumeSets() { return false; }
+
 @ConfigItem(
     keyName = "npcRightClickEntry", name = "NPC right-click entry",
     description = "Add 'Search in Loadout Lab' to known monsters' right-click menus.", section = controls,

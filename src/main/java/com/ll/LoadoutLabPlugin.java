@@ -601,7 +601,7 @@ public void onConfigChanged(ConfigChanged event) {
     String key = event.getKey();
     CommandEngine engine = cmd;
     if (engine == null) return;
-    if ("useDwmsData".equals(key) || "slayerTaskBracelet".equals(key)) {
+    if ("useDwmsData".equals(key) || "slayerTaskBracelet".equals(key) || "fullCostumeSets".equals(key)) {
         // Ownership or the task bracelet changed -> recompute (not just re-render).
         engine.execute("recompute", Map.of());
     } else if (RENDER_KEYS.contains(key)) {
@@ -932,12 +932,17 @@ volatile Set<Integer> supplyUnlocks = Set.of();
 public Map<Integer, Integer> oi() {
     Map<Integer, Integer> owned = ledger.owned();
     potionStorage.forEach((id, n) -> owned.merge(id, n, Integer::sum));
-    if (!config.useDwmsData()) {
-        // The Connections toggle is off: DWMS-tracked storages do not
-        // count as owned (the stores stay loaded for a live re-enable).
-        return owned;
-    }
-    return dl.mergeInto(owned);
+    // With the Connections toggle off, DWMS-tracked storages do not
+    // count as owned (the stores stay loaded for a live re-enable).
+    boolean dwms = config.useDwmsData();
+    if (dwms) dl.mergeInto(owned);
+    Tables corpus = data;
+    if (!config.fullCostumeSets() || corpus == null) return owned;
+    // Full costume sets only: what sits in the costume room, by our own
+    // scan and by DWMS's (the two were summed above, so both come off).
+    Map<Integer, Integer> stored = new HashMap<>(ledger.snapshot(POH_COSTUMES));
+    if (dwms) dl.families().getOrDefault("poh", Map.of()).forEach((id, n) -> stored.merge(id, n, Integer::sum));
+    return CostumeSets.fullSetsOnly(owned, stored, corpus);
 }
 
 // Ownership fingerprint covering the ledger, the potion storage AND the
@@ -946,7 +951,7 @@ public Map<Integer, Integer> oi() {
 int ownedFingerprint() {
     int fingerprint = 31 * ledger.fingerprint() + potionStorage.hashCode();
     int dwms = config.useDwmsData() ? dl.snapshot().hashCode() : 0;
-    return 31 * fingerprint + dwms;
+    return 31 * (31 * fingerprint + dwms) + (config.fullCostumeSets() ? 1 : 0);
 }
 
 // Origin label -> items, in display order - the provenance the flat

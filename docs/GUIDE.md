@@ -576,7 +576,13 @@ once and the contents count as owned from then on:
   Watson's house) once. Every filled unit across all tiers counts its
   stored items as owned in that single read - no visiting each unit.
 - **POH costume room**: open a costume storage (armour case, wardrobe,
-  treasure chest, cape rack) in your house once.
+  treasure chest, cape rack) in your house once. Ultimate Ironmen: turn
+  on **Full costume sets only** (settings, Defaults section) and a
+  stored piece counts only when you own every piece of its set - you
+  cannot take one out before the whole set has been deposited. Pieces
+  that fill the same slot stand in for each other (platelegs or
+  plateskirt, a trimmed or untrimmed cape), and items stored on their
+  own (blessed d'hide boots, a void helm) always count.
 - **Cargo holds**: open a boat's cargo hold once - cannonballs stored
   there count for ranged setups.
 - **Rune pouch**: the runes inside your rune pouch (divine or plain)
