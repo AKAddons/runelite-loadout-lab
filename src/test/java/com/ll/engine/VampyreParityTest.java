@@ -71,7 +71,7 @@ class VampyreParityTest {
 	private static Result calc(Mob monster, Style style, Levels levels, PrayerBonuses prayers,
 		Spell spell, Kit kit) {
 		Req request = new Req(monster, style, levels, prayers, spell, 0,
-			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 1);
+			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 1);
 		return new Calc().calculate(request, kit);
 	}
 
@@ -195,8 +195,8 @@ class VampyreParityTest {
 		Owned both = new Owned(Map.of(4151, 1, EFARITAY, 1), true);
 		Req request = new Req(monster(JUVINATE), Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.OWNED_ONLY, true, false, both,
-			RequirementProfile.MAXED, 5);
-		List<Result> sets = new LoadoutOptimizer().optimize(data, request);
+			Profile.MAXED, 5);
+		List<Result> sets = new Optimizer().optimize(data, request);
 		assertFalse(sets.isEmpty(), "the ring makes the whip work");
 		Gear ring = sets.get(0).getKit().get(Slot.RING);
 		assertNotNull(ring, "the set wears a ring");
@@ -204,8 +204,8 @@ class VampyreParityTest {
 		assertEquals("Abyssal whip", sets.get(0).getKit().weapon().getName());
 		Req whipOnly = new Req(monster(JUVINATE), Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.OWNED_ONLY, true, false,
-			new Owned(Map.of(4151, 1), true), RequirementProfile.MAXED, 5);
-		assertTrue(new LoadoutOptimizer().optimize(data, whipOnly).isEmpty(), "and nothing works without it");
+			new Owned(Map.of(4151, 1), true), Profile.MAXED, 5);
+		assertTrue(new Optimizer().optimize(data, whipOnly).isEmpty(), "and nothing works without it");
 	}
 
 	@Test
@@ -213,8 +213,8 @@ class VampyreParityTest {
 	void ringPoolKeepsEfaritay() {
 		Req request = new Req(monster(SENTINEL), Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		assertTrue(new LoadoutOptimizer().preparePools(data, request).slotCandidates.get(Slot.RING).stream()
+			Owned.EMPTY, Profile.MAXED, 1);
+		assertTrue(new Optimizer().preparePools(data, request).slotCandidates.get(Slot.RING).stream()
 			.anyMatch(g -> g != null && g.getId() == EFARITAY));
 	}
 }

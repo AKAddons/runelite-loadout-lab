@@ -10,7 +10,7 @@ import com.ll.engine.MultiTool;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -60,7 +60,7 @@ class MultiToolsTest {
 		p.multiView = multiView;
 		p.multiStack = stack;
 		service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, new Owned(owned, true), 1, p,
+			Profile.MAXED, new Owned(owned, true), 1, p,
 			Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
 			Collections.<Integer>emptySet(), result -> {
 				out.set(result);
@@ -109,12 +109,12 @@ class MultiToolsTest {
 		Map<String, Service.Pick> tools = tools(compute("greater nechryael", kit(true, true, true), true));
 		assertNotNull(tools, "the multi tools ride the results");
 		assertEquals(4, tools.size(), "barrage, chins, venator and Hallowfell (ISS-01M5TPEWE9AQM3B55ZH02PHGE4)");
-		assertEquals(MultiTool.HALLOWFELL_SWORD, tools.get(MultiTool.HALLOWFELL.key).overallBest.getKit().get(Slot.WEAPON).getId(), "the ceiling wields Hallowfell");
+		assertEquals(MultiTool.HALLOWFELL_SWORD, tools.get(MultiTool.HALLOWFELL.key).overall.getKit().get(Slot.WEAPON).getId(), "the ceiling wields Hallowfell");
 		Service.Pick barrage = tools.get(MultiTool.BARRAGE.key);
 		assertEquals("Ice Barrage", barrage.owned.get(0).getSpellName(), "a maxed mage barrages");
 		assertEquals(BLACK_CHIN, tools.get(MultiTool.CHINS.key).owned.get(0).getKit().get(Slot.WEAPON).getId());
 		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).owned.get(0).getKit().get(Slot.WEAPON).getId());
-		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).overallBest.getKit().get(Slot.WEAPON).getId(), "the ceiling wears it too");
+		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).overall.getKit().get(Slot.WEAPON).getId(), "the ceiling wears it too");
 	}
 
 	@Test
@@ -123,7 +123,7 @@ class MultiToolsTest {
 		Map<String, Service.Pick> tools = tools(compute("greater nechryael", kit(true, false, true), true));
 		assertNotNull(tools);
 		assertTrue(tools.get(MultiTool.VENATOR.key).owned.isEmpty(), "no venator bow, no Yours row");
-		assertNotNull(tools.get(MultiTool.VENATOR.key).overallBest);
+		assertNotNull(tools.get(MultiTool.VENATOR.key).overall);
 		assertFalse(tools.get(MultiTool.CHINS.key).owned.isEmpty());
 	}
 

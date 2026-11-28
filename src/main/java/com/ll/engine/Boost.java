@@ -8,7 +8,7 @@ package com.ll.engine;
 // a(ttack) s(trength) d(efence) r(anged) m(agic). Magic potion's flat +4 is
 // encoded as factor 0.0, which makes floor(4 + level * 0.0) exactly 4.
 @lombok.AllArgsConstructor
-public enum BoostProfile {
+public enum Boost {
 NONE("No boosts", 0, 0, ""), LIVE_CURRENT("Current boosted levels", 0, 0, ""),
 // Label deliberately avoids " + " - the assumes chips split on it.
 F2P_COMBAT("Attack & strength potions", 3, 0.10, "as"), SUPER_COMBAT("Super combat", 5, 0.15, "asd"),

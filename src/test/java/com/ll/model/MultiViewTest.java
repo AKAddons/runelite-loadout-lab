@@ -57,7 +57,7 @@ class MultiViewTest {
 	@DisplayName("at a stack of three the tools replace the styles: area x3, the chain by its bounce factor")
 	void stackOfThree() {
 		List<Object> mobs = page();
-		CommandEngine.multiView(mobs, 3);
+		Engine.multiView(mobs, 3);
 		Map<String, Object> styles = styles(mobs);
 		assertEquals(List.of("barrage", "venator"), new ArrayList<>(styles.keySet()));
 		Map<?, ?> barrage = (Map<?, ?>) styles.get("barrage");
@@ -76,14 +76,14 @@ class MultiViewTest {
 	@DisplayName("a stack of one leaves every number per target, and a mob without tools keeps its styles")
 	void stackOfOneAndNoTools() {
 		List<Object> mobs = page();
-		CommandEngine.multiView(mobs, 1);
+		Engine.multiView(mobs, 1);
 		Map<?, ?> venator = (Map<?, ?>) styles(mobs).get("venator");
 		assertEquals(4.5, ((Number) venator.get("tabDps")).doubleValue(), 1e-9, "no second target, no bounce");
 		List<Object> plain = new ArrayList<>();
 		Map<String, Object> mob = new LinkedHashMap<>();
 		mob.put("styles", new LinkedHashMap<>(Map.of("melee", tool("", 9.0, 40))));
 		plain.add(mob);
-		CommandEngine.multiView(plain, 3);
+		Engine.multiView(plain, 3);
 		assertEquals(List.of("melee"), new ArrayList<>(styles(plain).keySet()));
 	}
 }

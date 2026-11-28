@@ -48,14 +48,14 @@ public class QuestRewardPoolTest {
 		// Owned: just a whip. With a budget on, the untradeable barrows
 		// gloves (Recipe for Disaster) are obtainable and dominate the
 		// hands slot for melee.
-		Result best = new LoadoutOptimizer()
+		Result best = new Optimizer()
 			.optimize(data, owned(Map.of(WHIP, 1), 100_000)).get(0);
 		Assert.assertEquals("Barrows gloves", handsName(best));
 	}
 
 	@Test
 	public void withoutABudgetQuestRewardsStayOutOfAnOwnedOnlySearch() {
-		Result best = new LoadoutOptimizer()
+		Result best = new Optimizer()
 			.optimize(data, owned(Map.of(WHIP, 1), 0)).get(0);
 		Assert.assertNotEquals("Barrows gloves", handsName(best));
 	}
@@ -67,7 +67,7 @@ public class QuestRewardPoolTest {
 		// Isles, ~50k on the GE) must still surface, and the total
 		// purchase cost must stay within the 1 gp budget - proof its
 		// price was never charged.
-		Result best = new LoadoutOptimizer()
+		Result best = new Optimizer()
 			.optimize(data, owned(Map.of(WHIP, 1), 1)).get(0);
 		Gear head = best.getKit().get(Slot.HEAD);
 		Assert.assertNotNull(head);
@@ -79,7 +79,7 @@ public class QuestRewardPoolTest {
 	public void anExcludedQuestRewardStaysOut() {
 		Req req = owned(Map.of(WHIP, 1), 100_000)
 			.withExcludedItems(Set.of(BARROWS_GLOVES));
-		Result best = new LoadoutOptimizer().optimize(data, req).get(0);
+		Result best = new Optimizer().optimize(data, req).get(0);
 		Assert.assertNotEquals("Barrows gloves", handsName(best));
 	}
 }

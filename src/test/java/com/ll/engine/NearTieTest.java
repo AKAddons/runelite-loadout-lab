@@ -47,11 +47,11 @@ public class NearTieTest {
 		}
 		owned.put(item(data, "Fire cape", "Normal").getId(), 1);
 		// The report's assumptions: Piety (no Zeal) + Divine super combat.
-		Levels boosted = Levels.MAXED.boosted(BoostProfile.DIVINE_SUPER_COMBAT, Levels.MAXED);
+		Levels boosted = Levels.MAXED.boosted(Boost.DIVINE_SUPER_COMBAT, Levels.MAXED);
 		Req request = TestRequests.of(ezekiel, Style.MELEE, boosted,
 			PrayerBonuses.bestAvailable(boosted, new Prayers(true, false, false, true, false)), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, new Owned(owned, true), 1);
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		// Everything is owned: the search hands the polish a set that cost
 		// nothing to buy (the raw calculator prices every piece).
 		Result start = new Calc().calculate(request, new Kit(worn)).withPurchaseCost(0);
@@ -70,7 +70,7 @@ public class NearTieTest {
 				Req request = TestRequests.of(mob, style, Levels.MAXED,
 					PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD, true, false,
 					Owned.EMPTY, 1);
-				LoadoutOptimizer optimizer = new LoadoutOptimizer();
+				Optimizer optimizer = new Optimizer();
 				java.util.List<Result> best = optimizer.optimize(data, request);
 				if (best.isEmpty()) {
 					continue;

@@ -4,7 +4,7 @@ import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
 import com.ll.engine.Result;
 import com.ll.engine.Kit;
-import com.ll.engine.LoadoutOptimizer;
+import com.ll.engine.Optimizer;
 import com.ll.engine.Mechanics;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
@@ -48,7 +48,7 @@ class TfaStipulationsTest {
 		Req request = TestRequests.of(mob, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD,
 			true, false, Owned.EMPTY, 3);
-		return new LoadoutOptimizer().optimize(data, request);
+		return new Optimizer().optimize(data, request);
 	}
 
 	@Test

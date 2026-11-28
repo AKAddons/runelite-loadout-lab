@@ -32,13 +32,13 @@ class RevenantPoolTest {
 	private static Req request(CandidateMode mode, Owned owned) {
 		return new Req(revDemon, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
-			mode, true, false, owned, RequirementProfile.MAXED, 1);
+			mode, true, false, owned, Profile.MAXED, 1);
 	}
 
 	@Test
 	@DisplayName("game best at revenants reaches for a charged wilderness bow")
 	void gameBestFindsTheWildernessBow() {
-		List<Result> results = new LoadoutOptimizer()
+		List<Result> results = new Optimizer()
 			.optimize(data, request(CandidateMode.ALL_STANDARD, Owned.EMPTY));
 		assertFalse(results.isEmpty());
 
@@ -61,7 +61,7 @@ class RevenantPoolTest {
 		// reached the DPS calculator.
 		Owned owned = new Owned(
 			Map.of(22550, 1, 861, 1, 21326, 100), true);
-		List<Result> results = new LoadoutOptimizer()
+		List<Result> results = new Optimizer()
 			.optimize(data, request(CandidateMode.OWNED_ONLY, owned));
 		assertFalse(results.isEmpty());
 		String weapon = results.get(0).getKit().get(Slot.WEAPON).getNorm();
@@ -74,7 +74,7 @@ class RevenantPoolTest {
 		for (int cap : new int[]{25_000, 5_000_000}) {
 			Req constrained = request(CandidateMode.ALL_STANDARD, Owned.EMPTY)
 				.withMaxTr(3).withRiskBudgetGp(cap);
-			List<Result> results = new LoadoutOptimizer().optimize(data, constrained);
+			List<Result> results = new Optimizer().optimize(data, constrained);
 			assertFalse(results.isEmpty());
 			com.ll.data.Gear neck =
 				results.get(0).getKit().get(Slot.NECK);
@@ -93,7 +93,7 @@ class RevenantPoolTest {
 		Req atGoblin = new Req(
 			data.searchMonsters("goblin", 1).get(0), Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
-			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 1);
+			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 1);
 
 		com.ll.data.Gear ethereum = null;
 		com.ll.data.Gear avarice = null;
@@ -109,10 +109,10 @@ class RevenantPoolTest {
 		assertNotNull(ethereum);
 		assertNotNull(avarice);
 
-		assertTrue(LoadoutOptimizer.candidateScore(atRevs, ethereum, false) > 0,
+		assertTrue(Optimizer.candidateScore(atRevs, ethereum, false) > 0,
 			"ethereum must survive the zero-score prune at revenants");
-		assertTrue(LoadoutOptimizer.candidateScore(atRevs, avarice, false)
-			> LoadoutOptimizer.candidateScore(atGoblin, avarice, false) + 4_000,
+		assertTrue(Optimizer.candidateScore(atRevs, avarice, false)
+			> Optimizer.candidateScore(atGoblin, avarice, false) + 4_000,
 			"avarice gets its boost only at revenants");
 	}
 }

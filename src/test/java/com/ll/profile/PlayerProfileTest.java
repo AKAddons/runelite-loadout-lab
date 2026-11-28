@@ -2,7 +2,7 @@ package com.ll.profile;
 
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.Skill;
@@ -16,7 +16,7 @@ public class PlayerProfileTest {
 			new Levels(75, 80, 70, 85, 77, 52, 82),
 			new Levels(80, 85, 70, 89, 77, 52, 82),
 			new Prayers(true, false, true, false, false),
-			new RequirementProfile(Map.of(Skill.ATTACK, 75, Skill.SLAYER, 60),
+			new Profile(Map.of(Skill.ATTACK, 75, Skill.SLAYER, 60),
 				Set.of("Dragon Slayer I", "Monkey Madness I")),
 			Map.of(4151, 1, 11832, 1, 12934, 5000),
 			true);
@@ -43,7 +43,7 @@ public class PlayerProfileTest {
 	@Test
 	public void aMockUserWithABankDrivesOwnedResults() throws Exception {
 		PlayerProfile mock = new PlayerProfile(Levels.MAXED, Levels.MAXED,
-			Prayers.ALL, RequirementProfile.MAXED,
+			Prayers.ALL, Profile.MAXED,
 			Map.of(4151, 1, 1712, 1), true);
 		java.nio.file.Path file = java.nio.file.Files.createTempFile("profile", ".json");
 		java.nio.file.Files.writeString(file, mock.toJson());

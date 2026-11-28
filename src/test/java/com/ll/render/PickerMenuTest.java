@@ -29,15 +29,15 @@ import static org.mockito.Mockito.mock;
 class PickerMenuTest {
 	private static Map<String, Object> page(String prayerPick, String boostPick) {
 		Map<String, Object> params = new LinkedHashMap<>();
-		Map<String, Object> prayerPicks = new LinkedHashMap<>();
+		Map<String, Object> prays = new LinkedHashMap<>();
 		Map<String, Object> boostPicks = new LinkedHashMap<>();
 		if (prayerPick != null) {
-			prayerPicks.put("melee", prayerPick);
+			prays.put("melee", prayerPick);
 		}
 		if (boostPick != null) {
 			boostPicks.put("melee", boostPick);
 		}
-		params.put("prayerPicks", prayerPicks);
+		params.put("prayerPicks", prays);
 		params.put("boostPicks", boostPicks);
 		Map<String, Object> entry = new LinkedHashMap<>();
 		entry.put("params", params);

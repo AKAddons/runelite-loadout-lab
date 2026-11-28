@@ -2,8 +2,8 @@ package com.ll.engine;
 
 import com.ll.data.DataService;
 import com.ll.data.Slot;
-import com.ll.data.MonsterDefences;
-import com.ll.data.MonsterOffence;
+import com.ll.data.Defences;
+import com.ll.data.Offence;
 import com.ll.data.Mob;
 import java.util.EnumMap;
 import java.util.List;
@@ -37,7 +37,7 @@ class IncomingDefenceRollTest {
 	void magicDefenceLevel() {
 		// Magic 99, Defence 70: 69 + 21 + 8 = 98 -> roll 98 * 64 = 6272.
 		Mob mage = new Mob(1, "Test mage", "", 300, 255, 1, 1, 200, 0,
-			MonsterDefences.ZERO, new MonsterOffence(1, 1, 1, 200, 0, 0, 0, 0, 0, 0, 4,
+			Defences.ZERO, new Offence(1, 1, 1, 200, 0, 0, 0, 0, 0, 0, 4,
 				List.of("Magic")),
 			java.util.Collections.emptyList(), false, "", 0);
 		// Npc roll (200+9)*64 = 13376 > 6272: acc = 1 - 6274/(2*13377).

@@ -47,7 +47,7 @@ class CannonKitTest {
 		cannonCells.clear();
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(m, p, onDone) -> {
 			},
 			link);

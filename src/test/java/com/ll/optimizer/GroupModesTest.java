@@ -14,7 +14,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import com.ll.optimizer.Service.OptimizeMode;
 import com.ll.optimizer.Service.Pick;
 import java.util.ArrayList;
@@ -65,7 +65,7 @@ class GroupModesTest {
 				.findFirst().get());
 		Map<Integer, Integer> bank = new HashMap<>();
 		for (Slot slot : Slot.values()) {
-			for (Gear g : data.getGearItems(slot)) {
+			for (Gear g : data.items(slot)) {
 				if (BANK.contains(g.norm)) bank.put(g.id, 1);
 			}
 		}
@@ -78,7 +78,7 @@ class GroupModesTest {
 				p.optimizeMode = mode.name();
 				CountDownLatch done = new CountDownLatch(1);
 				AtomicReference<Service.RosterResult> out = new AtomicReference<>();
-				service.bestPerStyleAcross(moons, LV, LV, Prayers.ALL, RequirementProfile.MAXED, owned, 1, p,
+				service.bestPerStyleAcross(moons, LV, LV, Prayers.ALL, Profile.MAXED, owned, 1, p,
 					Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), Collections.emptyMap(),
 					Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(),
 					Collections.<Integer>emptySet(), result -> {
@@ -185,7 +185,7 @@ class GroupModesTest {
 	private static Service.Context tanky(Service service) {
 		ComputeParams p = new ComputeParams();
 		p.optimizeMode = TANKY.name();
-		return service.buildContext(LV, LV, Prayers.ALL, RequirementProfile.MAXED, owned, 1, p,
+		return service.buildContext(LV, LV, Prayers.ALL, Profile.MAXED, owned, 1, p,
 			Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), Collections.emptyMap(),
 			Collections.emptyMap(), Collections.<Integer>emptySet());
 	}
@@ -197,7 +197,7 @@ class GroupModesTest {
 
 	private static Gear item(String name) {
 		for (Slot slot : Slot.values()) {
-			for (Gear g : data.getGearItems(slot)) {
+			for (Gear g : data.items(slot)) {
 				if (g.norm.equals(name)) return g;
 			}
 		}

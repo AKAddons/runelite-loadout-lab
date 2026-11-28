@@ -41,7 +41,7 @@ class RosterReorderTest {
 	@DisplayName("a roster row moves up or down, the lens follows it, and undo puts it back")
 	void moveUpAndDown() {
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CaptureLink());
@@ -78,7 +78,7 @@ class RosterReorderTest {
 		java.util.concurrent.atomic.AtomicInteger searches = new java.util.concurrent.atomic.AtomicInteger();
 		PageState state = new PageState();
 		CapturePages link = new CapturePages();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> searches.incrementAndGet(),
 			link);
 		engine.setStoreOps(new TestStoreOps());

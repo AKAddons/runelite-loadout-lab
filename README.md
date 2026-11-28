@@ -99,9 +99,10 @@ Rune Nexus Group's short shows the plugin in use:
   nest storage) can be counted as owned by name, or imported from the
   Dude, Where's My Stuff plugin (togglable under the plugin's settings,
   in the Connections section).
-  Turn on **Full costume sets only** (Defaults section) and a piece in
-  the costume room counts only when you own its whole set - an Ultimate
-  Ironman cannot take a piece out before the full set has been deposited.
+  On an Ultimate Ironman a piece in the costume room counts only when
+  you own its whole set - you cannot take a piece out before the full
+  set has been deposited. Nothing to turn on: the plugin sees the
+  account type.
 
 ## Getting started
 

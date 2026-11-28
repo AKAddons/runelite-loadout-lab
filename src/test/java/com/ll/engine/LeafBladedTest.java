@@ -44,7 +44,7 @@ class LeafBladedTest {
 		Req request = new Req(monster,
 			Style.MELEE, Levels.MAXED, PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, true,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, weapon);
 		return new Calc().calculate(request, new Kit(gear));
@@ -75,8 +75,8 @@ class LeafBladedTest {
 			Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, true,
-			Owned.EMPTY, RequirementProfile.MAXED, 3);
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+			Owned.EMPTY, Profile.MAXED, 3);
+		List<Result> results = new Optimizer().optimize(data, request);
 		assertFalse(results.isEmpty());
 		assertEquals("leaf-bladed battleaxe",
 			results.get(0).getKit().weapon().getNorm(),

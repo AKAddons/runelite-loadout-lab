@@ -37,7 +37,7 @@ static {
 
 
 public static boolean isWilderness(Mob monster) {
-    return monster != null && monster.isWildernessMonster();
+    return monster != null && monster.isWilderness();
 }
 
 // True when the monster exists nowhere but the Wilderness.

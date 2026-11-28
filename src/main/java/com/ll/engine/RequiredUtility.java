@@ -18,13 +18,13 @@ static final int SUFFERING_I_UNCHARGED = 19710;
 static final int ECHO_BOOTS = 28945;
 
 // Satisfying item id -> the owned id that grants access to it.
-static final Map<Integer, Integer> RECOIL_ACCESS = new LinkedHashMap<>();
+static final Map<Integer, Integer> RECOIL = new LinkedHashMap<>();
 
 static {
-    RECOIL_ACCESS.put(SUFFERING_I_RECOIL, SUFFERING_I_UNCHARGED);
-    RECOIL_ACCESS.put(SUFFERING_RECOIL, SUFFERING_UNCHARGED);
-    RECOIL_ACCESS.put(ECHO_BOOTS, ECHO_BOOTS);
-    RECOIL_ACCESS.put(RING_OF_RECOIL, RING_OF_RECOIL);
+    RECOIL.put(SUFFERING_I_RECOIL, SUFFERING_I_UNCHARGED);
+    RECOIL.put(SUFFERING_RECOIL, SUFFERING_UNCHARGED);
+    RECOIL.put(ECHO_BOOTS, ECHO_BOOTS);
+    RECOIL.put(RING_OF_RECOIL, RING_OF_RECOIL);
 }
 
 
@@ -33,14 +33,14 @@ static boolean requiresRecoil(Mob monster) {
 }
 
 public static boolean hasRecoil(Kit kit) {
-    for (Gear item : kit.getGear().values()) if (item != null && RECOIL_ACCESS.containsKey(item.id)) return true;
+    for (Gear item : kit.getGear().values()) if (item != null && RECOIL.containsKey(item.id)) return true;
     return false;
 }
 
 // Recoil items this request may equip, best-first preference.
 static List<Gear> recoilCandidates(Tables data, Req request) {
     List<Gear> result = new ArrayList<>();
-    for (var entry : RECOIL_ACCESS.entrySet()) {
+    for (var entry : RECOIL.entrySet()) {
         Gear item = data.getGear(entry.getKey());
         if (item == null || request.isExcluded(item.id) || !request.rp.canEquip(item.requirements)) continue;
         boolean accessible = request.candidateMode == CandidateMode.ALL_STANDARD

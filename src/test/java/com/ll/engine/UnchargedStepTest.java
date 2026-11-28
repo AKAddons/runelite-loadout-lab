@@ -72,13 +72,13 @@ class UnchargedStepTest {
 		}
 		Req request = new Req(spectre, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0, CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 3);
+			new Owned(owned, true), Profile.MAXED, 3);
 		Result shown = new Calc().calculate(request, new Kit(g));
-		List<Integer> swaps = new LoadoutOptimizer().slotSwaps(data, request, shown, Slot.WEAPON).stream()
+		List<Integer> swaps = new Optimizer().slotSwaps(data, request, shown, Slot.WEAPON).stream()
 			.map(r -> r.getKit().weapon().getId()).collect(Collectors.toList());
 		assertTrue(swaps.contains(OBLIGATOR_CHARGED), "the charged Obligator is a swap");
 		assertFalse(swaps.contains(OBLIGATOR_UNCHARGED), "the uncharged one is never a step");
-		for (Result swap : new LoadoutOptimizer().slotSwaps(data, request, shown, Slot.WEAPON)) {
+		for (Result swap : new Optimizer().slotSwaps(data, request, shown, Slot.WEAPON)) {
 			assertFalse(swap.getKit().weapon().getVer().contains("uncharged"),
 				"no uncharged weapon anywhere on the strip: " + swap.getKit().weapon().getName());
 		}

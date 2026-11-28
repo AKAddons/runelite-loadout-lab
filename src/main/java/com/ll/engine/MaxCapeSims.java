@@ -29,7 +29,7 @@ public static Set<Integer> ids(Tables data, IntPredicate owns) {
 }
 
 // Whether these requirements wear the max cape (a maxed account, or the sim's waiver).
-public static boolean wearable(Tables data, RequirementProfile requirements) {
+public static boolean wearable(Tables data, Profile requirements) {
     Gear max = cape(data, "max cape");
     return max != null && requirements.canWear(max);
 }
@@ -42,14 +42,14 @@ public static Set<Integer> bases(Tables data) {
     Set<Integer> out = new HashSet<>();
     for (var combo : COMBOS.entrySet()) {
         if (cape(data, combo.getValue()) == null) continue;
-        for (Gear item : data.getGearItems(Slot.CAPE)) if (item.norm.equals(combo.getKey())) out.add(item.id);
+        for (Gear item : data.items(Slot.CAPE)) if (item.norm.equals(combo.getKey())) out.add(item.id);
     }
     return out;
 }
 
 // The wearable row of a cape by name (not a broken or locked twin).
 static Gear cape(Tables data, String name) {
-    for (Gear item : data.getGearItems(Slot.CAPE)) {
+    for (Gear item : data.items(Slot.CAPE)) {
         String version = item.ver;
         if (item.norm.equals(name) && item.standardGear && !data.isVariant(item.id)
             && !version.contains("broken") && !version.contains("locked")) {

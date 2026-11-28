@@ -5,7 +5,7 @@ import lombok.*;
 import com.ll.data.*;
 import static com.ll.data.Json.text;
 import java.util.*;
-import com.ll.engine.BossIncomingOverrides.*;
+import com.ll.engine.BossOverrides.*;
 import com.ll.data.MaxHits.Family;
 import static com.ll.data.MaxHits.Family.*;
 
@@ -52,7 +52,7 @@ public static class Taken {
     // Expected incoming dps with NO protection prayer running.
     public double unprayed;
     // What the boss heals per second off this set (0 where nothing heals).
-    public double healDps;
+    public double healing;
     // The prayer to run, e.g. "Protect from Missiles", or null.
     public String protectPrayer;
     public List<StyleThreat> threats;
@@ -71,11 +71,11 @@ public static class Taken {
         this(tot, unprayed, 0, protectPrayer, threats, overrideNote, coverage, gaps);
     }
 
-    Taken(double tot, double unprayed, double healDps, String protectPrayer,
+    Taken(double tot, double unprayed, double healing, String protectPrayer,
         List<StyleThreat> threats, String overrideNote, String coverage, List<String> gaps) {
         this.tot = tot;
         this.unprayed = unprayed;
-        this.healDps = healDps;
+        this.healing = healing;
         this.protectPrayer = protectPrayer;
         this.threats = threats;
         fullyModeled = gaps.isEmpty() && !NONE.equals(coverage);
@@ -165,24 +165,24 @@ static class Prepared {
     // The beam's constants: the request's mob at the levels its prayer defends with.
     static Prepared of(Req r) {
         int[] dm = PrayerBonuses.defending(r.style, r.prayers.nameFor(r.style), r.levels.defence, r.levels.magic);
-        return new Prepared(r.monster, BossIncomingOverrides.overridesFor(r.monster), dm[0], dm[1], r.afire);
+        return new Prepared(r.monster, BossOverrides.overridesFor(r.monster), dm[0], dm[1], r.afire);
     }
 
     Prepared(Mob monster, BossOverride override, int defenceLevel, int ml, int afire) {
-        revenant = monster.isRevenantMonster();
+        revenant = monster.isRevenant();
         this.afire = afire;
         int fire = -1;
         Map<String, int[]> fl = null;
         this.defenceLevel = defenceLevel;
         magicEffective = magicEffectiveLevel(defenceLevel, ml);
-        MonsterOffence off = monster.offence;
+        Offence off = monster.offence;
         // An entry with no attacks (a downtime or uptime alone) keeps the
         // corpus styles as the damage model.
         overridden = override != null && !override.attacks.isEmpty();
         int st = off.speedTicks;
         // An unpriced boss (the wiki lists its styles but no max hits) has
         // no attacks here either, as calculate() answers 0 with the reason.
-        List<String> styles = BossIncomingOverrides.unpricedReason(monster) != null ? List.of() : off.styles;
+        List<String> styles = BossOverrides.unpricedReason(monster) != null ? List.of() : off.styles;
         List<Attack> attacks = overridden ? override.attacks : null;
         int n = overridden ? attacks.size() : styles.size();
         kinds = new int[n];
@@ -287,7 +287,7 @@ static class Prepared {
     // set (a protective shield worn) and the antifire assumed, or null.
     int[] dragonfireRow(Kit kit) {
         if (dragonfire < 0) return null;
-        boolean shield = DragonfireRules.isProtectiveShield(kit.get(Slot.SHIELD));
+        boolean shield = Dragonfire.wards(kit.get(Slot.SHIELD));
         String potion = afire == 2 ? "super" : afire == 1 ? "antifire" : "";
         return layers.get(shield ? (potion.isEmpty() ? "shield" : "shield+" + potion) : potion.isEmpty() ? "none" : potion);
     }
@@ -484,7 +484,7 @@ static class Prepared {
 }
 
 // The mean of clamp(factor x d, min, max) over a uniform 0..max roll.
-static double meanHeal(BossIncomingOverrides.Heal heal, int maxHit) {
+static double meanHeal(BossOverrides.Heal heal, int maxHit) {
     double sum = 0;
     for (int d = 0; d <= maxHit; d++) sum += min(heal.max, max(heal.min, heal.factor * d));
     return sum / (maxHit + 1);
@@ -538,7 +538,7 @@ static int kindOf(String rs) {
     }
 }
 
-static int attackRollFor(int kind, MonsterOffence off) {
+static int attackRollFor(int kind, Offence off) {
     Family family = familyOf(kind);
     return family == MELEE ? npcRoll(off.attackLevel, off.attackBonus)
         : family == RANGED ? npcRoll(off.rangedLevel, off.rangedBonus)
@@ -569,7 +569,7 @@ static boolean singleFamily(List<String> styles) {
 }
 
 // Sheet styles the model can price: a known kind at a known speed.
-static int modeledCount(List<String> styles, MonsterOffence off) {
+static int modeledCount(List<String> styles, Offence off) {
     int modeled = 0;
     for (String style : styles) if (kindOf(style) >= 0 && off.speedTicks > 0) modeled++;
     return modeled;
@@ -578,7 +578,7 @@ static int modeledCount(List<String> styles, MonsterOffence off) {
 // The wiki's listed max for this kind's family (or the unlabelled one
 // when the monster attacks in one family only), else the formula -
 // the formula misses magic and str-0 sheets badly (Vardorvis 1 vs 37).
-static int maxHitFor(int kind, MonsterOffence off, boolean singleFamily) {
+static int maxHitFor(int kind, Offence off, boolean singleFamily) {
     Family family = familyOf(kind);
     if (family != null) {
         MaxHits listed = off.listedMaxHits;
@@ -630,11 +630,11 @@ static double accuracyOfKind(int kind, int ar, Stats def, int defenceLevel, int 
 public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, int afire) {
     // Bracelet of ethereum (charged): revenants deal NO damage while it
     // is worn - an absolute rule that outranks every other model.
-    if (monster.isRevenantMonster() && wearsChargedEthereum(kit)) return new Taken(0, 0, null, List.of(), text("bracelet.ethereum"), FULL, List.of());
+    if (monster.isRevenant() && wearsChargedEthereum(kit)) return new Taken(0, 0, null, List.of(), text("bracelet.ethereum"), FULL, List.of());
     // The wiki cannot price it yet: say why instead of a bare "?".
-    String unpriced = BossIncomingOverrides.unpricedReason(monster);
+    String unpriced = BossOverrides.unpricedReason(monster);
     if (unpriced != null) return new Taken(0, 0, null, List.of(), unpriced, NONE, List.of());
-    return new Prepared(monster, BossIncomingOverrides.overridesFor(monster), defenceLevel, ml, afire) .result(kit);
+    return new Prepared(monster, BossOverrides.overridesFor(monster), defenceLevel, ml, afire) .result(kit);
 }
 
 static boolean wearsChargedEthereum(Kit kit) {

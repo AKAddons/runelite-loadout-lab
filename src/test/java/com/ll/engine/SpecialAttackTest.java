@@ -40,7 +40,7 @@ public class SpecialAttackTest {
 			true,
 			false,
 			Owned.EMPTY,
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			1);
 	}
 
@@ -56,7 +56,7 @@ public class SpecialAttackTest {
 	public void voidwakerSpecAveragesExactlyTheMaxHit() {
 		Gear voidwaker = byName("Voidwaker");
 		Result base = calculate(Style.MELEE, voidwaker);
-		SpecialAttack spec = SpecialAttack.match(voidwaker, Style.MELEE);
+		Special spec = Special.match(voidwaker, Style.MELEE);
 		Assert.assertNotNull(spec);
 		// Guaranteed hit, uniform 50-150% of max: the mean IS the max hit,
 		// independent of the target's defence.
@@ -68,7 +68,7 @@ public class SpecialAttackTest {
 	public void dragonDaggerSpecBeatsTwoUnboostedHits() {
 		Gear dagger = byName("Dragon dagger");
 		Result base = calculate(Style.MELEE, dagger);
-		SpecialAttack spec = SpecialAttack.match(dagger, Style.MELEE);
+		Special spec = Special.match(dagger, Style.MELEE);
 		Assert.assertNotNull(spec);
 		// Two hits, both accuracy and damage boosted 15%: strictly better
 		// than two normal expected hits.
@@ -79,7 +79,7 @@ public class SpecialAttackTest {
 	@Test
 	public void clawsCascadeApproachesOneAndAHalfMaxAtGuaranteedAccuracy() {
 		Gear claws = byName("Dragon claws");
-		SpecialAttack spec = SpecialAttack.match(claws, Style.MELEE);
+		Special spec = Special.match(claws, Style.MELEE);
 		Assert.assertNotNull(spec);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, claws);
@@ -93,8 +93,8 @@ public class SpecialAttackTest {
 
 	@Test
 	public void magicShortbowImbuedCostsLessThanRegular() {
-		SpecialAttack imbued = SpecialAttack.match(byName("Magic shortbow (i)"), Style.RANGED);
-		SpecialAttack regular = SpecialAttack.match(byName("Magic shortbow"), Style.RANGED);
+		Special imbued = Special.match(byName("Magic shortbow (i)"), Style.RANGED);
+		Special regular = Special.match(byName("Magic shortbow"), Style.RANGED);
 		Assert.assertNotNull(imbued);
 		Assert.assertNotNull(regular);
 		Assert.assertEquals(50, imbued.getEnergyCost());
@@ -103,9 +103,9 @@ public class SpecialAttackTest {
 
 	@Test
 	public void specWeaponsOnlyMatchTheirOwnStyle() {
-		Assert.assertNull(SpecialAttack.match(byName("Dragon dagger"), Style.RANGED));
-		Assert.assertNull(SpecialAttack.match(byName("Dark bow"), Style.MELEE));
-		Assert.assertNull(SpecialAttack.match(byName("Abyssal whip"), Style.MELEE));
+		Assert.assertNull(Special.match(byName("Dragon dagger"), Style.RANGED));
+		Assert.assertNull(Special.match(byName("Dark bow"), Style.MELEE));
+		Assert.assertNull(Special.match(byName("Abyssal whip"), Style.MELEE));
 	}
 
 	/**
@@ -123,9 +123,9 @@ public class SpecialAttackTest {
 	@Test
 	public void sunspearSpecDealsExactlySeventyPercentOfMaxOnAHit() {
 		Gear sunspear = byName("Sunspear");
-		SpecialAttack spec = SpecialAttack.match(sunspear, Style.MELEE);
+		Special spec = Special.match(sunspear, Style.MELEE);
 		Assert.assertNotNull(spec);
-		Assert.assertEquals(SpecialAttack.Kind.FIXED_FRACTION, spec.getKind());
+		Assert.assertEquals(Special.Kind.FIXED_FRACTION, spec.getKind());
 		// Guaranteed accuracy: a hit is always exactly 70% of max, no damage roll.
 		Assert.assertEquals(0.70 * 40,
 			spec.expectedDamage(fabricated(sunspear, 40, 1_000_000_000L, 1L), null, Levels.MAXED), 1e-5);
@@ -137,9 +137,9 @@ public class SpecialAttackTest {
 	@Test
 	public void crimsonKistenLandsAllFourRollsAtGuaranteedAccuracyForOneAndAHalfMax() {
 		Gear kisten = byName("Crimson kisten");
-		SpecialAttack spec = SpecialAttack.match(kisten, Style.MELEE);
+		Special spec = Special.match(kisten, Style.MELEE);
 		Assert.assertNotNull(spec);
-		Assert.assertEquals(SpecialAttack.Kind.MULTI_ROLL_TIERED, spec.getKind());
+		Assert.assertEquals(Special.Kind.MULTI_ROLL_TIERED, spec.getKind());
 		// k = 4 tier: uniform 130-170% of max, mean (0.7 + 0.8) * max.
 		Assert.assertEquals(1.5 * 40,
 			spec.expectedDamage(fabricated(kisten, 40, 1_000_000_000L, 1L), null, Levels.MAXED), 1e-5);
@@ -148,7 +148,7 @@ public class SpecialAttackTest {
 	@Test
 	public void crimsonKistenDealsNothingWhenEveryRollMisses() {
 		Gear kisten = byName("Crimson kisten");
-		SpecialAttack spec = SpecialAttack.match(kisten, Style.MELEE);
+		Special spec = Special.match(kisten, Style.MELEE);
 		Assert.assertNotNull(spec);
 		Assert.assertEquals(0.0,
 			spec.expectedDamage(fabricated(kisten, 40, 0L, 1L), null, Levels.MAXED), 1e-9);
@@ -157,7 +157,7 @@ public class SpecialAttackTest {
 	@Test
 	public void crimsonKistenMidAccuracyMatchesTheBinomialClosedForm() {
 		Gear kisten = byName("Crimson kisten");
-		SpecialAttack spec = SpecialAttack.match(kisten, Style.MELEE);
+		Special spec = Special.match(kisten, Style.MELEE);
 		Assert.assertNotNull(spec);
 		// p = 0.5 exactly: sum over k of C(4,k) p^k (1-p)^(4-k) (0.7 + 0.2k) max
 		// = (4*0.9 + 6*1.1 + 4*1.3 + 1*1.5) / 16 * max = 16.9 / 16 * max.
@@ -168,9 +168,9 @@ public class SpecialAttackTest {
 	@Test
 	public void burningClawsFirstCascadeTierAveragesFiveQuartersOfMaxAtGuaranteedAccuracy() {
 		Gear claws = byName("Burning claws");
-		SpecialAttack spec = SpecialAttack.match(claws, Style.MELEE);
+		Special spec = Special.match(claws, Style.MELEE);
 		Assert.assertNotNull(spec);
-		Assert.assertEquals(SpecialAttack.Kind.CASCADE_CLAWS, spec.getKind());
+		Assert.assertEquals(Special.Kind.CASCADE_CLAWS, spec.getKind());
 		Assert.assertEquals(1.25 * 40,
 			spec.expectedDamage(fabricated(claws, 40, 1_000_000_000L, 1L), null, Levels.MAXED), 1e-5);
 	}
@@ -178,7 +178,7 @@ public class SpecialAttackTest {
 	@Test
 	public void burningClawsFullMissStillAveragesOnePointTwo() {
 		Gear claws = byName("Burning claws");
-		SpecialAttack spec = SpecialAttack.match(claws, Style.MELEE);
+		Special spec = Special.match(claws, Style.MELEE);
 		Assert.assertNotNull(spec);
 		// All three rolls miss: 20% 0 / 40% 1 / 40% 2 = 1.2 expected.
 		Assert.assertEquals(1.2,
@@ -188,7 +188,7 @@ public class SpecialAttackTest {
 	@Test
 	public void burningClawsMidAccuracyMatchesTheCascadeClosedForm() {
 		Gear claws = byName("Burning claws");
-		SpecialAttack spec = SpecialAttack.match(claws, Style.MELEE);
+		Special spec = Special.match(claws, Style.MELEE);
 		Assert.assertNotNull(spec);
 		// p = 0.5 exactly: 0.5*1.25*40 + 0.25*1.0*40 + 0.125*0.75*40 + 0.125*1.2.
 		Assert.assertEquals(0.5 * 1.25 * 40 + 0.25 * 40 + 0.125 * 0.75 * 40 + 0.125 * 1.2,
@@ -197,23 +197,23 @@ public class SpecialAttackTest {
 
 	@Test
 	public void newAuditSpecWeaponsResolveFromTheRegistry() {
-		SpecialAttack zgs = SpecialAttack.match(byName("Zamorak godsword"), Style.MELEE);
+		Special zgs = Special.match(byName("Zamorak godsword"), Style.MELEE);
 		Assert.assertNotNull(zgs);
 		Assert.assertEquals("Zamorak godsword", zgs.getDisplayName());
-		Assert.assertEquals(SpecialAttack.Kind.SINGLE, zgs.getKind());
+		Assert.assertEquals(Special.Kind.SINGLE, zgs.getKind());
 		Assert.assertEquals(50, zgs.getEnergyCost());
 
-		SpecialAttack sunspear = SpecialAttack.match(byName("Sunspear"), Style.MELEE);
+		Special sunspear = Special.match(byName("Sunspear"), Style.MELEE);
 		Assert.assertNotNull(sunspear);
 		Assert.assertEquals("Sunspear", sunspear.getDisplayName());
 		Assert.assertEquals(50, sunspear.getEnergyCost());
 
-		SpecialAttack kisten = SpecialAttack.match(byName("Crimson kisten"), Style.MELEE);
+		Special kisten = Special.match(byName("Crimson kisten"), Style.MELEE);
 		Assert.assertNotNull(kisten);
 		Assert.assertEquals("Crimson kisten", kisten.getDisplayName());
 		Assert.assertEquals(50, kisten.getEnergyCost());
 
-		SpecialAttack burningClaws = SpecialAttack.match(byName("Burning claws"), Style.MELEE);
+		Special burningClaws = Special.match(byName("Burning claws"), Style.MELEE);
 		Assert.assertNotNull(burningClaws);
 		Assert.assertEquals("Burning claws", burningClaws.getDisplayName());
 		// 35% since the Summer Sweep-Up gear changes (wiki, 7 August 2026).
@@ -222,12 +222,12 @@ public class SpecialAttackTest {
 
 	@Test
 	public void ornateGraniteMaulSpecCostsFiftyWhileThePlainMaulCostsSixty() {
-		SpecialAttack ornate = SpecialAttack.match(byName("Granite maul (ornate handle)"), Style.MELEE);
-		SpecialAttack plain = SpecialAttack.match(byName("Granite maul"), Style.MELEE);
+		Special ornate = Special.match(byName("Granite maul (ornate handle)"), Style.MELEE);
+		Special plain = Special.match(byName("Granite maul"), Style.MELEE);
 		Assert.assertNotNull(ornate);
 		Assert.assertNotNull(plain);
-		Assert.assertEquals(SpecialAttack.Kind.EXTRA_ATTACK, ornate.getKind());
-		Assert.assertEquals(SpecialAttack.Kind.EXTRA_ATTACK, plain.getKind());
+		Assert.assertEquals(Special.Kind.EXTRA_ATTACK, ornate.getKind());
+		Assert.assertEquals(Special.Kind.EXTRA_ATTACK, plain.getKind());
 		Assert.assertEquals(50, ornate.getEnergyCost());
 		Assert.assertEquals(60, plain.getEnergyCost());
 	}
@@ -235,7 +235,7 @@ public class SpecialAttackTest {
 	@Test
 	public void accursedSceptreSpecBoostsDamageByHalf() {
 		Gear sceptre = byName("Accursed sceptre");
-		SpecialAttack spec = SpecialAttack.match(sceptre, Style.MAGIC);
+		Special spec = Special.match(sceptre, Style.MAGIC);
 		Assert.assertNotNull(spec);
 		// Rolls (2, 0) with the 1.5x accuracy boost give attack roll 3:
 		// hit chance 1 - 2/8 = 0.75 exactly; damage rolls 0..(1.5 * 40).
@@ -246,7 +246,7 @@ public class SpecialAttackTest {
 	@Test
 	public void volatileSpellMaxMatchesTheWikiAnchorsAtEightyFourAndNinetyNineMagic() {
 		Gear staff = byName("Volatile nightmare staff");
-		SpecialAttack spec = SpecialAttack.match(staff, Style.MAGIC);
+		Special spec = Special.match(staff, Style.MAGIC);
 		Assert.assertNotNull(spec);
 		Result sureHit = fabricated(staff, 30, 1_000_000_000L, 1L);
 		// Level 84: spell max min(floor(58*84/99) + 1, 58) = 50; the staff's

@@ -26,7 +26,7 @@ class RuleNamedItemsTest {
     static void load() {
         data = new DataService().load();
         Map<Integer, Integer> bank = new HashMap<>();
-        for (Slot slot : Slot.values()) for (Gear g : data.getGearItems(slot)) bank.put(g.id, 1);
+        for (Slot slot : Slot.values()) for (Gear g : data.items(slot)) bank.put(g.id, 1);
         everything = new Owned(bank, true);
     }
 
@@ -40,7 +40,7 @@ class RuleNamedItemsTest {
 
     private static Req request(Mob mob, Style style) {
         return new Req(mob, style, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
-            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 3);
+            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 3);
     }
 
     private static void hasASet(Mob mob, Rules rules, boolean superAntifire, List<Style> styles) throws Exception {
@@ -51,7 +51,7 @@ class RuleNamedItemsTest {
         Map<Style, Service.Pick> results;
         try {
             var done = new CompletableFuture<Map<Style, Service.Pick>>();
-            service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL, RequirementProfile.MAXED, everything, 1, p,
+            service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL, Profile.MAXED, everything, 1, p,
                 Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0, Collections.<Integer>emptySet(), done::complete);
             results = done.get(5, TimeUnit.MINUTES);
         } finally {
@@ -61,8 +61,8 @@ class RuleNamedItemsTest {
             String label = mob.getName() + " " + style + " " + rules.getRules();
             Service.Pick result = results.get(style);
             assertNotNull(result, label);
-            assertNotNull(result.overallBest, label + ": a best set");
-            assertTrue(rules.holds(result.overallBest.getKit()), label + ": the best set holds, wears " + worn(result.overallBest));
+            assertNotNull(result.overall, label + ": a best set");
+            assertTrue(rules.holds(result.overall.getKit()), label + ": the best set holds, wears " + worn(result.overall));
             assertFalse(result.owned.isEmpty(), label + ": a set of yours");
             assertTrue(rules.holds(result.owned.get(0).getKit()), label + ": your set holds, wears " + worn(result.owned.get(0)));
         }
@@ -106,44 +106,44 @@ class RuleNamedItemsTest {
     void beamReserve() {
         Mob hueycoatl = mob("the hueycoatl");
         Req req = request(hueycoatl, Style.MELEE).withSetRules(CombatAchievements.byId(575).rulesFor(List.of(hueycoatl)));
-        double dps = new LoadoutOptimizer().optimize(data, req).get(0).dps;
+        double dps = new Optimizer().optimize(data, req).get(0).dps;
         assertTrue(dps > 11.2, "dps " + dps);
     }
 
     @Test
     @DisplayName("the pool: a rule's 3 best items join their slot, no weapon joins, and an at-most rule or a plain stat rule brings nothing")
     void thePool() {
-        LoadoutOptimizer optimizer = new LoadoutOptimizer();
+        Optimizer optimizer = new Optimizer();
         Req free = request(mob("the hueycoatl"), Style.MELEE);
         Req hide = free.withSetRules(rule(HIDE, ">=", 2));
         for (Slot slot : List.of(Slot.HEAD, Slot.BODY, Slot.LEGS, Slot.HANDS)) {
-            List<Gear> base = optimizer.candidates(data, free, slot, LoadoutOptimizer.SLOT_LIMIT, null);
-            List<Gear> added = new ArrayList<>(optimizer.candidates(data, hide, slot, LoadoutOptimizer.SLOT_LIMIT, null));
+            List<Gear> base = optimizer.candidates(data, free, slot, Optimizer.SLOT_LIMIT, null);
+            List<Gear> added = new ArrayList<>(optimizer.candidates(data, hide, slot, Optimizer.SLOT_LIMIT, null));
             assertTrue(added.containsAll(base), slot + " keeps its pool");
             added.removeAll(base);
             assertFalse(added.isEmpty(), slot + " gains hide");
             assertTrue(added.size() <= 3, slot + " gains " + added);
             for (Gear item : added) assertEquals(1, Rules.of(item, HIDE), item.name);
-            assertEquals(base, optimizer.candidates(data, free.withSetRules(rule(HIDE, "<", 1)), slot, LoadoutOptimizer.SLOT_LIMIT, null), slot + " under an at-most rule");
-            assertEquals(base, optimizer.candidates(data, free.withSetRules(rule("prayer", ">=", 12)), slot, LoadoutOptimizer.SLOT_LIMIT, null), slot + " under a stat rule");
+            assertEquals(base, optimizer.candidates(data, free.withSetRules(rule(HIDE, "<", 1)), slot, Optimizer.SLOT_LIMIT, null), slot + " under an at-most rule");
+            assertEquals(base, optimizer.candidates(data, free.withSetRules(rule("prayer", ">=", 12)), slot, Optimizer.SLOT_LIMIT, null), slot + " under a stat rule");
         }
-        assertEquals(optimizer.candidates(data, free, Slot.WEAPON, LoadoutOptimizer.WEAPON_LIMIT, null),
-            optimizer.candidates(data, hide, Slot.WEAPON, LoadoutOptimizer.WEAPON_LIMIT, null), "no weapon line joins");
+        assertEquals(optimizer.candidates(data, free, Slot.WEAPON, Optimizer.WEAPON_LIMIT, null),
+            optimizer.candidates(data, hide, Slot.WEAPON, Optimizer.WEAPON_LIMIT, null), "no weapon line joins");
     }
 
     @Test
     @DisplayName("two rules in one slot each keep their own items in the pool")
     void eachRuleInThePool() {
-        LoadoutOptimizer optimizer = new LoadoutOptimizer();
+        Optimizer optimizer = new Optimizer();
         String other = "has:black d'hide";
         Rules both = rule(HIDE, ">=", 1).plus(List.of(new Rules.Rule(other, ">=", 1)));
         Req req = request(mob("the hueycoatl"), Style.MELEE).withSetRules(both);
-        List<Gear> pool = optimizer.candidates(data, req, Slot.BODY, LoadoutOptimizer.SLOT_LIMIT, null);
+        List<Gear> pool = optimizer.candidates(data, req, Slot.BODY, Optimizer.SLOT_LIMIT, null);
         for (String stat : List.of(HIDE, other)) assertTrue(pool.stream().anyMatch(g -> Rules.of(g, stat) > 0), stat);
     }
 
     private static Gear firstOf(Slot slot, String stat) {
-        return data.getGearItems(slot).stream().filter(g -> Rules.of(g, stat) > 0).findFirst().get();
+        return data.items(slot).stream().filter(g -> Rules.of(g, stat) > 0).findFirst().get();
     }
 
     @Test

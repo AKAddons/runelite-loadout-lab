@@ -4,8 +4,8 @@ package com.ll.data;
 import lombok.*;
 
 @AllArgsConstructor
-public class MonsterDefences {
-public static final MonsterDefences ZERO = new MonsterDefences(0, 0, 0, 0, 0, 0, 0, 0, 0);
+public class Defences {
+public static final Defences ZERO = new Defences(0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 int stab;
 int slash;
@@ -18,7 +18,7 @@ int light;
 int standard;
 int heavy;
 
-public MonsterDefences(int stab, int slash, int crush, int magic, int ranged, int light, int standard, int heavy) {
+public Defences(int stab, int slash, int crush, int magic, int ranged, int light, int standard, int heavy) {
     this(stab, slash, crush, magic, ranged, 0, light, standard, heavy);
 }
 

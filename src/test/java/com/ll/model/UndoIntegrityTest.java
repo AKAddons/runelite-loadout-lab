@@ -50,7 +50,7 @@ class UndoIntegrityTest {
 	void undoRestoresTheResultsWithThePage() {
 		CaptureLink link = new CaptureLink();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -80,7 +80,7 @@ class UndoIntegrityTest {
 	void refusedRevertKeepsPhase() {
 		CaptureLink link = new CaptureLink();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -107,7 +107,7 @@ class UndoIntegrityTest {
 	void undoRestoresSeededParams() {
 		CaptureLink link = new CaptureLink();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);

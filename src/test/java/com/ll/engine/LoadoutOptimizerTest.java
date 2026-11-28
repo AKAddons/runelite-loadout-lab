@@ -37,7 +37,7 @@ public class LoadoutOptimizerTest {
 			Owned.EMPTY,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.get(0).getDps() > 0.0);
 		Assert.assertTrue(results.get(0).getPurchaseCost() <= 10_000_000);
@@ -63,14 +63,14 @@ public class LoadoutOptimizerTest {
 		// optimize(data, request) for the same request.
 		Tables data = new DataService().load();
 		Mob monster = data.searchMonsters("general graardor", 1).get(0);
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		for (Style style : new Style[]{Style.RANGED, Style.MAGIC}) {
 			Req request = TestRequests.of(
 				monster, style, Levels.MAXED,
 				PrayerBonuses.bestAvailable(Levels.MAXED), null,
 				10_000_000, CandidateMode.BUDGET, false, false,
 				Owned.EMPTY, 5);
-			LoadoutOptimizer.CandidatePools pools = optimizer.preparePools(data, request);
+			Optimizer.CandidatePools pools = optimizer.preparePools(data, request);
 			assertSameResults(optimizer.optimize(data, request),
 				optimizer.optimize(data, request, pools));
 		}
@@ -103,7 +103,7 @@ public class LoadoutOptimizerTest {
 			Owned.EMPTY,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.stream().allMatch(result -> result.getDps() > 0.0));
 	}
@@ -136,7 +136,7 @@ public class LoadoutOptimizerTest {
 			monster, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, onTask, Owned.EMPTY, 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new Optimizer().optimize(data, req);
 		return out.isEmpty() ? 0 : out.get(0).getDps();
 	}
 
@@ -167,7 +167,7 @@ public class LoadoutOptimizerTest {
 			new Owned(owned, true),
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Gear head = results.get(0).getKit().get(Slot.HEAD);
 		Assert.assertNotNull("a slayer head must be worn on task", head);
@@ -232,7 +232,7 @@ public class LoadoutOptimizerTest {
 
 		// A displayed set that carries the blood moon chest (as the beam can
 		// produce): the fill pass must swap in the Torva at unchanged DPS.
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, data.getGear(4151));
 		gear.put(Slot.BODY, bloodMoon);
@@ -278,7 +278,7 @@ public class LoadoutOptimizerTest {
 		gear.put(Slot.LEGS, bloodMoonLegs);
 		Result shown = new Calc().calculate(request, new Kit(gear)).withPurchaseCost(0);
 
-		Result polished = new LoadoutOptimizer().fillDpsNeutralSlots(data, request, shown);
+		Result polished = new Optimizer().fillDpsNeutralSlots(data, request, shown);
 		Assert.assertEquals("the strength leg must survive the fill pass",
 			29045, polished.getKit().get(Slot.LEGS).getId());
 	}
@@ -300,7 +300,7 @@ public class LoadoutOptimizerTest {
 			monster, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, new Owned(owned, true), 10);
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Gear feet = results.get(0).getKit().get(Slot.FEET);
 		Assert.assertNotNull("both tread kits are owned - one must be worn", feet);
@@ -326,7 +326,7 @@ public class LoadoutOptimizerTest {
 			new Owned(owned, true),
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertEquals(0, results.get(0).getPurchaseCost());
 		Assert.assertTrue(results.get(0).getKit().getCost() > 0);
@@ -365,8 +365,8 @@ public class LoadoutOptimizerTest {
 			new Owned(owned, true),
 			10);
 
-		Result withoutUntradeable = new LoadoutOptimizer().optimize(data, disabled).get(0);
-		Result withUntradeable = new LoadoutOptimizer().optimize(data, enabled).get(0);
+		Result withoutUntradeable = new Optimizer().optimize(data, disabled).get(0);
+		Result withUntradeable = new Optimizer().optimize(data, enabled).get(0);
 		Assert.assertNull(withoutUntradeable.getKit().get(Slot.CAPE));
 		Assert.assertEquals(6570, withUntradeable.getKit().get(Slot.CAPE).getId());
 	}
@@ -391,7 +391,7 @@ public class LoadoutOptimizerTest {
 			requirements(1, Collections.emptySet()),
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertTrue(results.isEmpty());
 	}
 
@@ -430,8 +430,8 @@ public class LoadoutOptimizerTest {
 			requirements(99, quests),
 			10);
 
-		Assert.assertTrue(new LoadoutOptimizer().optimize(data, locked).isEmpty());
-		Assert.assertFalse(new LoadoutOptimizer().optimize(data, unlocked).isEmpty());
+		Assert.assertTrue(new Optimizer().optimize(data, locked).isEmpty());
+		Assert.assertFalse(new Optimizer().optimize(data, unlocked).isEmpty());
 	}
 
 	@Test
@@ -451,10 +451,10 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertNotNull(results.get(0).getSpellName());
 		Assert.assertTrue(results.get(0).getAttackType().startsWith("magic: "));
@@ -477,10 +477,10 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.get(0).getKit().weapon().getName().contains("Tumeken"));
 		Assert.assertNull(results.get(0).getSpellName());
@@ -504,7 +504,7 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			Owned.EMPTY,
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 		EnumMap<Slot, Gear> knifeOnly = new EnumMap<>(Slot.class);
 		knifeOnly.put(Slot.WEAPON, knife);
@@ -557,7 +557,7 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			Owned.EMPTY,
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
 		// 26% gear bonus on Earth Surge cast at 99 Magic - which hits at the
@@ -581,10 +581,10 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			Owned.EMPTY,
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.get(0).getSpellName() == null
 			|| !results.get(0).getSpellName().contains("Demonbane"));
@@ -608,12 +608,12 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 		Req boosted = new Req(
 			monster,
 			Style.MELEE,
-			base.boosted(BoostProfile.SUPER_COMBAT, base),
+			base.boosted(Boost.SUPER_COMBAT, base),
 			PrayerBonuses.NONE,
 			null,
 			0,
@@ -621,11 +621,11 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		Assert.assertTrue(new LoadoutOptimizer().optimize(data, boosted).get(0).getDps()
-			> new LoadoutOptimizer().optimize(data, normal).get(0).getDps());
+		Assert.assertTrue(new Optimizer().optimize(data, boosted).get(0).getDps()
+			> new Optimizer().optimize(data, normal).get(0).getDps());
 	}
 
 	@Test
@@ -662,10 +662,10 @@ public class LoadoutOptimizerTest {
 			false,
 			true,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertNull(results.get(0).getKit().get(Slot.HEAD));
 	}
@@ -688,10 +688,10 @@ public class LoadoutOptimizerTest {
 			false,
 			true,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertNotNull(results.get(0).getKit().get(Slot.HEAD));
 		Assert.assertTrue(results.get(0).getKit().get(Slot.HEAD).isSlayerHead());
@@ -720,10 +720,10 @@ public class LoadoutOptimizerTest {
 			true,
 			true,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertNotNull(results.get(0).getKit().get(Slot.HEAD));
 		Assert.assertTrue(results.get(0).getKit().get(Slot.HEAD).imbuedHead());
@@ -747,10 +747,10 @@ public class LoadoutOptimizerTest {
 			true,
 			true,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			10);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertNotNull(results.get(0).getKit().get(Slot.HEAD));
 		Assert.assertTrue(results.get(0).getKit().get(Slot.HEAD).imbuedHead());
@@ -774,10 +774,10 @@ public class LoadoutOptimizerTest {
 			false,
 			false,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			5);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertEquals("Abyssal whip", results.get(0).getKit().weapon().getName());
 		for (Result result : results) {
@@ -805,10 +805,10 @@ public class LoadoutOptimizerTest {
 			true,
 			false,
 			Owned.EMPTY,
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			1);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Gear cape = results.get(0).getKit().get(Slot.CAPE);
 		Assert.assertNotNull(cape);
@@ -836,10 +836,10 @@ public class LoadoutOptimizerTest {
 			true,
 			false,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			3);
 
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		List<Result> results = optimizer.optimize(data, request);
 		Assert.assertFalse(results.isEmpty());
 		Result bare = results.get(0);
@@ -851,13 +851,13 @@ public class LoadoutOptimizerTest {
 		Assert.assertEquals(bare.getDps(), filled.getDps(), 1e-9);
 	}
 
-	private static RequirementProfile requirements(int level, Set<String> quests) {
+	private static Profile requirements(int level, Set<String> quests) {
 		EnumMap<Skill, Integer> levels = new EnumMap<>(Skill.class);
 		for (Skill skill : Skill.values()) {
 			if (skill != Skill.OVERALL) {
 				levels.put(skill, level);
 			}
 		}
-		return new RequirementProfile(levels, quests);
+		return new Profile(levels, quests);
 	}
 }

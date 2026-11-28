@@ -26,9 +26,9 @@ public class AscensionShortlistTest {
 		Req request = TestRequests.of(crab, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, 1);
-		List<Gear> ranked = data.getGearItems(Slot.WEAPON).stream()
+		List<Gear> ranked = data.items(Slot.WEAPON).stream()
 			.filter(g -> g.isStandardGear() && g.isWeaponFor(Style.RANGED))
-			.sorted(Comparator.comparingDouble((Gear g) -> LoadoutOptimizer.candidateScore(request, g, false)).reversed())
+			.sorted(Comparator.comparingDouble((Gear g) -> Optimizer.candidateScore(request, g, false)).reversed())
 			.collect(Collectors.toList());
 		int at = ranked.indexOf(data.getGear(34681));
 		Assert.assertTrue("ranked " + at + " of " + ranked.size(), at >= 0 && at < 24);

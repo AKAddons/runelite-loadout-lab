@@ -75,13 +75,13 @@ class BankToolsClearTest {
 
 	private BankOps ops;
 	private CaptureLink link;
-	private CommandEngine engine;
+	private Engine engine;
 
 	/** A searched mob with both bank tools switched on from its card. */
 	private Mob searchedWithBankToolsOn() {
 		PageState state = new PageState();
 		link = new CaptureLink();
-		engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, link);
 		ops = new BankOps();
 		engine.setStoreOps(ops);

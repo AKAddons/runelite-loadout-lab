@@ -9,14 +9,14 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.PrayerBonuses;
-import com.ll.engine.SpecialAttack;
+import com.ll.engine.Special;
 import com.ll.engine.TestRequests;
 
 import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.MonsterDefences;
+import com.ll.data.Defences;
 import com.ll.data.Mob;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -54,7 +54,7 @@ class TonalzticsTest {
 	@Test
 	@DisplayName("the registry matches both charge states as a ranged drain spec")
 	void registryMatch() {
-		SpecialAttack charged = SpecialAttack.match(
+		Special charged = Special.match(
 			byName("tonalztics of ralos", "Charged"));
 		assertNotNull(charged, "charged must carry Division");
 		assertEquals(Style.RANGED, charged.getStyle());
@@ -65,19 +65,19 @@ class TonalzticsTest {
 	@Test
 	@DisplayName("the drain measures off the target's Magic level, floored at zero")
 	void drainArithmetic() {
-		SpecialAttack division = SpecialAttack.match(
+		Special division = Special.match(
 			byName("tonalztics of ralos", "Charged"));
 		// A Zulrah-shaped dummy: 300 Defence, 300 Magic -> one landed
 		// spec removes 25% of 300 = 75 Defence.
 		Mob zulrahLike = new Mob(
 			-43, "Gaze Dummy", "", 500, 800, 3, 300, 300, 0,
-			new MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
+			new Defences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, Collections.emptyList(), false, "", 0);
 		assertEquals(225, division.drainedDefence(zulrahLike, 40.0));
 		// A magic-1 target barely drains - the DWH's territory instead.
 		Mob brute = new Mob(
 			-44, "Brute Dummy", "", 500, 800, 3, 300, 1, 0,
-			new MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
+			new Defences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, Collections.emptyList(), false, "", 0);
 		assertEquals(300, division.drainedDefence(brute, 40.0));
 	}
@@ -86,10 +86,10 @@ class TonalzticsTest {
 	@DisplayName("Division earns positive drain value on a high-magic tank")
 	void drainValue() {
 		Gear tonalztics = byName("tonalztics of ralos", "Charged");
-		SpecialAttack division = SpecialAttack.match(tonalztics);
+		Special division = Special.match(tonalztics);
 		Mob zulrahLike = new Mob(
 			-43, "Gaze Dummy", "", 500, 800, 3, 300, 300, 0,
-			new MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
+			new Defences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, Collections.emptyList(), false, "", 0);
 		Req request = TestRequests.of(zulrahLike,
 			Style.RANGED, Levels.MAXED,

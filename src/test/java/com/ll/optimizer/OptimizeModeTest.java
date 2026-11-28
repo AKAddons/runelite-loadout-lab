@@ -9,13 +9,13 @@ import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
 import com.ll.engine.Result;
 import com.ll.engine.Incoming;
-import com.ll.engine.LoadoutOptimizer;
+import com.ll.engine.Optimizer;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.PrayerBonuses;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import com.ll.engine.TestRequests;
 import java.util.Collections;
 import java.util.HashMap;
@@ -55,7 +55,7 @@ class OptimizeModeTest {
 			p.upgradeBudgetGp = 2_000_000_000;
 			p.optimizeMode = mode.name();
 			service.bestPerStyle(monster, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, Owned.EMPTY, 1, p,
+				Profile.MAXED, Owned.EMPTY, 1, p,
 				Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
 				Collections.<Integer>emptySet(), result -> {
 					out.set(result);
@@ -85,7 +85,7 @@ class OptimizeModeTest {
 		Req base = TestRequests.of(graardor, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, new Owned(data.canonicalizeOwned(owned), true), 1);
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		Gear offence = optimizer.optimize(data, base).get(0).getKit().get(Slot.RING);
 		Result tanky = optimizer.optimize(data, base.withDefenseWeight(50)).get(0);
 		assertEquals("Archers ring (i)", offence.getName());

@@ -55,7 +55,7 @@ public class RiskConstraintTest {
 
 	@Test
 	public void riskCappedSetsTotalDroppableValueStaysWithinTheBudget() {
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		for (Style style : new Style[]{Style.MELEE, Style.RANGED}) {
 			List<Result> capped = optimizer.optimize(data, request(style, 3));
 			Assert.assertFalse(capped.isEmpty());
@@ -115,10 +115,10 @@ public class RiskConstraintTest {
 		Req request = new Req(kbd, Style.MAGIC,
 			Levels.MAXED, PrayerBonuses.NONE,
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1)
+			new Owned(owned, true), Profile.MAXED, 1)
 			.withMaxTr(3).withRiskBudgetGp(75_000).withWild(true)
 			.withExcludedItems(java.util.Set.of(gear("anti-dragon shield").getId()));
-		List<Result> best = new LoadoutOptimizer().optimize(data, request);
+		List<Result> best = new Optimizer().optimize(data, request);
 		Assert.assertFalse("a compliant cheap set exists - the beam must find one", best.isEmpty());
 		Kit found = best.get(0).getKit();
 		Assert.assertEquals("ancient wyvern shield",
@@ -204,7 +204,7 @@ public class RiskConstraintTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(data.canonicalizeOwned(owned), true), 1).withMaxTr(3);
-		List<Result> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new Optimizer().optimize(data, req);
 		Assert.assertFalse(out.isEmpty());
 		com.ll.data.Gear neck = out.get(0).getKit().get(com.ll.data.Slot.NECK);
 		Assert.assertNotNull(neck);
@@ -224,7 +224,7 @@ public class RiskConstraintTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(data.canonicalizeOwned(owned), true), 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new Optimizer().optimize(data, req);
 		Assert.assertFalse(out.isEmpty());
 		com.ll.data.Gear neck = out.get(0).getKit().get(com.ll.data.Slot.NECK);
 		if (neck != null) {
@@ -234,7 +234,7 @@ public class RiskConstraintTest {
 
 	@Test
 	public void protectItemBuysAFourthRiskSlotAndAtLeastAsMuchDps() {
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		double three = optimizer.optimize(data, request(Style.MELEE, 3)).get(0).getDps();
 		List<Result> four = optimizer.optimize(data, request(Style.MELEE, 4));
 		Assert.assertTrue(LoadoutTestSupport.tradeableCount(four.get(0).getKit()) <= 4);
@@ -246,7 +246,7 @@ public class RiskConstraintTest {
 		// Flag a mid-value tradeable "only bring if protected on death". In a
 		// low-risk set it must come back either protected (a kept slot) or
 		// not at all - never in the dropped pile.
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		// Amulet of fury: a plausible tradeable the optimizer would otherwise
 		// risk in a melee set at Callisto.
 		int fury = 6585;
@@ -271,7 +271,7 @@ public class RiskConstraintTest {
 
 	@Test
 	public void unconstrainedIsAtLeastAsStrongAsTheCappedSet() {
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		double capped = optimizer.optimize(data, request(Style.RANGED, 3)).get(0).getDps();
 		double free = optimizer.optimize(data, request(Style.RANGED, -1)).get(0).getDps();
 		Assert.assertTrue(free >= capped - 1e-9);
@@ -279,7 +279,7 @@ public class RiskConstraintTest {
 
 	@Test
 	public void aTighterRiskBudgetIsHonoredAndNeverBeatsTheDefault() {
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		List<Result> tight = optimizer.optimize(data,
 			request(Style.MELEE, 3).withRiskBudgetGp(10_000));
 		Assert.assertFalse(tight.isEmpty());

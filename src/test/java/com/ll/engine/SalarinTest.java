@@ -37,14 +37,14 @@ class SalarinTest {
 	@Test
 	@DisplayName("melee and ranged never land")
 	void meleeAndRangedAreImmune() {
-		assertTrue(new LoadoutOptimizer().optimize(data, req(Style.MELEE)).isEmpty());
-		assertTrue(new LoadoutOptimizer().optimize(data, req(Style.RANGED)).isEmpty());
+		assertTrue(new Optimizer().optimize(data, req(Style.MELEE)).isEmpty());
+		assertTrue(new Optimizer().optimize(data, req(Style.RANGED)).isEmpty());
 	}
 
 	@Test
 	@DisplayName("the magic answer is a Strike at a flat 12, plus the elemental amulet's 2")
 	void magicIsAFlatStrike() {
-		List<Result> out = new LoadoutOptimizer().optimize(data, req(Style.MAGIC));
+		List<Result> out = new Optimizer().optimize(data, req(Style.MAGIC));
 		assertFalse(out.isEmpty(), "strikes must survive the elemental prune");
 		Result best = out.get(0);
 		assertNotNull(best.getSpellName());

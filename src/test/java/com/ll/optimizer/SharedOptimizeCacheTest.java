@@ -10,7 +10,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -53,7 +53,7 @@ class SharedOptimizeCacheTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, whip(), 1, p, Collections.emptyMap(), Collections.emptySet(),
+			Profile.MAXED, whip(), 1, p, Collections.emptyMap(), Collections.emptySet(),
 			Collections.emptyMap(), null, 0, Collections.<Integer>emptySet(), result -> {
 				out.set(result);
 				done.countDown();
@@ -66,7 +66,7 @@ class SharedOptimizeCacheTest {
 		ComputeParams p = new ComputeParams();
 		p.specWeapon = false;
 		return service.buildContext(Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, whip(), 1, p, Collections.emptyMap(), Collections.emptySet(),
+			Profile.MAXED, whip(), 1, p, Collections.emptyMap(), Collections.emptySet(),
 			Map.of(), Map.of(), Map.of(), Collections.emptySet());
 	}
 
@@ -87,7 +87,7 @@ class SharedOptimizeCacheTest {
 			Map<Style, Service.Pick> tanky = search(service, "TANKY");
 			assertEquals(before, keys(service), "the Tanky search computed no new optimize");
 			for (Style style : max.keySet()) {
-				assertEquals(max.get(style).overallBest.dps, tanky.get(style).overallBest.dps, 1e-9,
+				assertEquals(max.get(style).overall.dps, tanky.get(style).overall.dps, 1e-9,
 					style + ": the ceiling does not depend on the mode");
 			}
 		} finally {

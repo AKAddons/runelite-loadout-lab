@@ -52,7 +52,7 @@ class SpecFightLengthTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, mob, Levels.MAXED, Levels.MAXED,
-			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true),
+			Prayers.ALL, Profile.MAXED, new Owned(owned, true),
 			owned.hashCode() + 31 * pinnedSpec + mobName.hashCode(),
 			false, false, "", Collections.emptyMap(), -1,
 			Req.RISK_GP, false, false, Collections.emptySet(), 0,

@@ -50,7 +50,7 @@ class CancelSearchTest {
 	void cancelDropsTheLateResult() {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);

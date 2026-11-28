@@ -2,8 +2,8 @@ package com.ll.engine;
 
 import com.ll.data.Gear;
 import com.ll.data.Slot;
-import com.ll.data.MonsterDefences;
-import com.ll.data.MonsterOffence;
+import com.ll.data.Defences;
+import com.ll.data.Offence;
 import com.ll.data.Mob;
 import com.ll.data.Stats;
 import java.util.Arrays;
@@ -18,8 +18,8 @@ import org.junit.Test;
 public class BossIncomingOverridesTest {
 	/** Graardor-shaped stats: atk 280 (+120), str 350 (+43), rng 350, 6t.
 	 * The NPC formula derives a ranged max hit of 58 from these. */
-	private static MonsterOffence offence(List<String> styles) {
-		return new MonsterOffence(280, 350, 350, 80,
+	private static Offence offence(List<String> styles) {
+		return new Offence(280, 350, 350, 80,
 			120, 43, 100, 40, 0, 0, 6, styles);
 	}
 
@@ -29,7 +29,7 @@ public class BossIncomingOverridesTest {
 
 	private static Mob versioned(String name, String version, List<String> styles) {
 		return new Mob(1, name, version, 600, 255, 4, 250, 80, 0,
-			MonsterDefences.ZERO, offence(styles),
+			Defences.ZERO, offence(styles),
 			java.util.Collections.emptyList(), false, "", 0);
 	}
 
@@ -166,8 +166,8 @@ public class BossIncomingOverridesTest {
 		// bigger threat (pray mage), heavy magic defence flips it. A
 		// symmetric offence isolates the armour-driven flip.
 		Mob tanzanite = new Mob(1, "Zulrah", "Tanzanite",
-			600, 255, 4, 250, 80, 0, MonsterDefences.ZERO,
-			new MonsterOffence(1, 1, 300, 300, 0, 0, 50, 0, 50, 0, 4,
+			600, 255, 4, 250, 80, 0, Defences.ZERO,
+			new Offence(1, 1, 300, 300, 0, 0, 50, 0, 50, 0, 4,
 				Arrays.asList("Magic", "Ranged")),
 			java.util.Collections.emptyList(), false, "", 0);
 		Incoming.Taken tanzRangedTank = Incoming.calculate(
@@ -223,14 +223,14 @@ public class BossIncomingOverridesTest {
 			// The heal rule (ISS-01M6415DTE84ZZ45C4YD3MZRBJ): a chained stack.
 			"blood moon");
 		for (String name : expected) {
-			BossIncomingOverrides.BossOverride override = BossIncomingOverrides
+			BossOverrides.BossOverride override = BossOverrides
 				.overridesFor(named(name, List.of("Melee")));
 			Assert.assertNotNull(name, override);
 			// An EMPTY attack list would sail through the shares check below,
 			// so demand attacks before looking at them.
 			Assert.assertFalse(name + ": no attacks", override.getAttacks().isEmpty());
 			double shares = 0;
-			for (BossIncomingOverrides.Attack attack : override.getAttacks()) {
+			for (BossOverrides.Attack attack : override.getAttacks()) {
 				// Dragonfire is a style only with its protection layers (Vorkath).
 				Assert.assertTrue(name + ": unknown style " + attack.getStyle(),
 					STYLES.contains(attack.getStyle())
@@ -257,8 +257,8 @@ public class BossIncomingOverridesTest {
 			Assert.assertTrue(name + " shares " + shares, shares <= 1.0 + 1e-9);
 		}
 		// Hespori's entry is a downtime alone (ISS-01M672QT7BP4H2C04C0872H57N): no attacks, the corpus styles price it.
-		Assert.assertTrue(BossIncomingOverrides.of(named("hespori", List.of("Ranged"))).getAttacks().isEmpty());
-		Assert.assertEquals(expected.size() + 1, BossIncomingOverrides.names().size());
+		Assert.assertTrue(BossOverrides.of(named("hespori", List.of("Ranged"))).getAttacks().isEmpty());
+		Assert.assertEquals(expected.size() + 1, BossOverrides.names().size());
 	}
 
 	@Test

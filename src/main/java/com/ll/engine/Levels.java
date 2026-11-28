@@ -30,7 +30,7 @@ public Levels(int attack, int strength, int defence, int ranged, int magic, int 
     this.hitpoints = clamp(hitpoints);
 }
 
-public static Levels from(RequirementProfile profile) {
+public static Levels from(Profile profile) {
     if (profile == null) return MAXED;
     return new Levels( profile.level(ATTACK), profile.level(STRENGTH), profile.level(DEFENCE),
         profile.level(RANGED), profile.level(MAGIC), profile.level(PRAYER), profile.level(HITPOINTS));
@@ -66,8 +66,8 @@ public Levels max(Levels other) {
         Math.max(prayer, other.prayer), Math.max(hitpoints, other.hitpoints));
 }
 
-public Levels boosted(BoostProfile boostProfile, Levels liveCurrent) {
-    return (boostProfile == null ? BoostProfile.NONE : boostProfile).apply(this, liveCurrent);
+public Levels boosted(Boost boostProfile, Levels liveCurrent) {
+    return (boostProfile == null ? Boost.NONE : boostProfile).apply(this, liveCurrent);
 }
 
 static int clamp(int value) { return Math.max(1, Math.min(126, value)); }

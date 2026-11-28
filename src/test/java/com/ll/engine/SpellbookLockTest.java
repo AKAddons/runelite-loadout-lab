@@ -24,22 +24,22 @@ public class SpellbookLockTest {
 			td, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 
 		// Unlocked vs demons: arceuus demonbane or a powered staff wins.
-		Result any = new LoadoutOptimizer().optimize(data(), base).get(0);
+		Result any = new Optimizer().optimize(data(), base).get(0);
 		Assert.assertTrue(any.getSpellName() == null
 			|| any.getSpellName().contains("Demonbane"));
 
 		// Locked to standard: no arceuus spell may appear.
-		Result standard = new LoadoutOptimizer().optimize(data(),
+		Result standard = new Optimizer().optimize(data(),
 			base.withSpellbookLock("standard")).get(0);
 		if (standard.getSpellName() != null) {
 			Assert.assertEquals("standard", bookOf(standard.getSpellName()));
 		}
 
 		// Locked to ancient: the pick is an ancient spell or a powered staff.
-		Result ancient = new LoadoutOptimizer().optimize(data(),
+		Result ancient = new Optimizer().optimize(data(),
 			base.withSpellbookLock("ancient")).get(0);
 		if (ancient.getSpellName() != null) {
 			Assert.assertEquals("ancient", bookOf(ancient.getSpellName()));
@@ -63,9 +63,9 @@ public class SpellbookLockTest {
 			graardor, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1)
+			new Owned(owned, true), Profile.MAXED, 1)
 			.withSpellbookLock("ancient");
-		List<Result> results = new LoadoutOptimizer().optimize(data(), ancientLock);
+		List<Result> results = new Optimizer().optimize(data(), ancientLock);
 		// The purging staff CAN autocast ancients - a real barrage result,
 		// never a spell-less max-0 garbage row (the field 0.04-dps report).
 		Assert.assertFalse(results.isEmpty());
@@ -91,7 +91,7 @@ public class SpellbookLockTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new com.ll.engine.Owned(data.canonicalizeOwned(owned), true), 1);
-		java.util.List<Result> out = new LoadoutOptimizer().optimize(data, req);
+		java.util.List<Result> out = new Optimizer().optimize(data, req);
 		org.junit.Assert.assertFalse(out.isEmpty());
 		org.junit.Assert.assertEquals("Eye of Ayak", out.get(0).getKit().weapon().getName());
 		org.junit.Assert.assertNull("powered staff results carry no spell name",

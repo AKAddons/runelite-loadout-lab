@@ -27,7 +27,7 @@ public class RatBoneRulesTest {
 			monster, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	private static Result calculate(Mob monster, Style style, int weaponId) {
@@ -47,8 +47,8 @@ public class RatBoneRulesTest {
 			goblin, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 5);
-		for (Result result : new LoadoutOptimizer().optimize(data(), ownedMagic)) {
+			new Owned(owned, true), Profile.MAXED, 5);
+		for (Result result : new Optimizer().optimize(data(), ownedMagic)) {
 			Assert.assertNotEquals(28796, result.getKit().weapon().getId());
 		}
 	}
@@ -62,7 +62,7 @@ public class RatBoneRulesTest {
 			scurrius, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, data().getGear(28796));
 		Result result = new Calc().calculate(request, new Kit(gear));
@@ -83,7 +83,7 @@ public class RatBoneRulesTest {
 	@Test
 	public void gameBestMagicAgainstNonRatsIsNeverTheBoneStaff() {
 		Mob goblin = data().searchMonsters("goblin", 1).get(0);
-		List<Result> results = new LoadoutOptimizer().optimize(data(), request(goblin, Style.MAGIC));
+		List<Result> results = new Optimizer().optimize(data(), request(goblin, Style.MAGIC));
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertNotEquals(28796, results.get(0).getKit().weapon().getId());
 	}

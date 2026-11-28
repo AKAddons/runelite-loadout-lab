@@ -35,7 +35,7 @@ class HitDistTest {
 		Map<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (String name : names) {
 			for (Slot slot : Slot.values()) {
-				for (Gear g : data.getGearItems(slot)) {
+				for (Gear g : data.items(slot)) {
 					if (g.norm.equals(name) && g.isStandardGear() && !gear.containsKey(g.slot)) gear.put(g.slot, g);
 				}
 			}
@@ -51,7 +51,7 @@ class HitDistTest {
 		}
 		return new Req(mob, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
-			s, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 1);
+			s, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	private static Mob mob(String name) {
@@ -92,7 +92,7 @@ class HitDistTest {
 			mob("tormented demon"), mob("kalphite queen"), mob("grey golem"), mob("vorkath"));
 		int checked = 0;
 		List<String> approximate = new ArrayList<>();
-		for (Gear weapon : data.getGearItems(Slot.WEAPON)) {
+		for (Gear weapon : data.items(Slot.WEAPON)) {
 			if (!weapon.isStandardGear()) continue;
 			Map<Slot, Gear> gear = new EnumMap<>(Slot.class);
 			gear.put(Slot.WEAPON, weapon);

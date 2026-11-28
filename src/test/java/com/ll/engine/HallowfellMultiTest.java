@@ -45,7 +45,7 @@ class HallowfellMultiTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			service.bestPerStyle(demon, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(Map.of(MultiTool.HALLOWFELL_SWORD, 1), true), 1, p,
+				Profile.MAXED, new Owned(Map.of(MultiTool.HALLOWFELL_SWORD, 1), true), 1, p,
 				Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
 				Collections.<Integer>emptySet(), result -> {
 					out.set(result);

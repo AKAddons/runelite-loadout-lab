@@ -40,7 +40,7 @@ class FightBookLockTest {
 	@DisplayName("the Sire computes with the Ancients lock; an explicit lock or a pinned spell wins; a goblin has no lock")
 	void fightBookLocksTheSpell() {
 		AtomicReference<String> lock = new AtomicReference<>();
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> lock.set(p.spellbookLock), new CompanionLink());
 		// "abyssal sire" resolves to the fight's roster group, so capture that path too.
 		engine.setRosterCompute((mobs, p, onDone) -> lock.set(p.spellbookLock));

@@ -32,7 +32,7 @@ import static javax.swing.SwingUtilities.*;
 // the transition the old Swing panel still drives computes its own
 // way - its results flow through {@link #onResults} too, so the
 // Companion mirrors whichever surface the user drives.
-public class CommandEngine {
+public class Engine {
 // The plugin's compute path, in ComputeHook argument order.
 public interface Compute {
     void compute(Mob monster, ComputeParams p, Runnable onDone);
@@ -305,7 +305,7 @@ boolean record(Command cmd) {
     return ok;
 }
 
-public CommandEngine(Tables data, PageState state, Compute compute, CompanionLink link) {
+public Engine(Tables data, PageState state, Compute compute, CompanionLink link) {
     this.data = data;
     this.state = state;
     this.compute = compute;
@@ -994,7 +994,7 @@ void recompute(boolean silent) {
     p.thralls = membersFlag("thralls");
     p.raid = flag("raidSelection");
     List<Mob> computed = roster != null ? roster : List.of(mob);
-    p.antifirePotion &= computed.stream().anyMatch(DragonfireRules::breathesFire);
+    p.antifirePotion &= computed.stream().anyMatch(Dragonfire::breathesFire);
     Mob lensed = shownMob();
     String pinnedSpell = storeOps == null || lensed == null ? "" : storeOps.mobs().pinnedSpell(lensed.id);
     if (cureMe(computed)) {
@@ -1220,7 +1220,7 @@ void seedAntifire(List<Mob> selected) {
 // or Detect best.
 void seedSunfire() {
     IntPredicate owns = ownedCheck;
-    state.setParam("sunfireRunes", owns != null && owns.test(SUNFIRE_RUNE) || simmedIds().contains(SUNFIRE_RUNE));
+    state.setParam("sunfireRunes", owns != null && owns.test(SUNFIRE) || simmedIds().contains(SUNFIRE));
 }
 
 // The global sims' ids off the live counts. A sim is "count this as
@@ -1229,9 +1229,9 @@ void seedSunfire() {
 Set<Integer> simmedIds() {
     Set<Integer> ids = new HashSet<>();
     Supplier<Map> supplier = counts;
-    Object simmed = supplier == null ? null : supplier.get().get("simmedItems");
-    if (simmed instanceof List) {
-        for (Object item : (List<?>) simmed) {
+    Object sim = supplier == null ? null : supplier.get().get("simmedItems");
+    if (sim instanceof List) {
+        for (Object item : (List<?>) sim) {
             Object id = item instanceof Map ? ((Map<?, ?>) item).get("id") : null;
             if (id instanceof Number) ids.add(((Number) id).intValue());
         }
@@ -1952,8 +1952,8 @@ List<Map> suppliesNode(List<Mob> mobs) {
     // The dragonfire assumption is a supply too (Andrew 2026-10-18: "when
     // the super antifire is selected it should be put into the inventory").
     int antifire = intParam("antifireMode");
-    if (antifire > 0 && mobs.stream().anyMatch(DragonfireRules::breathesFire)) {
-        int[] doses = antifire == 2 ? DragonfireRules.SUPER_ANTIFIRE_IDS : DragonfireRules.REGULAR_ANTIFIRE_IDS;
+    if (antifire > 0 && mobs.stream().anyMatch(Dragonfire::breathesFire)) {
+        int[] doses = antifire == 2 ? Dragonfire.SUPERS : Dragonfire.REGULAR_ANTIFIRE_IDS;
         nodes.add(map("category", "antifire", "name", antifire == 2 ? "Super antifire potion" : "Antifire potion", "itemId", doses[0],
             "ids", Arrays.stream(doses).boxed().collect(toList()), "options", List.of()));
     }
@@ -1969,11 +1969,11 @@ List<Map> suppliesNode(List<Mob> mobs) {
         String category = e.getKey();
         String mode = overrides.getOrDefault(category, e.getValue());
         if (ob && "CURE_ME".equals(mode)) mode = "DETECT_BEST";
-        if ("NONE".equals(mode) || (seaOnly && !Trip.SHIP_REPAIR_KIT.equals(category))
+        if ("NONE".equals(mode) || (seaOnly && !Trip.REPAIR.equals(category))
             || (Trip.CANNON.equals(category) && flag("raidSelection"))) {
             continue;
         }
-        if (Trip.SHIP_REPAIR_KIT.equals(category)) {
+        if (Trip.REPAIR.equals(category)) {
             // Repair kits are the ship's food - recommended only for a
             // sea mob that can actually damage YOUR keel (Andrew,
             // 2026-08-31: ">0 damage"). A dragon keel at a hammerhead
@@ -2170,7 +2170,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                 // The worn slayer requirements, for the cells' "needed"
                 // note - by id, so a phase variant keeps its own.
                 mob.put("requiredGear", requiredIds(monster(m -> m.id == monsterId), data,
-                    flag("kourendElite") ? Set.of(KOUREND_ELITE) : Set.of())
+                    flag("kourendElite") ? Set.of(KOUREND) : Set.of())
                     .values().stream().flatMap(Set::stream).collect(toList()));
                 mob.put("mobSims", ops.mobSims(monsterId));
                 mob.put("mobFilters", ops.mobFilters(monsterId));
@@ -2191,8 +2191,8 @@ Map assumeOptions() {
     for (Style style : Style.concreteValues()) {
         prayers.put(style.name().toLowerCase(), Arrays.asList( PrayerBonuses.optionsFor(style)));
         List<Map> sb2 = new ArrayList<>();
-        for (BoostProfile b : BoostProfile.values()) {
-            if (b == BoostProfile.NONE || b == BoostProfile.LIVE_CURRENT) continue;
+        for (Boost b : Boost.values()) {
+            if (b == Boost.NONE || b == Boost.LIVE_CURRENT) continue;
             if (b.boosts(style == Style.MELEE ? 'a' : style == Style.RANGED ? 'r' : 'm')) sb2.add(map("key", b.name(), "label", b.toString()));
         }
         boosts.put(style.name().toLowerCase(), sb2);
@@ -2290,8 +2290,8 @@ Map shipNode(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     int gl = min(max(lens, 0), (pm == null ? 1 : pm.size()) - 1);
     Pick rr = pm == null || pm.size() <= gl || pm.get(gl) == null ? null
         : pm.get(gl).get(Style.RANGED);
-    if (rr != null && rr.overallBest != null) {
-        Kit worn = rr.overallBest.kit;
+    if (rr != null && rr.overall != null) {
+        Kit worn = rr.overall.kit;
         for (Slot slot : Slot.values()) {
             if (slot == Slot.WEAPON || slot == Slot.SHIELD || slot == Slot.AMMO) continue;
             Gear item = worn.get(slot);

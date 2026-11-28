@@ -31,7 +31,7 @@ class SimForGroupTest {
 	void simsEveryMember() {
 		List<String> calls = new ArrayList<>();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, new CompanionLink());
 		engine.setStoreOps(new TestStoreOps() {
 			@Override

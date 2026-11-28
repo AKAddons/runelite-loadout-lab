@@ -75,7 +75,7 @@ class WardenCoreTest {
 	void ddsSpecIsTwoMaxHits() {
 		Result base = new Calc().calculate(req(core), wielding("dragon dagger"));
 		assertNotNull(base);
-		SpecialAttack spec = SpecialAttack.match(byName("dragon dagger"));
+		Special spec = Special.match(byName("dragon dagger"));
 		assertNotNull(spec, "the corpus must carry the DDS spec");
 		double expected = spec.expectedDamage(base, core, Levels.MAXED);
 		assertEquals(2.0 * (int) (base.getMaxHit() * 1.15), expected, 1e-9,
@@ -88,7 +88,7 @@ class WardenCoreTest {
 		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Result base = new Calc().calculate(req(goblin), wielding("dragon dagger"));
 		assertNotNull(base);
-		SpecialAttack spec = SpecialAttack.match(byName("dragon dagger"));
+		Special spec = Special.match(byName("dragon dagger"));
 		double expected = spec.expectedDamage(base, goblin, Levels.MAXED);
 		assertTrue(expected < 2.0 * (int) (base.getMaxHit() * 1.15),
 			"away from the core the rolls are real again");

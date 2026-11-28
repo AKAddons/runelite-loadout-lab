@@ -38,8 +38,8 @@ public class RosterSlotLegalityTest {
 			Map<Style, Service.Pick> styles = roster.pm.get(i);
 			for (Map.Entry<Style, Service.Pick> e : styles.entrySet()) {
 				Service.Pick result = e.getValue();
-				if (result.overallBest != null) {
-					assertLegal(roster.mobs.get(i), e.getKey(), "BiS", result.overallBest);
+				if (result.overall != null) {
+					assertLegal(roster.mobs.get(i), e.getKey(), "BiS", result.overall);
 					checked++;
 				}
 				if (result.owned != null && !result.owned.isEmpty()) {

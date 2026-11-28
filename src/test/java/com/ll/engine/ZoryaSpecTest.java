@@ -20,14 +20,14 @@ public class ZoryaSpecTest {
 	public void aLandedSpecBuysThreeBuffedCastsAndTheirTime() {
 		Tables data = new DataService().load();
 		Gear tome = data.getGear(34725);
-		SpecialAttack spec = SpecialAttack.match(tome, Style.MAGIC);
+		Special spec = Special.match(tome, Style.MAGIC);
 		Assert.assertNotNull(spec);
-		Assert.assertEquals(SpecialAttack.Kind.BUFFED_FOLLOWUPS, spec.getKind());
+		Assert.assertEquals(Special.Kind.BUFFED_FOLLOWUPS, spec.getKind());
 		Assert.assertEquals(50, spec.getEnergyCost());
 		Mob goblin = data.searchMonsters("goblin", 1).get(0);
 		Req request = new Req(goblin, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
-			RequirementProfile.MAXED, 10);
+			Profile.MAXED, 10);
 		EnumMap<Slot, Gear> worn = new EnumMap<>(Slot.class);
 		worn.put(Slot.WEAPON, tome);
 		Result base = new Calc().calculate(request, new Kit(worn));
@@ -35,6 +35,6 @@ public class ZoryaSpecTest {
 		double hit = h * (int) (base.getMaxHit() * 1.6) / 2.0;
 		Assert.assertEquals(hit * (1 + 3 * h), spec.expectedDamage(base, goblin, Levels.MAXED), 1e-9);
 		Assert.assertEquals(6 * h, spec.extraTicks(base), 1e-9);
-		Assert.assertEquals(0, SpecialAttack.match(data.getGear(11802), Style.MELEE).extraTicks(base), 1e-9);
+		Assert.assertEquals(0, Special.match(data.getGear(11802), Style.MELEE).extraTicks(base), 1e-9);
 	}
 }

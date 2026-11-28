@@ -27,8 +27,8 @@ class F2pFilterTest {
 		data = new DataService().load();
 	}
 
-	private static CommandEngine engine(PageState state) {
-		return new CommandEngine(data, state,
+	private static Engine engine(PageState state) {
+		return new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CompanionLink());
@@ -42,7 +42,7 @@ class F2pFilterTest {
 	@DisplayName("unticking the F2P filter leaves the chip's own visibility flag alone")
 	void untickingKeepsTheChipOnScreen() {
 		PageState state = new PageState();
-		CommandEngine engine = engine(state);
+		Engine engine = engine(state);
 
 		// Logging in to a non-members world: both flags go up.
 		engine.execute("set-param", Map.of("param", "f2pWorld", "value", true));

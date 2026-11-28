@@ -114,7 +114,7 @@ class KalphiteVeracTest {
 			Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, new Owned(owned, true), 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new Optimizer().optimize(data, request);
 		assertFalse(out.isEmpty(), "an owned Verac's set must produce a melee answer");
 		assertTrue(Calc.fullVeracSet(out.get(0).getKit()),
 			"the answer must be the assembled set, was: " + out.get(0).getKit().getGear());

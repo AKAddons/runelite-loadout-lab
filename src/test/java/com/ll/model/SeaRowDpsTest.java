@@ -57,7 +57,7 @@ class SeaRowDpsTest {
 		state.setParam("cannon1Operator", operator);
 		state.setParam("lensIndex", 0);
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);

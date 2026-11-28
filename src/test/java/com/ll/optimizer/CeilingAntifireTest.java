@@ -33,17 +33,17 @@ class CeilingAntifireTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, vorkath, Levels.MAXED, Levels.MAXED,
-				Prayers.ALL, RequirementProfile.MAXED, new Owned(Map.of(4151, 1), true), 7,
+				Prayers.ALL, Profile.MAXED, new Owned(Map.of(4151, 1), true), 7,
 				false, false, "", Collections.emptySet(), -1,
 				Req.RISK_GP, false, Collections.emptySet(), 0,
 				results -> { out.set(results); done.countDown(); });
 			assertTrue(done.await(120, TimeUnit.SECONDS));
 			Service.Pick melee = out.get().get(Style.MELEE);
 			assertNotNull(melee);
-			assertNotNull(melee.overallBest, "a game-best melee set must exist");
-			var shield = melee.overallBest.getKit().get(Slot.SHIELD);
+			assertNotNull(melee.overall, "a game-best melee set must exist");
+			var shield = melee.overall.getKit().get(Slot.SHIELD);
 			assertNotNull(shield, "the ceiling still wears a shield slot item");
-			assertFalse(DragonfireRules.isProtectiveShield(shield),
+			assertFalse(Dragonfire.wards(shield),
 				"the ceiling spends the slot on dps, not protection: " + shield.getNorm());
 		} finally {
 			service.shutdown();

@@ -64,7 +64,7 @@ class SunfireTest {
 			araxxor, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), spell, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1).withSunfireRunes(sunfire);
+			Owned.EMPTY, Profile.MAXED, 1).withSunfireRunes(sunfire);
 		Result result = new Calc().calculate(request, new Kit(gear));
 		assertNotNull(result);
 		return result;

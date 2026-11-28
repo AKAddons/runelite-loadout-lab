@@ -4,7 +4,7 @@ import com.ll.data.DataService;
 import com.ll.data.Gear;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.MonsterDefences;
+import com.ll.data.Defences;
 import com.ll.data.Mob;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -22,7 +22,7 @@ import org.junit.Test;
 public class ObligatorTest {
 	private static Mob dummy(int size, int stab, int slash, int crush) {
 		return new Mob(-50 - size, "Obligator Dummy", "", 300, 2000, size, 150, 1, 0,
-			new MonsterDefences(stab, slash, crush, 100, 0, 60, 60, 60), null,
+			new Defences(stab, slash, crush, 100, 0, 60, 60, 60), null,
 			Collections.emptyList(), false, "", 0);
 	}
 
@@ -32,7 +32,7 @@ public class ObligatorTest {
 		worn.put(Slot.WEAPON, data.getGear(34715));
 		Req request = new Req(target, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
-			RequirementProfile.MAXED, 10);
+			Profile.MAXED, 10);
 		return new Calc().calculate(request, new Kit(worn));
 	}
 
@@ -78,7 +78,7 @@ public class ObligatorTest {
 		Req request = TestRequests.of(cerberus, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD,
 			true, false, Owned.EMPTY, 1);
-		String weapon = new LoadoutOptimizer().optimize(data, request).get(0).getKit().weapon().getName();
+		String weapon = new Optimizer().optimize(data, request).get(0).getKit().weapon().getName();
 		Assert.assertEquals("Obligator", weapon);
 	}
 

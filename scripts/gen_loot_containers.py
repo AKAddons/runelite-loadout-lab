@@ -7,10 +7,11 @@ inventory" - "killerwatts have a predominant herb drop table").
 Reads the wiki's drop data (Bucket 'dropsline': page, item, rarity), sums
 each category's expected drops per kill per monster, keeps the monsters at
 or over the category's threshold and writes
-src/main/resources/com/loadoutlab/data/loot_containers.json. Container ids
+src/main/resources/com/ll/data/loot_containers.json. Container ids
 come from runelite-api gameval ItemID.
 
-Usage: python3 scripts/gen_loot_containers.py [--dry-run]
+Usage: python3 scripts/gen_loot_containers.py [--dry-run] [--only KEY]
+(--only regenerates one container and leaves the other rows as they are.)
 """
 import argparse
 import json
@@ -21,7 +22,7 @@ import urllib.parse
 import urllib.request
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(REPO, "src/main/resources/com/loadoutlab/data/loot_containers.json")
+OUT = os.path.join(REPO, "src/main/resources/com/ll/data/loot_containers.json")
 UA = {"User-Agent": "loadout-lab loot containers (github.com/AKAddons; RuneLite plugin)"}
 
 HERBS = ["Grimy guam leaf", "Grimy marrentill", "Grimy tarromin", "Grimy harralander", "Grimy ranarr weed",
@@ -51,6 +52,15 @@ BONES = ["Bones", "Babydragon bones", "Bat bones", "Big bones", "Burnt bones", "
          "Strykewyrm bones", "Superior dragon bones", "Wolf bones", "Wyrm bones", "Wyrmling bones", "Wyvern bones",
          "Zogre bones", "Large zombie monkey bones", "Small zombie monkey bones", "Small ninja monkey bones",
          "Medium ninja monkey bones", "Monodon bones"]
+# Bones worth banking: more Prayer xp than big bones' 15 (wiki, 2026-11-25:
+# giant 150, superior dragon 150, ourg 140, dagannoth 125, hydra 110, frost
+# dragon 100, raurg 96, lava dragon 85, fayrg 84, drake 80, dragon and
+# wyvern 72, strykewyrm 60, wyrm 50, bull 40, babydragon 30, shaikahan 25,
+# zogre 22.5, wyrmling 21). Monodon bones never left the Sailing beta.
+VALUABLE_BONES = ["Babydragon bones", "Bull bones", "Dagannoth bones", "Dragon bones", "Drake bones", "Fayrg bones",
+                  "Frost dragon bones", "Giant bones", "Hydra bones", "Lava dragon bones", "Ourg bones", "Raurg bones",
+                  "Shaikahan bones", "Strykewyrm bones", "Superior dragon bones", "Wyrm bones", "Wyrmling bones",
+                  "Wyvern bones", "Zogre bones"]
 # The demonic ashes the ash sanctifier scatters (wiki 2026-10-25).
 ASHES = ["Fiendish ashes", "Vile ashes", "Malicious ashes", "Abyssal ashes", "Infernal ashes"]
 # The ensouled heads the soul bearer banks (wiki Ensouled head, 2026-10-25).
@@ -74,6 +84,12 @@ CONTAINERS = [
     ("bonecrusher", "Bonecrusher", [13116, 22986], "bones", BONES, 0.5, "crushes them for Prayer xp"),
     ("ashSanctifier", "Ash sanctifier", [25781], "ashes", ASHES, 0.5, "scatters them for Prayer xp"),
     ("soulBearer", "Soul bearer", [19634], "ensouled heads", HEADS, 0.02, "sends them to the bank"),
+    # Andrew 2026-11-25: "can we suggest heavy bonesack for bosses that drop
+    # bones (more valuable than giant bones)". Rag and Bone Man III's sack
+    # holds 28 bones of any kind, worn as a cape or carried (ItemID
+    # HEAVY_BONESACK, HEAVY_BONESACK_OPEN).
+    ("heavyBonesack", "Heavy bonesack", [34840, 34842], "valuable bones", VALUABLE_BONES, 0.5,
+     "stores 28 of them, carried or worn as your cape"),
 ]
 
 
@@ -117,9 +133,15 @@ def drops_of(item):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--only", help="regenerate this container key alone")
     args = parser.parse_args()
     containers = []
+    if args.only:
+        with open(OUT, encoding="utf-8") as f:
+            containers = [row for row in json.load(f)["containers"] if row["key"] != args.only]
     for key, name, ids, what, items, threshold, *does in CONTAINERS:
+        if args.only and key != args.only:
+            continue
         # Sum per page VERSION, then keep each monster's best version: two
         # drop tables (abyssal demons' standard and Catacombs) are not two
         # drops per kill (2026-10-25: the sum read 2 ashes per kill).
@@ -152,7 +174,7 @@ def main():
                     "combat drops average at least perKillThreshold of what it holds per kill, summed from "
                     "the wiki's drop data (Bucket dropsline) by scripts/gen_loot_containers.py. Suggested "
                     "only when owned. The looting bag rides on any wilderness monster (no drop data needed). "
-                    "Ids from runelite-api 1.13.3 gameval ItemID.",
+                    "Ids from runelite-api gameval ItemID.",
         "lootingBag": {"key": "lootingBag", "name": "Looting bag", "ids": [11941, 22586]},
         "containers": containers,
     }

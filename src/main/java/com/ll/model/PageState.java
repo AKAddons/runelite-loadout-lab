@@ -116,7 +116,7 @@ static {
 
 Map params = new LinkedHashMap<>(DEFAULTS);
 Map<Style, String> boostPicks = new LinkedHashMap<>();
-Map<Style, String> prayerPicks = new LinkedHashMap<>();
+Map<Style, String> prays = new LinkedHashMap<>();
 
 // Parameters that change what is SHOWN, not what is computed.
 public static boolean isViewParam(String param) { return VIEW_PARAMS.contains(param); }
@@ -272,7 +272,7 @@ String str(String key) { return (String) params.get(key); }
 // draw every chip in its current position.
 public synchronized Map pn() {
     Map node = new LinkedHashMap<>(params);
-    node.put("prayerPicks", lowered(prayerPicks));
+    node.put("prayerPicks", lowered(prays));
     node.put("boostPicks", lowered(boostPicks));
     return node;
 }
@@ -289,7 +289,7 @@ synchronized int toaInvocation() { return num("toaInvocation"); }
 // Prayer/boost pick per style: null value = Detect (remove),
 // "NONE" = explicitly none, else the option key.
 synchronized void setPick(boolean prayer, Style style, String value) {
-    Map<Style, String> picks = prayer ? prayerPicks : boostPicks;
+    Map<Style, String> picks = prayer ? prays : boostPicks;
     if (value == null) {
         picks.remove(style);
     } else picks.put(style, value);
@@ -356,7 +356,7 @@ public synchronized ComputeParams computeParams() {
     p.deathCharge = f2p ? 0 : num("deathCharge");
     p.specWeapon = flag("specWeapon");
     p.boostPicks = new LinkedHashMap<>(boostPicks);
-    p.prayerPicks = new LinkedHashMap<>(prayerPicks);
+    p.prays = new LinkedHashMap<>(prays);
     // A task's prayer and spellbook terms ride the existing picks: no
     // prayer on any style, the one book as the lock.
     if (taskRules != null && taskRules.spellbook != null) p.spellbookLock = taskRules.spellbook;
@@ -368,12 +368,12 @@ public synchronized ComputeParams computeParams() {
     p.kourendElite = flag("kourendElite");
     p.gods = GwdProtection.chips(str("requirements"));
     int[] sims = new int[SIM_KEYS.length];
-    boolean simmed = false;
+    boolean sim = false;
     for (int i = 0; i < sims.length; i++) {
         sims[i] = num(SIM_KEYS[i]);
-        simmed |= sims[i] > 0;
+        sim |= sims[i] > 0;
     }
-    p.simLevels = simmed ? sims : null;
+    p.simLevels = sim ? sims : null;
     p.simMaxCape = flag("simMaxCape");
     return p;
 }

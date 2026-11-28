@@ -57,7 +57,7 @@ class GroupStandDownTest {
 	void standardMarksEverything() {
 		List<Object> mobs = mobs();
 		String reason = "Elidinis' Warden P2 (magic only) wants Earth Surge - the group runs the standard book";
-		CommandEngine.groupStandDown(mobs, "standard", reason);
+		Engine.groupStandDown(mobs, "standard", reason);
 		for (int mob = 0; mob < 2; mob++) {
 			assertEquals(reason, reason(mobs, mob, "melee", "yours"));
 			assertEquals(reason, reason(mobs, mob, "magic", "yours"));
@@ -71,7 +71,7 @@ class GroupStandDownTest {
 	void nonRaidPinsMagicCardsOnly() {
 		List<Object> mobs = mobs();
 		String reason = "Ancient Wyvern wants Fire Surge - the group runs the standard book";
-		CommandEngine.pinMagicCards(mobs, "standard", reason);
+		Engine.pinMagicCards(mobs, "standard", reason);
 		for (int mob = 0; mob < 2; mob++) {
 			assertEquals(reason, reason(mobs, mob, "magic", "yours"));
 			assertEquals(reason, reason(mobs, mob, "magic", "bis"));
@@ -89,8 +89,8 @@ class GroupStandDownTest {
 	@DisplayName("an Arceuus group book, or no group book, marks nothing")
 	void arceuusMarksNothing() {
 		List<Object> mobs = mobs();
-		CommandEngine.groupStandDown(mobs, "arceuus", "Arceuus for the group - thralls up");
-		CommandEngine.groupStandDown(mobs, "", "");
+		Engine.groupStandDown(mobs, "arceuus", "Arceuus for the group - thralls up");
+		Engine.groupStandDown(mobs, "", "");
 		for (int mob = 0; mob < 2; mob++) {
 			assertNull(reason(mobs, mob, "melee", "yours"));
 			assertNull(reason(mobs, mob, "magic", "yours"));

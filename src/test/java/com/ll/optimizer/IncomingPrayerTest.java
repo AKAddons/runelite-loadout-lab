@@ -3,8 +3,8 @@ package com.ll.optimizer;
 import com.ll.data.DataService;
 import com.ll.data.Slot;
 import com.ll.data.Tables;
-import com.ll.data.MonsterDefences;
-import com.ll.data.MonsterOffence;
+import com.ll.data.Defences;
+import com.ll.data.Offence;
 import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.ComputeParams;
@@ -13,7 +13,7 @@ import com.ll.engine.Kit;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -47,10 +47,10 @@ class IncomingPrayerTest {
 		service.shutdown();
 	}
 
-	private static Service.Context context(Map<Style, String> prayerPicks) {
+	private static Service.Context context(Map<Style, String> prays) {
 		ComputeParams p = new ComputeParams();
-		p.prayerPicks = prayerPicks;
-		return service.buildContext(Levels.MAXED, Levels.MAXED, Prayers.ALL, RequirementProfile.MAXED,
+		p.prays = prays;
+		return service.buildContext(Levels.MAXED, Levels.MAXED, Prayers.ALL, Profile.MAXED,
 			Owned.EMPTY, 1, p, Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(),
 			Collections.emptyMap(), Collections.emptyMap(), Collections.<Integer>emptySet());
 	}
@@ -74,7 +74,7 @@ class IncomingPrayerTest {
 	@DisplayName("a mage's spells on a magic card roll against Augury's Magic and Defence: 99 and 99 read 123 and 123")
 	void auguryCard() {
 		Mob mage = new Mob(1, "Test mage", "", 300, 255, 1, 1, 200, 0,
-			MonsterDefences.ZERO, new MonsterOffence(1, 1, 1, 200, 0, 0, 0, 0, 0, 0, 4, List.of("Magic")),
+			Defences.ZERO, new Offence(1, 1, 1, 200, 0, 0, 0, 0, 0, 0, 4, List.of("Magic")),
 			Collections.emptyList(), false, "", 0);
 		// Unprayed: Protect from Magic blocks a lone magic style outright.
 		double augury = Service.inc(mage, NAKED, context(Map.of()), Style.MAGIC).unprayed;

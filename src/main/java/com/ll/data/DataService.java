@@ -89,7 +89,7 @@ static List<Gear> priceChargedTwins(List<Gear> gear) {
     for (var twin : chargedTwins(gear).entrySet()) {
         Gear dead = twin.getKey();
         Gear charged = twin.getValue();
-        if (dead.tradeable && dead.estimatedPrice != null && (!charged.tradeable || charged.estimatedPrice == null)) priced.putIfAbsent(charged.id, charged.priced(dead.estimatedPrice));
+        if (dead.tradeable && dead.estimate != null && (!charged.tradeable || charged.estimate == null)) priced.putIfAbsent(charged.id, charged.priced(dead.estimate));
     }
     List<Gear> out = new ArrayList<>(gear.size());
     for (Gear item : gear) out.add(priced.getOrDefault(item.id, item));
@@ -106,7 +106,7 @@ static List<Gear> priceChargedTwins(List<Gear> gear) {
 // Ferocious gloves "(8M cost)" - their Hydra leather).
 static void priceComponents(List<Gear> gear) {
     Map<String, Integer> prices = read(COMPONENT_RESOURCE, new TypeToken<Map<String, Integer>>() {}.getType());
-    for (Gear item : gear) if (item.tradeable && item.estimatedPrice != null) prices.merge(item.norm, item.cost(), Math::min);
+    for (Gear item : gear) if (item.tradeable && item.estimate != null) prices.merge(item.norm, item.cost(), Math::min);
     for (Gear item : gear) {
         String name = item.norm;
         String base = prices.containsKey(name) && !item.tradeable ? name : name.contains("slayer helmet") ? "black mask" : name.endsWith(" (i)") ? name.substring(0, name.length() - 4) : null;
@@ -126,6 +126,7 @@ static class GearRow {
     String name, version, slot, category, examine;
     boolean isTwoHanded, tradeable, isStandardGear = true, members = true;
     // A price past int range (one 2.45b item) caps instead of wrapping negative.
+    // The JSON key: Gson maps it by this name.
     Long estimatedPrice;
     Double weight;
     Map<String, Integer> offensive, defensive, bonuses;
@@ -335,7 +336,7 @@ List<Mob> loadMonsters() {
         int size = "Core-ejected".equals(row.version) ? 1 : row.size;
         result.add(new Mob(row.id, nz(row.name), distinctVersions ? nz(row.version) : "", mlbg.get(groupKey), v(row.skills, "hp", 1),
             size, v(row.skills, "def", 1), v(row.skills, "magic", 1), v(row.offensive, "magic", 0),
-            parseMonsterDefences(row.defensive), new MonsterOffence(v(row.skills, "atk", 1),
+            parseMonsterDefences(row.defensive), new Offence(v(row.skills, "atk", 1),
                 v(row.skills, "str", 1), v(row.skills, "ranged", 1), v(row.skills, "magic", 1),
                 v(row.offensive, "atk", 0), v(row.offensive, "str", 0), v(row.offensive, "ranged", 0),
                 v(row.offensive, "ranged_str", 0), v(row.offensive, "magic", 0),
@@ -395,10 +396,10 @@ static Stats parseDefensive(Map<String, Integer> m) {
     return new Stats(c[0], c[1], c[2], c[3], c[4], 0, v(m, "light", 0), v(m, "standard", 0), v(m, "heavy", 0));
 }
 
-static MonsterDefences parseMonsterDefences(Map<String, Integer> m) {
-    if (m == null) return MonsterDefences.ZERO;
+static Defences parseMonsterDefences(Map<String, Integer> m) {
+    if (m == null) return Defences.ZERO;
     int[] c = combat(m);
-    return new MonsterDefences(c[0], c[1], c[2], c[3], c[4], v(m, "flat_armour", 0), v(m, "light", 0), v(m, "standard", 0), v(m, "heavy", 0));
+    return new Defences(c[0], c[1], c[2], c[3], c[4], v(m, "flat_armour", 0), v(m, "light", 0), v(m, "standard", 0), v(m, "heavy", 0));
 }
 
 static Stats parseBonuses(Map<String, Integer> m) {

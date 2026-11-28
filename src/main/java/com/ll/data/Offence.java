@@ -10,8 +10,8 @@ import lombok.*;
 
 @Getter
 @AllArgsConstructor
-public class MonsterOffence {
-static final MonsterOffence NONE = new MonsterOffence( 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 4, List.of());
+public class Offence {
+static final Offence NONE = new Offence( 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 4, List.of());
 
 public int attackLevel;
 public int strengthLevel;
@@ -30,7 +30,7 @@ public List<String> styles;
 // The wiki's listed max hits; NONE when the sheet gives none.
 public MaxHits listedMaxHits;
 
-public MonsterOffence( int attackLevel, int strengthLevel, int rangedLevel, int mag, int attackBonus,
+public Offence( int attackLevel, int strengthLevel, int rangedLevel, int mag, int attackBonus,
     int strengthBonus, int rangedBonus, int rangedStrengthBonus, int magicBonus, int magicStrengthBonus,
     int speedTicks, List<String> styles) {
     this(attackLevel, strengthLevel, rangedLevel, mag, attackBonus, strengthBonus,

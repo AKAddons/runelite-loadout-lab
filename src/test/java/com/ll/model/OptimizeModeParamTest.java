@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The defensive modes are a developer-mode prototype (ISS-01M5G5CZC9SK46499FACRSJ8ZT). */
 class OptimizeModeParamTest {
-	private static CommandEngine engine(PageState state) {
-		return new CommandEngine(new DataService().load(), state,
+	private static Engine engine(PageState state) {
+		return new Engine(new DataService().load(), state,
 			(mob, p, onDone) -> {
 			},
 			new CompanionLink());
@@ -33,7 +33,7 @@ class OptimizeModeParamTest {
 	void releasedToEveryone() {
 		// Andrew 2026-10-22: "Release to everyone" (ISS-01M5JBYYWHQNTM0CGNYWQBNYX6).
 		PageState state = new PageState();
-		CommandEngine engine = engine(state);
+		Engine engine = engine(state);
 		engine.execute("set-param", Map.of("param", "optimizeMode", "value", "BALANCED"));
 		assertEquals(OptimizeMode.BALANCED, OptimizeMode.valueOf(String.valueOf(engine.state.pn().get("optimizeMode"))));
 		assertEquals("BALANCED", state.computeParams().optimizeMode, "the compute carries it too");

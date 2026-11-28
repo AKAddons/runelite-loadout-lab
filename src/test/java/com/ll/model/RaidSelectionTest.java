@@ -37,7 +37,7 @@ class RaidSelectionTest {
 
 	private static Map<String, Object> selectGroup(String group,
 		PageState state, CaptureLink link) {
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -78,7 +78,7 @@ class RaidSelectionTest {
 	void entryCarriesTheFlag() {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);

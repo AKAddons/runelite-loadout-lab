@@ -44,7 +44,7 @@ class SalveTest {
 		return new Req(ankou, style, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	private static Result calc(Style style, Gear weapon, Gear neck) {
@@ -90,7 +90,7 @@ class SalveTest {
 		Req req = new Req(goblin, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		Gear whip = byName("abyssal whip");
 
 		EnumMap<Slot, Gear> bare = new EnumMap<>(Slot.class);

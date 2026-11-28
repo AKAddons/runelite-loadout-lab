@@ -23,8 +23,8 @@ class SpellbookSwapTest {
 		data = new DataService().load();
 	}
 
-	private static CommandEngine engine(PageState state, CaptureLink link, int magic) {
-		CommandEngine engine = new CommandEngine(data, state,
+	private static Engine engine(PageState state, CaptureLink link, int magic) {
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -57,7 +57,7 @@ class SpellbookSwapTest {
 	void offeredOnlyWhenReachable() {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine high = engine(state, link, 91);
+		Engine high = engine(state, link, 91);
 		high.execute("select", Map.of("query", "abyssal demon"));
 		high.onResults(data.searchMonsters("abyssal demon", 1).get(0), Map.of());
 		flushEdt();
@@ -67,7 +67,7 @@ class SpellbookSwapTest {
 
 		PageState low = new PageState();
 		CaptureLink lowLink = new CaptureLink();
-		CommandEngine weak = engine(low, lowLink, 80);
+		Engine weak = engine(low, lowLink, 80);
 		weak.execute("select", Map.of("query", "abyssal demon"));
 		weak.onResults(data.searchMonsters("abyssal demon", 1).get(0), Map.of());
 		flushEdt();
@@ -81,7 +81,7 @@ class SpellbookSwapTest {
 	void bringsTheRunes() {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = engine(state, link, 99);
+		Engine engine = engine(state, link, 99);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
 		engine.onResults(data.searchMonsters("abyssal demon", 1).get(0), Map.of());
 		flushEdt();
@@ -117,7 +117,7 @@ class SpellbookSwapTest {
 		// another spellbook, so there is nothing to swap into.
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = engine(state, link, 99);
+		Engine engine = engine(state, link, 99);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
 		engine.onResults(data.searchMonsters("abyssal demon", 1).get(0), Map.of());
 		assertTrue(engine.execute("set-param",
@@ -145,7 +145,7 @@ class SpellbookSwapTest {
 		// "detect" means combine when you own combination runes.
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = engine(state, link, 99);
+		Engine engine = engine(state, link, 99);
 		java.util.Map<String, String> defaults = new java.util.HashMap<>();
 		engine.setSupplyDefaults(() -> defaults);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));

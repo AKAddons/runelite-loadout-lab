@@ -52,8 +52,8 @@ class RadasBlessingTest {
 			goblin, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1);
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+			new Owned(owned, true), Profile.MAXED, 1);
+		List<Result> results = new Optimizer().optimize(data, request);
 		assertFalse(results.isEmpty());
 		return results.get(0).getKit().get(Slot.AMMO);
 	}

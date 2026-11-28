@@ -60,18 +60,18 @@ class SimCounterTest {
 
 		PageState state = new PageState();
 		CompanionLink link = new CompanionLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
 		engine.setCounts(() -> {
-			List<Map> simmed = new ArrayList<>();
+			List<Map> sim = new ArrayList<>();
 			for (int id : dreams.snapshot()) {
-				simmed.add(Map.of("id", id, "name", "item " + id));
+				sim.add(Map.of("id", id, "name", "item " + id));
 			}
 			Map<String, Object> counts = new LinkedHashMap<>();
-			counts.put("simmed", simmed.size());
-			counts.put("simmedItems", simmed);
+			counts.put("simmed", sim.size());
+			counts.put("simmedItems", sim);
 			return counts;
 		});
 		engine.setStoreOps(new TestStoreOps() {

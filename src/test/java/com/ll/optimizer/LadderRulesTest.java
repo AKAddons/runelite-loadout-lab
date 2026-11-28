@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class LadderRulesTest {
     private static Tables data;
     private static Mob vardorvis;
-    private final LoadoutOptimizer optimizer = new LoadoutOptimizer();
+    private final Optimizer optimizer = new Optimizer();
 
     @BeforeAll
     static void load() {
@@ -31,7 +31,7 @@ class LadderRulesTest {
 
     private static Gear item(String name) {
         for (Slot slot : Slot.values()) {
-            for (Gear g : data.getGearItems(slot)) if (g.name.equals(name)) return g;
+            for (Gear g : data.items(slot)) if (g.name.equals(name)) return g;
         }
         throw new AssertionError(name + " is in the data");
     }
@@ -44,7 +44,7 @@ class LadderRulesTest {
 
     private static Req request(Mob mob, Rules rules) {
         Req request = new Req(mob, Style.MELEE, Levels.MAXED, PrayerBonuses.NONE, null, 0,
-            CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, RequirementProfile.MAXED, 10);
+            CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, Profile.MAXED, 10);
         return rules == null ? request : request.withSetRules(rules);
     }
 
@@ -153,7 +153,7 @@ class LadderRulesTest {
         Service service = new Service(data);
         try {
             var done = new CompletableFuture<Map<Style, Service.Pick>>();
-            service.bestPerStyle(vardorvis, Levels.MAXED, Levels.MAXED, Prayers.ALL, RequirementProfile.MAXED,
+            service.bestPerStyle(vardorvis, Levels.MAXED, Levels.MAXED, Prayers.ALL, Profile.MAXED,
                 new Owned(bank, true), 1, p, Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
                 Collections.<Integer>emptySet(), done::complete);
             int steps = 0;
@@ -226,7 +226,7 @@ class LadderRulesTest {
         side.shared = sets[0];
         Service service = new Service(data);
         try {
-            var ctx = service.buildContext(Levels.MAXED, Levels.MAXED, Prayers.ALL, RequirementProfile.MAXED, owned, 1,
+            var ctx = service.buildContext(Levels.MAXED, Levels.MAXED, Prayers.ALL, Profile.MAXED, owned, 1,
                 new ComputeParams(), Map.of(), Set.of(), Map.of(), Map.of(), Map.of(), Set.of());
             Service.Ladder rings = service.groupLadderFor(ctx, side, mobs, pm, Style.MELEE).get(Slot.RING);
             return rings == null ? List.of() : rungs(rings);

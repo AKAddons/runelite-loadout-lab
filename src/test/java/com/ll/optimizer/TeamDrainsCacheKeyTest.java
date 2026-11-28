@@ -7,7 +7,7 @@ import com.ll.data.TeamDrains;
 import com.ll.engine.Levels;
 import com.ll.engine.Owned;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import com.ll.engine.Style;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -31,7 +31,7 @@ class TeamDrainsCacheKeyTest {
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, monster,
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, Owned.EMPTY, 1,
+			Profile.MAXED, Owned.EMPTY, 1,
 			false, false, "", new EnumMap<>(Style.class), -1,
 			com.ll.engine.Req.RISK_GP,
 			false, false, Collections.emptySet(), 0,
@@ -41,7 +41,7 @@ class TeamDrainsCacheKeyTest {
 				done.countDown();
 			});
 		assertTrue(done.await(120, TimeUnit.SECONDS), "compute timed out");
-		return out.get().get(Style.MELEE).overallBest.getDps();
+		return out.get().get(Style.MELEE).overall.getDps();
 	}
 
 	@Test

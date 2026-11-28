@@ -29,7 +29,7 @@ class MoonsDeathChargeTest {
 	@DisplayName("a Moon computes with Death Charge off whatever the param says, on the single and roster paths, and lists no Death Charge runes; Vardorvis keeps it")
 	void moonsDropDeathCharge() {
 		AtomicInteger charge = new AtomicInteger(-1);
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> charge.set(p.deathCharge), new CompanionLink());
 		engine.setRosterCompute((mobs, p, onDone) -> charge.set(p.deathCharge));
 		engine.setStoreOps(new TestStoreOps());

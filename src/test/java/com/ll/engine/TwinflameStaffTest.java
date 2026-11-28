@@ -49,7 +49,7 @@ class TwinflameStaffTest {
 		return new Req(dharok, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	@Test

@@ -40,7 +40,7 @@ class VoidSetTest {
 		return new Req(ankou, style, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	@Test
@@ -50,18 +50,18 @@ class VoidSetTest {
 		int[] shared = {8839, 8840, 8842, 13072, 13073}; // top, robe, gloves, elite top, elite robe
 		for (Style style : new Style[]{Style.MELEE, Style.RANGED, Style.MAGIC}) {
 			for (int id : shared) {
-				assertTrue(LoadoutOptimizer.candidateScore(request(style), byId(id), false) > 0,
+				assertTrue(Optimizer.candidateScore(request(style), byId(id), false) > 0,
 					"piece " + id + " must be seeded for " + style);
 			}
 		}
-		assertTrue(LoadoutOptimizer.candidateScore(request(Style.RANGED), byId(11664), false) > 0,
+		assertTrue(Optimizer.candidateScore(request(Style.RANGED), byId(11664), false) > 0,
 			"ranger helm seeds the ranged pool");
-		assertTrue(LoadoutOptimizer.candidateScore(request(Style.MAGIC), byId(11663), false) > 0,
+		assertTrue(Optimizer.candidateScore(request(Style.MAGIC), byId(11663), false) > 0,
 			"mage helm seeds the magic pool");
-		assertTrue(LoadoutOptimizer.candidateScore(request(Style.MELEE), byId(11665), false) > 0,
+		assertTrue(Optimizer.candidateScore(request(Style.MELEE), byId(11665), false) > 0,
 			"melee helm seeds the melee pool");
 		// The off-style helm stays unseeded (zero score - pruned).
-		assertEquals(0.0, LoadoutOptimizer.candidateScore(request(Style.MELEE), byId(11664), false),
+		assertEquals(0.0, Optimizer.candidateScore(request(Style.MELEE), byId(11664), false),
 			1e-9, "ranger helm has no business in the melee pool");
 	}
 

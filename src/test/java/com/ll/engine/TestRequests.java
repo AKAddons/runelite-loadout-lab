@@ -39,7 +39,7 @@ public final class TestRequests {
 			includeUntradeables,
 			onTask,
 			oi,
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			resultLimit);
 	}
 }

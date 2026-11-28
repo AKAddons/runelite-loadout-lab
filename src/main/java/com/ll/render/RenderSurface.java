@@ -404,8 +404,8 @@ static final String[] REQ_KEYS = text("req.keys").split(","), REQ_NAMES = text("
 // The stat sim chip's label (ISS-01M5T4Y0N8S474ACHVFBBCQTZJ, Andrew
 // 2026-10-25: "by default it should say stats: yours and if it's running
 // modified stats it should say stats: custom"); the levels ride the tooltip.
-static String statsLabel(int simmed, boolean cape) {
-    return simmed > 0 || cape ? "Stats: custom" : "Stats: yours";
+static String statsLabel(int sim, boolean cape) {
+    return sim > 0 || cape ? "Stats: custom" : "Stats: yours";
 }
 
 // The stat sim chip (ISS-01M5QY13K6YHTYDW1CCYD30CSY, Andrew 2026-10-24:
@@ -542,15 +542,15 @@ JComponent statsChip(Map params) {
     String[] mine = mt == null ? new String[0] : mt.split("/");
     String[] shown = new String[SIM_KEYS.length];
     var levels = new StringBuilder();
-    int simmed = 0;
+    int sims = 0;
     for (int i = 0; i < SIM_KEYS.length; i++) {
         int sim = id(params, SIM_KEYS[i]);
-        simmed += sim > 0 ? 1 : 0;
+        sims += sim > 0 ? 1 : 0;
         shown[i] = sim > 0 ? String.valueOf(sim) : mine.length == 7 ? mine[i] : "?";
         levels.append(SIM_NAMES[i]).append(' ').append(shown[i]).append(i < 6 ? ", " : "");
     }
     boolean cape = flag(params, "simMaxCape");
-    boolean on = simmed > 0 || cape;
+    boolean on = sims > 0 || cape;
     // Three columns (Att Str Def / Rng Mag Pray / HP) with every label as
     // wide as "Pray", so each box holds two digits and the boxes line up.
     JPanel grid = panel(new GridLayout(0, 3, 6, 2));
@@ -603,7 +603,7 @@ JComponent statsChip(Map params) {
     statsRow.add(grid, NORTH);
     statsRow.add(foot, CENTER);
     statsRow.setVisible(statsOpen);
-    return pill(statsLabel(simmed, cape), on, on,
+    return pill(statsLabel(sims, cape), on, on,
         (on ? "Simmed " + levels + (cape ? " + max cape. " : ". ") : "") + text("chip.stats.tip"), () -> {
             statsOpen = !statsOpen;
             statsRow.setVisible(statsOpen);
@@ -668,6 +668,8 @@ static JPanel teamEditor(String spec, boolean demon, Consumer<String> send) {
         grid.add(cell);
     }
     JPanel editor = panel(new BorderLayout(0, 2));
+    // Boxed like a card, so the row reads as one section (Andrew 2026-11-25).
+    editor.setBorder(createCompoundBorder(createLineBorder(DARKER_GRAY_HOVER_COLOR, 1, true), createEmptyBorder(4, 6, 2, 6)));
     editor.add(grid, NORTH);
     editor.add(switches, CENTER);
     return editor;

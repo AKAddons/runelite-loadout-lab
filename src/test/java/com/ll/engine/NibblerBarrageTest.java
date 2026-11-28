@@ -37,7 +37,7 @@ class NibblerBarrageTest {
 	@Test
 	@DisplayName("the magic autocast is locked to the barrages")
 	void magicLockedToBarrages() {
-		List<Result> out = new LoadoutOptimizer().optimize(data, req(Style.MAGIC));
+		List<Result> out = new Optimizer().optimize(data, req(Style.MAGIC));
 		assertFalse(out.isEmpty());
 		String spell = out.get(0).getSpellName();
 		assertNotNull(spell);
@@ -48,8 +48,8 @@ class NibblerBarrageTest {
 	@Test
 	@DisplayName("the trio multiplier makes the barrage the row's best answer")
 	void barrageWinsTheRow() {
-		Result magic = new LoadoutOptimizer().optimize(data, req(Style.MAGIC)).get(0);
-		Result ranged = new LoadoutOptimizer().optimize(data, req(Style.RANGED)).get(0);
+		Result magic = new Optimizer().optimize(data, req(Style.MAGIC)).get(0);
+		Result ranged = new Optimizer().optimize(data, req(Style.RANGED)).get(0);
 		assertTrue(magic.getDps() > ranged.getDps(),
 			"one cast hits all three - the barrage must out-rank single-target ranged: "
 				+ magic.getDps() + " vs " + ranged.getDps());

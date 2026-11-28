@@ -49,16 +49,16 @@ public class FlyingRulesTest {
 			dawn, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 5);
-		Assert.assertTrue(new LoadoutOptimizer().optimize(data(), ownedRequest).isEmpty());
+			new Owned(owned, true), Profile.MAXED, 5);
+		Assert.assertTrue(new Optimizer().optimize(data(), ownedRequest).isEmpty());
 
 		// Game best melee vs Dawn: a polearm or salamander, never a sword.
 		Req gameRequest = new Req(
 			dawn, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		List<Result> results = new LoadoutOptimizer().optimize(data(), gameRequest);
+			Owned.EMPTY, Profile.MAXED, 1);
+		List<Result> results = new Optimizer().optimize(data(), gameRequest);
 		Assert.assertFalse(results.isEmpty());
 		String category = results.get(0).getKit().weapon().getCategory();
 		Assert.assertTrue("expected halberd/salamander, got " + category,

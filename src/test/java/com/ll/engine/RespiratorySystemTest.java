@@ -67,7 +67,7 @@ class RespiratorySystemTest {
 			Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new Optimizer().optimize(data, request);
 		assertFalse(out.isEmpty());
 		Gear weapon = out.get(0).getKit().weapon();
 		assertTrue("Polearm".equals(weapon.getCategory()) || weapon.isMeleeDemonbane(),
@@ -135,7 +135,7 @@ class RespiratorySystemTest {
 			Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new Optimizer().optimize(data, request);
 		assertFalse(out.isEmpty());
 		assertTrue(out.get(0).getKit().weapon().getNorm().startsWith("scorching bow"),
 			"the one-shot must out-rank ordinary ranged dps, was: "

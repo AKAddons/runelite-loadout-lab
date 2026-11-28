@@ -8,7 +8,7 @@
       "anchor": "best-owned-set-per-style",
       "code": [
         "optimizer/Service.java",
-        "engine/LoadoutOptimizer.java",
+        "engine/Optimizer.java",
         "engine/Calc.java",
         "engine/Result.java",
         "engine/Kit.java"
@@ -28,9 +28,10 @@
         "engine/FangToaTest.java",
         "optimizer/ThrowingComputeTest.java"
       ,
-        "engine/RadasBlessingTest.java"],
+        "engine/RadasBlessingTest.java",
+        "engine/VoidSeedTest.java", "engine/QuiverAmmoTest.java", "optimizer/QuiverStripTest.java"],
       "since": "0.1.0",
-      "notes": "2026-10-20 (Andrew: 'why is it simming mythical cape over fire cape' - the Mythical cape's +6 crush beat the fire cape's +3 strength by ~0.1% with the Obligator): the dps-neutral polish accepts a higher prayer-then-defence piece while the set stays within 0.5% of its original dps, all the old guards kept (NearTieTest). 2026-10-20 (Andrew's Copy report: simmed crossbows lost to the blowpipe at the Gemstone Crab with a ~1,000-item bank): the raw-stat weapon shortlist (24) ranked the Ascension crossbows 126th of 193 ranged weapons - their strength is in the bolts - so shortlist_boosts.json lifts them like the crystal bow family; on his saved profile they now win the crab at 12.40 over the blowpipe's 11.58 (AscensionShortlistTest). 2026-10-20 (Andrew: model as much as possible, rough edges expected the first week): the Obligator lunges for the best of 2-4 damage rolls by crush's rank among the target's melee defences, +20/40% on 2x2/3x3, or smashes at 3 ticks, whichever is better (RollMath.bestOfExpected; a shortlist boost keeps it past the raw-stat cut) - it takes game-best melee at Cerberus, Araxxor, the Nightmare and most of the Archive (ObligatorTest); Zorya's tome special buffs three 2-tick follow-ups, their time charged to the spec (BUFFED_FOLLOWUPS, 50% energy assumed; ZoryaSpecTest). Token room from three tables moved to data: powered_staves.json, spell_staves.json, shortlist_boosts.json. 2026-10-20 (Andrew: is BiS considering the new raid gear?): the Fractured Archive's tradeable rewards were never in the game-best pool - ALL_STANDARD needs a price and the intake wrote none - so scripts/wiki_intake.py now prices them from the wiki's real-time feed, falling back to the GE guide price before the first trade, and reads tradeable per version (TfaIntakeTest). 2026-10-20: the Fractured Archive rewards - Zorya's tome a 3-tick powered staff with a flat base of 18 (ZoryaTomeTest), the Ascension crossbows a 3-tick crossbow (2 on rapid) that fires ascension bolts only (AscensionCrossbowsTest), the Obligator a plain 5-tick crush two-hander for now. 2026-10-06 game-update audit: seeking arrows land for at least 3 (the 0, 1 and 2 rolls lift; SeekingArrowsTest, official vectors); corpus refreshed to the 2026-09-02 weirdgloop data. 2026-10-01 (Kendyy / Micah, Discord): ToA-only stats - the keris partisan of Amascut loses 50 stab and 22 strength outside the Tombs (it won aquanite cards on its inside stats); Tumeken's shadow multiplies by four inside the Tombs, three elsewhere (ToaGearRulesTest, official vectors). 2026-09-27 (N, Discord): two-hit weapons - sulphur blades, glacial temotli, earthbound tecpatl and Torag's hammers roll two independent hits on the halved max (flat armour per hitsplat); the dark bow fires two full arrows; Tonalztics roll 75% and the charged pair throws twice (wiki Multi-hit weapons, official calc agrees). No dedicated screenshot: the style card is visible in the game-best, optimize-modes, and incoming-damage shots. 2026-07-16: style card headers show the skill SPRITE icon (Staticons attack/ranged/magic, AssumeIcons.styleSprite) instead of the style word - sprites not glyphs (Tahoe tofu rule), tooltip carries the word. 2026-07-16 (M-2c): the classic worn-equipment layout is THE layout (compact grid + config option removed); the grid blanks host info tiles - max hit (top-left), accuracy (top-right), incoming dps with the protect-prayer sprite and full threat tooltip (right of legs). 2026-07-31 (0.3.4): the footnote's 'Wiki calc' chip and its shortlink POST (WikiCalcLink) are held out of the Plugin Hub build - new network I/O forces manual maintainer review; it returns in its own hub PR. 2026-10-18 (TRIPLEKILLTRENT, YouTube: 'salad blade is better than my fang at toa'): inside the Tombs the fang rolls accuracy twice (1 - (1-p)^2) instead of the outside reroll formula; vectors fang-baba-i300 / fang-warden3-i300 went from -17.4% / -23.7% to exact (FangToaTest). 2026-10-18 (TonyDAnnunzio, YouTube: 'it just says computing now'): a throw inside the optimizer worker used to drop the callback and leave the card on Computing for good; both worker paths now catch, log the mob and answer empty (ThrowingComputeTest), so the empty state and Reload take over. 2026-10-19 (Muuffin, Discord: Rada's blessing 3 lost to the god blessings it stat-ties with): in betterEquivalent a Rada's blessing wins a stat tie against any other blessing, after the ownership check and before the tradeable preference (RadasBlessingTest)."
+      "notes": "2026-10-20 (Andrew: 'why is it simming mythical cape over fire cape' - the Mythical cape's +6 crush beat the fire cape's +3 strength by ~0.1% with the Obligator): the dps-neutral polish accepts a higher prayer-then-defence piece while the set stays within 0.5% of its original dps, all the old guards kept (NearTieTest). 2026-10-20 (Andrew's Copy report: simmed crossbows lost to the blowpipe at the Gemstone Crab with a ~1,000-item bank): the raw-stat weapon shortlist (24) ranked the Ascension crossbows 126th of 193 ranged weapons - their strength is in the bolts - so shortlist_boosts.json lifts them like the crystal bow family; on his saved profile they now win the crab at 12.40 over the blowpipe's 11.58 (AscensionShortlistTest). 2026-10-20 (Andrew: model as much as possible, rough edges expected the first week): the Obligator lunges for the best of 2-4 damage rolls by crush's rank among the target's melee defences, +20/40% on 2x2/3x3, or smashes at 3 ticks, whichever is better (RollMath.bestOfExpected; a shortlist boost keeps it past the raw-stat cut) - it takes game-best melee at Cerberus, Araxxor, the Nightmare and most of the Archive (ObligatorTest); Zorya's tome special buffs three 2-tick follow-ups, their time charged to the spec (BUFFED_FOLLOWUPS, 50% energy assumed; ZoryaSpecTest). Token room from three tables moved to data: powered_staves.json, spell_staves.json, shortlist_boosts.json. 2026-10-20 (Andrew: is BiS considering the new raid gear?): the Fractured Archive's tradeable rewards were never in the game-best pool - ALL_STANDARD needs a price and the intake wrote none - so scripts/wiki_intake.py now prices them from the wiki's real-time feed, falling back to the GE guide price before the first trade, and reads tradeable per version (TfaIntakeTest). 2026-10-20: the Fractured Archive rewards - Zorya's tome a 3-tick powered staff with a flat base of 18 (ZoryaTomeTest), the Ascension crossbows a 3-tick crossbow (2 on rapid) that fires ascension bolts only (AscensionCrossbowsTest), the Obligator a plain 5-tick crush two-hander for now. 2026-10-06 game-update audit: seeking arrows land for at least 3 (the 0, 1 and 2 rolls lift; SeekingArrowsTest, official vectors); corpus refreshed to the 2026-09-02 weirdgloop data. 2026-10-01 (Kendyy / Micah, Discord): ToA-only stats - the keris partisan of Amascut loses 50 stab and 22 strength outside the Tombs (it won aquanite cards on its inside stats); Tumeken's shadow multiplies by four inside the Tombs, three elsewhere (ToaGearRulesTest, official vectors). 2026-09-27 (N, Discord): two-hit weapons - sulphur blades, glacial temotli, earthbound tecpatl and Torag's hammers roll two independent hits on the halved max (flat armour per hitsplat); the dark bow fires two full arrows; Tonalztics roll 75% and the charged pair throws twice (wiki Multi-hit weapons, official calc agrees). No dedicated screenshot: the style card is visible in the game-best, optimize-modes, and incoming-damage shots. 2026-07-16: style card headers show the skill SPRITE icon (Staticons attack/ranged/magic, AssumeIcons.styleSprite) instead of the style word - sprites not glyphs (Tahoe tofu rule), tooltip carries the word. 2026-07-16 (M-2c): the classic worn-equipment layout is THE layout (compact grid + config option removed); the grid blanks host info tiles - max hit (top-left), accuracy (top-right), incoming dps with the protect-prayer sprite and full threat tooltip (right of legs). 2026-07-31 (0.3.4): the footnote's 'Wiki calc' chip and its shortlink POST (WikiCalcLink) are held out of the Plugin Hub build - new network I/O forces manual maintainer review; it returns in its own hub PR. 2026-10-18 (TRIPLEKILLTRENT, YouTube: 'salad blade is better than my fang at toa'): inside the Tombs the fang rolls accuracy twice (1 - (1-p)^2) instead of the outside reroll formula; vectors fang-baba-i300 / fang-warden3-i300 went from -17.4% / -23.7% to exact (FangToaTest). 2026-10-18 (TonyDAnnunzio, YouTube: 'it just says computing now'): a throw inside the optimizer worker used to drop the callback and leave the card on Computing for good; both worker paths now catch, log the mob and answer empty (ThrowingComputeTest), so the empty state and Reload take over. 2026-10-19 (Muuffin, Discord: Rada's blessing 3 lost to the god blessings it stat-ties with): in betterEquivalent a Rada's blessing wins a stat tie against any other blessing, after the ownership check and before the tradeable preference (RadasBlessingTest). 2026-11-25 (GitHub issue 18, 'Max DPS misses Elite Void: the beam prunes the partial set before the 4-piece bonus applies'): Void adds nothing until the helm, top, robe and gloves are all on, so in a stocked bank its partial lines fell below the beam cut and the full set was never priced. Every weapon line now also starts with the whole Void set on (the style's helm, elite pieces first) and a seeded line keeps the pieces it started with, so it competes on its real numbers and cannot crowd the beam (VoidSeedTest: Sarachnis, 7.89 dps against 7.84). The same fault hid the game-best ranged set where every hit lands: at tormented demons full Elite Void (max hit 53) beats Masori (49). Other all-or-nothing sets (obsidian, Inquisitor's) are not seeded. Field report 2026-11-27 (Cerberus on task, twisted bow + Dizana's quiver: 'the ranged setup shows 12.17 instead of the 14.61 ... BiS ranged is 12.51'): with the seeking dragon arrows relocated into the quiver and a blessing in the ammo slot, the slot's strip (slotSwaps) offered arrows there, the calculator added the slot's arrows to the quiver's (broad or adamant arrows: max hit 101 for 84), and adoptOwnedSteps took the owned step - Yours above the game's best. Two fixes: arrows the weapon can fire in the ammo slot are what fires and the quiver's count for nothing (QuiverAmmo.fired), and beside a quiver that carries the arrows the ammo slot's steps are blessings only, as in fillSlot. On the way: a blessing in the slot hid the quiver's seeking arrows from the minimum-hit rule (12.172 for 12.189); the rule now reads what fires (QuiverAmmoTest, QuiverStripTest)."
     },
     {
       "id": "game-best",
@@ -39,7 +40,7 @@
       "anchor": "game-best-ceiling-comparison",
       "media": "docs/img/game-best.png",
       "code": [
-        "engine/LoadoutOptimizer.java",
+        "engine/Optimizer.java",
         "optimizer/Service.java",
         "engine/Owned.java",
         "model/RenderModel.java"
@@ -62,10 +63,10 @@
       "media": "docs/img/incoming-damage.png",
       "code": [
         "engine/Incoming.java",
-        "engine/BossIncomingOverrides.java",
+        "engine/BossOverrides.java",
         "engine/Kill.java",
         "engine/Dist.java",
-        "data/MonsterOffence.java",
+        "data/Offence.java",
         "data/MaxHits.java",
         "model/RenderModel.java",
         "engine/PrayerBonuses.java"
@@ -104,7 +105,7 @@
         "engine/Calc.java",
         "optimizer/Service.java",
         "model/RenderModel.java",
-        "engine/LoadoutOptimizer.java"
+        "engine/Optimizer.java"
       ],
       "tests": [
         "engine/SpellbookLockTest.java",
@@ -128,7 +129,7 @@
       "code": [
         "collection/IdSetStore.java",
         "engine/Req.java",
-        "engine/LoadoutOptimizer.java",
+        "engine/Optimizer.java",
         "model/RenderModel.java"
       ],
       "tests": [
@@ -147,7 +148,7 @@
       "media": "docs/img/upgrade-budget.png",
       "code": [
         "engine/Req.java",
-        "engine/LoadoutOptimizer.java",
+        "engine/Optimizer.java",
         "engine/QuestRewardItems.java",
         "optimizer/Service.java"
       ],
@@ -181,7 +182,7 @@
       "anchor": "stash-poh-costume-room-and-cargo-hold-tracking",
       "code": [
         "collection/CollectionLedger.java",
-        "data/StashUnits.java",
+        "data/Stash.java",
         "LoadoutLabPlugin.java",
         "collection/RunePouchScan.java",
         "collection/PotionStorage.java",
@@ -195,7 +196,7 @@
         "data/CostumeSetsTest.java"
       ],
       "since": "0.2.0",
-      "notes": "2026-11-24 (field report, an Ultimate Ironman: 'it's finding my partial Blessed D'Hide sets in the POH ... I have yet to complete a set so I can't actually use them'): a 'Full costume sets only' setting (Defaults, off by default - a setting, not account detection). On, a costume room piece - by our own scan or DWMS's poh family - counts as owned only when every slot of its set is owned somewhere (wiki Costume room: a UIM cannot withdraw before first depositing the entire set). costume-sets.tsv (scripts/gen_costume_sets.py, 253 sets from the wiki's storage pages, names only) lists each set one column per equip slot; pieces sharing a slot are alternatives (platelegs or plateskirt, trimmed or untrimmed cape). Single-slot entries (blessed d'hide boots, void helms) always count; the toy box is left out. Not checked in game: whether elegant shirt + skirt or any max hood + any max cape pass the real rule (ours is the lenient reading). 2026-10-14 (Mumblerit, Discord): the rune pouch is a ledger source - six type/quantity varbit pairs mapped through the client's RUNEPOUCH_RUNE enum (RunePouchScan), dirty on those varbits, drained per tick, persisted per scope; runes moved into the pouch keep their spells castable. No DWMS needed: the STASH chart (widget 493) marks filled units' default items owned in one read; the POH costume container (gameval 637, shared across cases) and the five sailing cargo holds scan like the bank. STASH table vendored from DWMS's StashUnit enum (BSD-2) via scripts/gen_stash_units.py. The POH shared-container union assumption and chart cell types need one in-client verification lap. 2026-10-19 (Andrew, client test: super antifires in the bank's potion storage were invisible): the potion storage is varbits (POTIONSTORE_VILE_SIZE_*), read via potion_storage.json (29 potions a feature detects -> their 4-dose item), merged into owned items, the ownership fingerprint and the 'potion storage' origin; refreshed at each compute and when one of those varbits changes (PotionStorageTest)."
+      "notes": "2026-11-24 (field report, an Ultimate Ironman: 'it's finding my partial Blessed D'Hide sets in the POH ... I have yet to complete a set so I can't actually use them'): a 'Full costume sets only' setting (Defaults, off by default - a setting, not account detection). On, a costume room piece - by our own scan or DWMS's poh family - counts as owned only when every slot of its set is owned somewhere (wiki Costume room: a UIM cannot withdraw before first depositing the entire set). costume-sets.tsv (scripts/gen_costume_sets.py, 253 sets from the wiki's storage pages, names only) lists each set one column per equip slot; pieces sharing a slot are alternatives (platelegs or plateskirt, trimmed or untrimmed cape). Single-slot entries (blessed d'hide boots, void helms) always count; the toy box is left out. Not checked in game: whether elegant shirt + skirt or any max hood + any max cape pass the real rule (ours is the lenient reading). 2026-10-14 (Mumblerit, Discord): the rune pouch is a ledger source - six type/quantity varbit pairs mapped through the client's RUNEPOUCH_RUNE enum (RunePouchScan), dirty on those varbits, drained per tick, persisted per scope; runes moved into the pouch keep their spells castable. No DWMS needed: the STASH chart (widget 493) marks filled units' default items owned in one read; the POH costume container (gameval 637, shared across cases) and the five sailing cargo holds scan like the bank. STASH table vendored from DWMS's StashUnit enum (BSD-2) via scripts/gen_stash_units.py. The POH shared-container union assumption and chart cell types need one in-client verification lap. 2026-10-19 (Andrew, client test: super antifires in the bank's potion storage were invisible): the potion storage is varbits (POTIONSTORE_VILE_SIZE_*), read via potion_storage.json (29 potions a feature detects -> their 4-dose item), merged into owned items, the ownership fingerprint and the 'potion storage' origin; refreshed at each compute and when one of those varbits changes (PotionStorageTest). 2026-11-27 (Andrew: 'can this be ON by default for UIM accounts?' -> 'Automatic for UIM'): the setting is gone; the rule is on by itself for an Ultimate Ironman and off for everyone else (the wiki: only a UIM cannot take a piece out before the set is whole). The plugin reads VarbitID.IRONMAN (2 = ultimate; CostumeSets.binds) while logged in, at each compute and when the varbit lands, keeps it for a logged-out browse and drops it when a different character logs in; it sits in the ownership fingerprint. The plugin's one account-type read (CLAUDE.md notes the exception)."
     },
     {
       "id": "location-hints",
@@ -241,7 +242,7 @@
       "code": [
         "collection/MonsterProfileStore.java",
         "engine/Req.java",
-        "engine/LoadoutOptimizer.java"
+        "engine/Optimizer.java"
       ],
       "tests": [
         "engine/PinTest.java",
@@ -309,7 +310,7 @@
       "media": "docs/img/exclusions.png",
       "code": [
         "collection/IdSetStore.java",
-        "engine/LoadoutOptimizer.java",
+        "engine/Optimizer.java",
         "model/RenderModel.java"
       ],
       "tests": [
@@ -329,7 +330,7 @@
       "code": [
         "data/Degradable.java",
         "collection/MonsterProfileStore.java",
-        "model/CommandEngine.java",
+        "model/Engine.java",
         "render/ResultCards.java",
         "LoadoutLabConfig.java"
       ],
@@ -363,7 +364,7 @@
       "anchor": "search-in-loadout-lab-cross-plugin",
       "code": [
         "LoadoutLabPlugin.java",
-        "model/CommandEngine.java"
+        "model/Engine.java"
       ],
       "tests": [
         "model/CommandEngineTest.java"
@@ -420,7 +421,7 @@
         "collection/MonsterProfileStore.java",
         "LoadoutLabPlugin.java",
         "model/RenderModel.java",
-        "model/CommandEngine.java"
+        "model/Engine.java", "data/LootContainers.java"
       ],
       "tests": [
         "model/CannonKitTest.java",
@@ -431,11 +432,11 @@
         "model/CureMeLockTest.java",
         "model/CannonKitTest.java",
         "model/DetectAntifireTest.java",
-        "optimizer/CeilingAntifireTest.java"
+        "optimizer/CeilingAntifireTest.java", "data/LootContainersTest.java"
       ],
       "since": "0.3.3",
       "capture": "The grey ~ chip's menu open above the search bar showing the six supply submenus and the always-filter entries, beside a card with the red/green/grey trio chips. Single PNG screenshot.",
-      "notes": "2026-10-20 (Andrew: 'suggesting dwarf multicannon for barrows even though it's not allowed'): the cannon skips any selection with a mob on noCannonMonsters (trip_supplies.json, exact names) - the wiki's cannon-immune monsters, the bosses of the Dwarf multicannon page's prohibited areas and the cannon-destroying bosses, and Barrows on Andrew's in-game word (CannonKitTest). 2026-10-15 (Andrew, live in 0.5.4): the rune pouch source marked the ledger dirty every tick, which starved the quiet-tick refresh, so a card computed before the bank scan kept empty Detect-best supplies; the pouch now goes dirty only on a change (LoadoutLabPlugin.onGameTick). Rendered by the in-core surface (render/RenderSurface.java + ResultCards.java) - single plugin since the 2026-08 merge-back (hub ruling on PR #15129). 2026-09-08: anti-venom gains two choices, never Detect-best picks - Cure Me (Lunar runes; venom becomes poison) and the prayer book with a holy symbol (cures for prayer points; venom to poison up to 50). Andrew's call for Apathy's ironman Zulrah strat. Cure Me camps the trip on Lunar (Andrew 2026-09-08): the compute locks the book, Death Charge and thralls stand down, and the option is withheld while a pinned spell or a book lock relies on another book (CureMeLockTest). 2026-09-09: the poison plan is a plate in the Assumes row beside prayer and boost (Cure Me spell sprite / potion / prayer book, click = the anti-venom chooser) - Andrew asked for a more obvious spot. Dragonfire protection followed suit the same day: the antifireMode pill left the chip row for a plate beside the poison plan (shield / antifire / super antifire, click picks). 2026-09-09: an antipoison category for poisoning-not-venomous mobs (the Kings' spinolyps, KQ, Sarachnis, Scorpia; Antidote++ down to Antipoison, Cure Me / prayer book as choices) replaces the bring chips, which had been dead in main since the monolith swap (finding F-01M22K0BD31VCGAZ4BFKM0QB54). Store delegations split: the engine speaks to MonsterProfileStore directly via StoreOps.mobs(). 2026-10-18 (miko, Discord; AKAddons: 'an easy option to include it in inventory'): a Cannon category - one explicit-only option, Dwarf multicannon, a five-cell kit (base 6, stand 8, barrels 10, furnace 12, cannonballs 2; gameval TWPART1-4 / MCANNONBALL) that Detect best never packs; it rides the Supplies row, the bank filter and the setup layout on land, non-raid selections (suppliesNode skips it under raidSelection); no dps, no placement rules (CannonKitTest, TripSuppliesTest). Category labels now live in trip_supplies.json ('labels'; a category without one, ship repair kits, stays out of the chip menu). The grey chip's add entry reads 'Always show in bank filter...' (was 'Always filter an item...' - miko read it as 'always include'). 2026-10-18 (Andrew, client test): a kit option may carry per-cell id lists ('cells') - the cannon's cells pair each part with its Shattered Relics (or) version (26520-26526) and the cannonballs with granite (21728), so the filter lights every variant while the row keeps one cell each. 2026-10-18 (Andrew, client test): the dragonfire plate's menu gains Detect best (detect-antifire re-runs the selection-time owned-tier detection), its shield-mode tooltip says no antifire potion is banked, and the assumed potion (super antifire or antifire, every dose incl. extended) rides the Supplies row and the bank filter as an antifire supply node (DetectAntifireTest). 2026-10-19 (Andrew: 'best should always align with the highest dps option'): the Best-in-game request always assumes a super antifire against a fire-breather, so the ceiling's shield slot goes to dps and its plate reads Super antifire; Yours keeps the owned-tier detection and the manual pick (CeilingAntifireTest)."
+      "notes": "2026-10-20 (Andrew: 'suggesting dwarf multicannon for barrows even though it's not allowed'): the cannon skips any selection with a mob on noCannonMonsters (trip_supplies.json, exact names) - the wiki's cannon-immune monsters, the bosses of the Dwarf multicannon page's prohibited areas and the cannon-destroying bosses, and Barrows on Andrew's in-game word (CannonKitTest). 2026-10-15 (Andrew, live in 0.5.4): the rune pouch source marked the ledger dirty every tick, which starved the quiet-tick refresh, so a card computed before the bank scan kept empty Detect-best supplies; the pouch now goes dirty only on a change (LoadoutLabPlugin.onGameTick). Rendered by the in-core surface (render/RenderSurface.java + ResultCards.java) - single plugin since the 2026-08 merge-back (hub ruling on PR #15129). 2026-09-08: anti-venom gains two choices, never Detect-best picks - Cure Me (Lunar runes; venom becomes poison) and the prayer book with a holy symbol (cures for prayer points; venom to poison up to 50). Andrew's call for Apathy's ironman Zulrah strat. Cure Me camps the trip on Lunar (Andrew 2026-09-08): the compute locks the book, Death Charge and thralls stand down, and the option is withheld while a pinned spell or a book lock relies on another book (CureMeLockTest). 2026-09-09: the poison plan is a plate in the Assumes row beside prayer and boost (Cure Me spell sprite / potion / prayer book, click = the anti-venom chooser) - Andrew asked for a more obvious spot. Dragonfire protection followed suit the same day: the antifireMode pill left the chip row for a plate beside the poison plan (shield / antifire / super antifire, click picks). 2026-09-09: an antipoison category for poisoning-not-venomous mobs (the Kings' spinolyps, KQ, Sarachnis, Scorpia; Antidote++ down to Antipoison, Cure Me / prayer book as choices) replaces the bring chips, which had been dead in main since the monolith swap (finding F-01M22K0BD31VCGAZ4BFKM0QB54). Store delegations split: the engine speaks to MonsterProfileStore directly via StoreOps.mobs(). 2026-10-18 (miko, Discord; AKAddons: 'an easy option to include it in inventory'): a Cannon category - one explicit-only option, Dwarf multicannon, a five-cell kit (base 6, stand 8, barrels 10, furnace 12, cannonballs 2; gameval TWPART1-4 / MCANNONBALL) that Detect best never packs; it rides the Supplies row, the bank filter and the setup layout on land, non-raid selections (suppliesNode skips it under raidSelection); no dps, no placement rules (CannonKitTest, TripSuppliesTest). Category labels now live in trip_supplies.json ('labels'; a category without one, ship repair kits, stays out of the chip menu). The grey chip's add entry reads 'Always show in bank filter...' (was 'Always filter an item...' - miko read it as 'always include'). 2026-10-18 (Andrew, client test): a kit option may carry per-cell id lists ('cells') - the cannon's cells pair each part with its Shattered Relics (or) version (26520-26526) and the cannonballs with granite (21728), so the filter lights every variant while the row keeps one cell each. 2026-10-18 (Andrew, client test): the dragonfire plate's menu gains Detect best (detect-antifire re-runs the selection-time owned-tier detection), its shield-mode tooltip says no antifire potion is banked, and the assumed potion (super antifire or antifire, every dose incl. extended) rides the Supplies row and the bank filter as an antifire supply node (DetectAntifireTest). 2026-10-19 (Andrew: 'best should always align with the highest dps option'): the Best-in-game request always assumes a super antifire against a fire-breather, so the ceiling's shield slot goes to dps and its plate reads Super antifire; Yours keeps the owned-tier detection and the manual pick (CeilingAntifireTest). 2026-11-25 (Andrew, on Quest Month: 'any new items including teleports could be helpful to add'): the seed of growth (A New Leaf; one-use Farming Guild teleport, gameval 34813) joins Hespori's boss teleports after the skills necklace (BossTeleportTest). The month's wearable items came in through the wiki intake the same day: the pink snelm, the heavy bonesack (the open sack is an alias of the closed one) and Diango's free-to-play painted shortsword, kiteshield and shortbow (QuestMonthGearTest). Not taken in: the Fremennik graceful recolour (no stats, no wiki page for the pieces yet) and the shortsword rename of 2026-11-03 (the corpus still says 'Bronze sword' until the next refresh). The heavy bonesack rides as a loot container (Andrew 2026-11-25): for the 48 monsters that drop bones worth more Prayer xp than big bones every kill - the Dagannoth Kings, Vorkath, the Hydra, the King Black Dragon, Obor, Bryophyta, Brutus, dragons, wyverns, wyrms, drakes, strykewyrms - when you own it, closed or open (loot_containers.json's heavyBonesack, gen_loot_containers.py --only; LootContainersTest)."
     },
     {
       "id": "thralls-death-charge",
@@ -449,7 +450,7 @@
         "optimizer/Service.java",
         "LoadoutLabPlugin.java",
         "model/RenderModel.java",
-        "model/CommandEngine.java",
+        "model/Engine.java",
         "engine/Mechanics.java"
       ],
       "tests": [
@@ -473,7 +474,7 @@
         "data/Mob.java",
         "data/DefenceFloors.java",
         "model/PageState.java",
-        "model/CommandEngine.java",
+        "model/Engine.java",
         "model/RenderModel.java",
         "optimizer/Service.java",
         "render/RenderSurface.java",
@@ -488,7 +489,7 @@
       ],
       "since": "0.8.6",
       "capture": "A raid boss search with the Team chip lit and its row open: DWH 2 in the drop-down, a BGS damage typed. Single PNG screenshot.",
-      "notes": "2026-11-25 (field report: 'i cant seem to find def reduction for the loadout. does it auto assume max reduction? ... it might not be clear for raids where i dont have ralos but my team mate does'). Until now a drain counted only as the player's own spec weapon. A 'team' page param holds the reductions the rest of the team has landed, in the official calculator's own keys ('dwh:2,bgs:40,vulnerability:1'); CommandEngine.atInvocation applies them after the raid scaling, so every compute - sets, the player's own spec (its drain stacks on the team's), kill time - prices the drained row. TeamDrains is a port of the calculator's DefenceReduction.ts: order (sceptre or vulnerability, maul, warhammer, arclight, emberlight, ralos, godsword with its spill into Strength, Attack, Magic), truncation, and the floors of defence_floors.json. The spec rides the Mob (like the ToA level) and both Service cache keys carry it. UI: a Team chip opens a row of drop-downs (Andrew, same day: 'i don't like chip cycling, drop downs are better'), the godsword damage typed, the two spells as switches, arclight/emberlight only against a demon; the chip's hover shows 'Defence a -> b'. The Wiki calc link fills defenceReductions. A new search clears the param; the F2P lock vetoes it without clearing. Left out: seercull, eye of ayak, the tome of water's stronger Vulnerability (the calculator's own todo). Not seen in the client yet: the row's layout in the side panel."
+      "notes": "2026-11-25 (field report: 'i cant seem to find def reduction for the loadout. does it auto assume max reduction? ... it might not be clear for raids where i dont have ralos but my team mate does'). Until now a drain counted only as the player's own spec weapon. A 'team' page param holds the reductions the rest of the team has landed, in the official calculator's own keys ('dwh:2,bgs:40,vulnerability:1'); CommandEngine.atInvocation applies them after the raid scaling, so every compute - sets, the player's own spec (its drain stacks on the team's), kill time - prices the drained row. TeamDrains is a port of the calculator's DefenceReduction.ts: order (sceptre or vulnerability, maul, warhammer, arclight, emberlight, ralos, godsword with its spill into Strength, Attack, Magic), truncation, and the floors of defence_floors.json. The spec rides the Mob (like the ToA level) and both Service cache keys carry it. UI: a Team chip opens a row of drop-downs (Andrew, same day: 'i don't like chip cycling, drop downs are better'), the godsword damage typed, the two spells as switches, arclight/emberlight only against a demon; the chip's hover shows 'Defence a -> b'. The Wiki calc link fills defenceReductions. A new search clears the param; the F2P lock vetoes it without clearing. Left out: seercull, eye of ayak, the tome of water's stronger Vulnerability (the calculator's own todo). Not seen in the client yet: the row's layout in the side panel. The row is boxed in a card's rounded line border (Andrew 2026-11-25)."
     },
     {
       "id": "multi-card",
@@ -502,7 +503,7 @@
         "engine/ComputeParams.java",
         "optimizer/Service.java",
         "model/PageState.java",
-        "model/CommandEngine.java",
+        "model/Engine.java",
         "model/RenderModel.java",
         "render/ResultCards.java"
       ],
@@ -525,7 +526,7 @@
       "media": "docs/img/assume-pickers.png",
       "code": [
         "engine/PrayerBonuses.java",
-        "engine/BoostProfile.java",
+        "engine/Boost.java",
         "optimizer/BoostSelector.java",
         "engine/Req.java",
         "optimizer/Service.java",
@@ -592,11 +593,12 @@
       "tests": [
         "optimizer/RosterOptimizerTest.java",
         "optimizer/SpecValueTest.java",
-        "optimizer/SpecOffhandTest.java"
+        "optimizer/SpecOffhandTest.java",
+        "optimizer/SpecOffhandSeatTest.java", "optimizer/WearNotCarryTest.java"
       ],
       "since": "0.3.0",
       "capture": "A roster with the Inventory slider at 2+, the Inventory row showing carried swaps, beside the same roster at 0 with none. Single PNG screenshot.",
-      "notes": "Rendered by the in-core surface (render/RenderSurface.java + ResultCards.java) - single plugin since the 2026-08 merge-back (hub ruling on PR #15129). 2026-09-27 (N, Discord): a one-handed spec weapon off a two-handed main brings its best offhand when the inventory has the slot (weapon + offhand, + ammo where needed); SpecPick.upgraded carries the numbers, the bare pick still ranks, risk-capped sets skip it. 2026-10-18 (mrapw, Discord: the ToA kit dropped the mage set at 10): raids open at 12 (the four raid rows in monster_groups.json; groups 4, singles 1 unchanged; RaidSelectionTest, MonsterGroupsTest)."
+      "notes": "Rendered by the in-core surface (render/RenderSurface.java + ResultCards.java) - single plugin since the 2026-08 merge-back (hub ruling on PR #15129). 2026-09-27 (N, Discord): a one-handed spec weapon off a two-handed main brings its best offhand when the inventory has the slot (weapon + offhand, + ammo where needed); SpecPick.upgraded carries the numbers, the bare pick still ranks, risk-capped sets skip it. 2026-10-18 (mrapw, Discord: the ToA kit dropped the mage set at 10): raids open at 12 (the four raid rows in monster_groups.json; groups 4, singles 1 unchanged; RaidSelectionTest, MonsterGroupsTest). 2026-11-25 (field report: 'Calcing ToA, if I turn spec weapon on, max switches, it removes all melee gear ... ignoring dragon boots'): three full sets do not fit 16 switches, so pieces fall off either way; but the dragon dagger's seat was charged two switches - the dagger and the dragon defender it is swung with - while the kit already wore or carried that defender for the melee set. A spec's ammo or offhand now costs a switch only when the base does not wear it (Service.unworn), and the kit wears the paid pieces for free instead of buying them again (chooseKit's paid), so every switch is used (SpecOffhandSeatTest). Field report 2026-11-25 (same thread; Andrew: 'the broader issue was that it was suggesting rogue boots which have zero stats'): a mage with no magic boots was built on rogue boots (dragon boots cost it 3 magic attack), so the dragon boots paid for a switch or, under 14 switches, stayed at the bank. When nothing more fits, chooseKit now looks at the slots where the base's piece adds nothing to its own style (the rogue boots; Bandos tassets on a fang that cross no max hit) and tries wearing a candidate there for every set (KitAnswer.base): priced over the whole trip, the idle piece left at the bank, a carried piece credited the swap its freed seat lets in, one per slot, never the weapon or the ammo. A slot whose piece earns its place is never taken - the first cut allowed that, and at Barrows a whole melee set turned into Ahrim's (BarrowsTest caught it). On the test bank the trip total rose at 6 and at 12 switches (WearNotCarryTest). With room to spare the mage still wears the rogue boots and the melee set swaps to dragon boots."
     },
     {
       "id": "required-gear",
@@ -605,7 +607,7 @@
       "anchor": "required-slayer-protection",
       "code": [
         "data/RequiredGear.java",
-        "engine/LoadoutOptimizer.java"
+        "engine/Optimizer.java"
       ],
       "tests": [
         "optimizer/BarrowsTest.java",
@@ -627,7 +629,7 @@
       "anchor": "wiki-calc-link",
       "code": [
         "WikiCalcLink.java",
-        "model/CommandEngine.java",
+        "model/Engine.java",
         "render/ResultCards.java"
       ],
       "tests": [
@@ -657,7 +659,7 @@
       "group": "Combat readiness",
       "anchor": "spellbook-swap-and-vengeance",
       "code": [
-        "model/CommandEngine.java",
+        "model/Engine.java",
         "model/PageState.java",
         "render/ResultCards.java"
       ],
@@ -676,7 +678,7 @@
       "code": [
         "data/NavalCombat.java",
         "engine/ShipCannon.java",
-        "model/CommandEngine.java",
+        "model/Engine.java",
         "model/PageState.java",
         "render/ResultCards.java",
         "render/RenderSurface.java",

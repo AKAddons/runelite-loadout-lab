@@ -8,7 +8,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -56,7 +56,7 @@ public class SpecValueTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
-			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), owned.hashCode(),
+			Prayers.ALL, Profile.MAXED, new Owned(owned, true), owned.hashCode(),
 			false, false, "", java.util.Collections.emptySet(), -1,
 			Req.RISK_GP, false, java.util.Collections.emptySet(), 0,
 			results -> { out.set(results); done.countDown(); });

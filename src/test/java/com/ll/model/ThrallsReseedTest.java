@@ -23,7 +23,7 @@ class ThrallsReseedTest {
 	private static Tables data;
 	private PageState state;
 	private CaptureLink link;
-	private CommandEngine engine;
+	private Engine engine;
 	private final Map<String, Object> seeds = new LinkedHashMap<>();
 
 	@BeforeAll
@@ -44,7 +44,7 @@ class ThrallsReseedTest {
 	void setUp() {
 		state = new PageState();
 		link = new CaptureLink();
-		engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, link);
 		engine.setAssumptionSeeder(() -> new LinkedHashMap<>(seeds));
 	}

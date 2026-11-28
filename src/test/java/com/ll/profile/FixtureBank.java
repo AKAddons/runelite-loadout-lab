@@ -4,7 +4,7 @@ import com.ll.data.Gear;
 import com.ll.data.Tables;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -101,8 +101,8 @@ public final class FixtureBank {
 		reqLevels.put(Skill.FIREMAKING, 70);
 		reqLevels.put(Skill.WOODCUTTING, 70);
 		reqLevels.put(Skill.RUNECRAFT, 60);
-		RequirementProfile requirements = new RequirementProfile(
-			reqLevels, RequirementProfile.MAXED.getCq());
+		Profile requirements = new Profile(
+			reqLevels, Profile.MAXED.getCq());
 		return new PlayerProfile(levels, levels, unl, requirements, bank(data), true);
 	}
 

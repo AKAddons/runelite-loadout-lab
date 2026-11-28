@@ -30,7 +30,7 @@ class SpeedPass2SeamsTest {
 	}
 
 	private static Gear weapon(String norm, String ver) {
-		return data.getGearItems(Slot.WEAPON).stream()
+		return data.items(Slot.WEAPON).stream()
 			.filter(g -> g.norm.equals(norm) && (ver == null || ver.equals(g.ver)))
 			.findFirst().get();
 	}
@@ -51,7 +51,7 @@ class SpeedPass2SeamsTest {
 		for (Mob mob : List.of(dragon, graardor, dragon)) {
 			Req request = new Req(mob, Style.MELEE, Levels.MAXED,
 				PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
-				RequirementProfile.MAXED, 10);
+				Profile.MAXED, 10);
 			Result fresh = new Calc().calculate(request, lance);
 			Result reused = shared.calculate(request, lance);
 			assertEquals(fresh.dps, reused.dps, 1e-12, mob.name + ": the reused calculator matches a fresh one");
@@ -70,7 +70,7 @@ class SpeedPass2SeamsTest {
 			if (met == 100) break;
 			Req request = new Req(mob, Style.MELEE, Levels.MAXED,
 				PrayerBonuses.NONE, null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
-				RequirementProfile.MAXED, 10);
+				Profile.MAXED, 10);
 			Result fresh = new Calc().calculate(request, lance);
 			Result reused = shared.calculate(request, lance);
 			if (fresh == null) {
@@ -97,7 +97,7 @@ class SpeedPass2SeamsTest {
 		Kit staff = wielding(weapon("staff of fire", null));
 		Req request = new Req(mob, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, spell, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY,
-			RequirementProfile.MAXED, 10);
+			Profile.MAXED, 10);
 		Result result = new Calc().calculate(request, staff);
 		assertSame(spell.attack, result.attackType, "the label is the spell's own string, not a fresh one");
 	}

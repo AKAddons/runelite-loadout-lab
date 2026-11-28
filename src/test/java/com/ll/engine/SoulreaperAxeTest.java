@@ -48,8 +48,8 @@ public class SoulreaperAxeTest {
 			thermy, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1);
-		List<Result> results = new LoadoutOptimizer().optimize(data(), request);
+			new Owned(owned, true), Profile.MAXED, 1);
+		List<Result> results = new Optimizer().optimize(data(), request);
 		Assert.assertFalse(results.isEmpty());
 		String weapon = results.get(0).getKit().get(Slot.WEAPON).labelLower();
 		Assert.assertTrue("at 5 stacks the axe outhits the halberd: " + weapon,
@@ -66,7 +66,7 @@ public class SoulreaperAxeTest {
 			thermy, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, byName("soulreaper axe"));
 		Result result = new Calc().calculate(request, new Kit(gear));
@@ -89,7 +89,7 @@ public class SoulreaperAxeTest {
 			thermy, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, byName("dragon axe"));
 		Result result = new Calc().calculate(request, new Kit(gear));

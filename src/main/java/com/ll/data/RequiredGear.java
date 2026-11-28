@@ -64,7 +64,7 @@ static final Map<String, List<Rule>> BY_NAME = new HashMap<>();
 // The elite Kourend & Kebos diary (varbit KOUREND_DIARY_ELITE_COMPLETE):
 // once its rewards are claimed Karuulm's floor no longer burns (wiki,
 // Karuulm Slayer Dungeon) - the boots rule's waiver.
-public static final String KOUREND_ELITE = "kourendElite";
+public static final String KOUREND = "kourendElite";
 
 // A carried slayer item the kill needs - the finishing blow (rock
 // hammer, fungicide, salt, ice cooler): acceptable items best first,

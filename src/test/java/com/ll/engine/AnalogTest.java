@@ -26,7 +26,7 @@ public class AnalogTest {
 			null, 0, CandidateMode.ALL_STANDARD, true, false,
 			new Owned(data.canonicalizeOwned(Map.of(ownedCoif, 1)), true), 1)
 			.withMaxTr(3);
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		// Mirror production: the dps-neutral fill is what populates a head
 		// slot the raw beam legally leaves empty (post Summer Sweep-Up
 		// 2026-07-22, every risk-surviving ranged head is dps-neutral here).
@@ -82,7 +82,7 @@ public class AnalogTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(data.canonicalizeOwned(owned), true), 1);
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		Result best = optimizer.fillDpsNeutralSlots(data, req,
 			optimizer.optimize(data, req).get(0));
 		Gear ammo = best.getKit().get(com.ll.data.Slot.AMMO);

@@ -18,8 +18,8 @@ public class BlowpipeTest {
 			hydra, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 3);
-		List<Result> results = new LoadoutOptimizer().optimize(data, game);
+			Owned.EMPTY, Profile.MAXED, 3);
+		List<Result> results = new Optimizer().optimize(data, game);
 		Assert.assertFalse(results.isEmpty());
 		for (Result r : results) {
 			Assert.assertFalse("bare thrown darts must never outrank a loaded blowpipe: "
@@ -39,16 +39,16 @@ public class BlowpipeTest {
 			hydra, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1);
-		Result withRune = new LoadoutOptimizer().optimize(data, request).get(0);
+			new Owned(owned, true), Profile.MAXED, 1);
+		Result withRune = new Optimizer().optimize(data, request).get(0);
 		Assert.assertTrue(withRune.getAttackType().contains("rune darts"));
 
 		owned.put(11230, 500); // dragon darts: better tier takes over
-		Result withDragon = new LoadoutOptimizer().optimize(data, new Req(
+		Result withDragon = new Optimizer().optimize(data, new Req(
 			hydra, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1)).get(0);
+			new Owned(owned, true), Profile.MAXED, 1)).get(0);
 		Assert.assertTrue(withDragon.getAttackType().contains("dragon darts"));
 		Assert.assertTrue(withDragon.getDps() > withRune.getDps());
 	}

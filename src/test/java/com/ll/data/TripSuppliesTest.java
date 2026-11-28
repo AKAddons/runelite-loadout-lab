@@ -149,7 +149,7 @@ public class TripSuppliesTest {
 		Assert.assertEquals("Cannon", Trip.label(Trip.CANNON));
 		Assert.assertEquals("Food", Trip.label(Trip.FOOD));
 		Assert.assertNull("repair kits never show in the chip menu",
-			Trip.label(Trip.SHIP_REPAIR_KIT));
+			Trip.label(Trip.REPAIR));
 	}
 
 	@Test

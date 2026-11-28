@@ -62,7 +62,7 @@ class TwinflameSpellPickTest {
 			CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), 1)
 			.withPinnedItems(pins);
-		List<Result> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new Optimizer().optimize(data, request);
 		assertFalse(out.isEmpty());
 		String spell = out.get(0).getSpellName();
 		assertNotNull(spell);
@@ -88,7 +88,7 @@ class TwinflameSpellPickTest {
 			Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new Optimizer().optimize(data, request);
 		assertFalse(out.isEmpty());
 		String spell = out.get(0).getSpellName();
 		// Powered staves carry their own builtin; only assert when the pick

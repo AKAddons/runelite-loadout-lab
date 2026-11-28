@@ -32,7 +32,7 @@ class GwdSelectionTest {
 	private static Object[] select(String name) {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -72,7 +72,7 @@ class GwdSelectionTest {
 		PageState state = (PageState) s[0];
 		assertEquals("god:armadyl>=1;god:bandos>=1;god:zamorak>=1", state.pn().get("requirements"));
 		assertEquals(List.of("armadyl", "bandos", "zamorak"), state.computeParams().gods);
-		CommandEngine engine = (CommandEngine) s[1];
+		Engine engine = (Engine) s[1];
 		engine.execute("set-param", Map.of("param", "requirements", "value", "god:armadyl>=1;god:bandos>=1;god:zamorak>=1;god:zaros>=1"));
 		assertEquals(List.of("armadyl", "bandos", "zamorak", "zaros"), state.computeParams().gods);
 		assertNull(state.computeParams().setRules, "a god chip is no worn-set rule");

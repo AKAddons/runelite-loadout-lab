@@ -33,7 +33,7 @@ class DragonfireHonestyTest {
 		data = new DataService().load();
 		vorkath = data.searchMonsters("vorkath", 1).get(0);
 		assertEquals("", vorkath.getVersion(), "test premise: everyday Vorkath owns the bare name");
-		assertTrue(DragonfireRules.breathesFire(vorkath));
+		assertTrue(Dragonfire.breathesFire(vorkath));
 	}
 
 	private static Gear byName(String norm, String ver) {
@@ -54,14 +54,14 @@ class DragonfireHonestyTest {
 		return new Req(vorkath, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 3);
+			new Owned(owned, true), Profile.MAXED, 3);
 	}
 
 	@Test
 	@DisplayName("no protective shield owned: the 2h Shadow comes back, flagged antifire-assumed")
 	void unsatisfiableConstraintFallsBackHonestly() {
 		Gear shadow = byName("tumeken's shadow", "charged");
-		List<Result> results = new LoadoutOptimizer().optimize(data, owning(Style.MAGIC, shadow));
+		List<Result> results = new Optimizer().optimize(data, owning(Style.MAGIC, shadow));
 		assertFalse(results.isEmpty(), "the shadow line must not die");
 		assertEquals("tumeken's shadow", results.get(0).getKit().weapon().getNorm());
 		assertTrue(results.get(0).isAntifireAssumed(),
@@ -73,13 +73,13 @@ class DragonfireHonestyTest {
 	void satisfiableConstraintStaysHonest() {
 		Gear sang = byName("sanguinesti staff", "charged");
 		Gear antiDragon = byName("anti-dragon shield", null);
-		List<Result> results = new LoadoutOptimizer().optimize(
+		List<Result> results = new Optimizer().optimize(
 			data, owning(Style.MAGIC, sang, antiDragon));
 		assertFalse(results.isEmpty());
 		Result best = results.get(0);
 		assertNotNull(best.getKit().get(com.ll.data.Slot.SHIELD),
 			"protection must be worn");
-		assertTrue(DragonfireRules.isProtectiveShield(
+		assertTrue(Dragonfire.wards(
 			best.getKit().get(com.ll.data.Slot.SHIELD)));
 		assertFalse(best.isAntifireAssumed());
 	}
@@ -88,7 +88,7 @@ class DragonfireHonestyTest {
 	@DisplayName("an explicit antifire potion is the user's own assumption - not flagged")
 	void explicitPotionIsNotFlagged() {
 		Gear shadow = byName("tumeken's shadow", "charged");
-		List<Result> results = new LoadoutOptimizer().optimize(
+		List<Result> results = new Optimizer().optimize(
 			data, owning(Style.MAGIC, shadow).withAntifirePotion(true));
 		assertFalse(results.isEmpty());
 		assertEquals("tumeken's shadow", results.get(0).getKit().weapon().getNorm());

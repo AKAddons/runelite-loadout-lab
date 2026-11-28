@@ -14,19 +14,19 @@ import java.util.*;
 // from the noticeboard by Watson's house): each tier panel lists units
 // as a text cell (type 4) followed by up to two sprite cells (type 5) -
 // first sprite means built, second means filled.
-public class StashUnits {
+public class Stash {
 // Widget child types on the chart, per the in-game interface.
 static final int TEXT_CELL = 4;
 static final int SPRITE_CELL = 5;
 
 Map<String, int[]> byChartText;
 
-StashUnits(Map<String, int[]> byChartText) { this.byChartText = byChartText; }
+Stash(Map<String, int[]> byChartText) { this.byChartText = byChartText; }
 
 // Load the vendored table from resources; throws on a broken bundle.
-public static StashUnits load() {
+public static Stash load() {
     Map<String, int[]> units = new HashMap<>();
-    try (InputStream in = StashUnits.class.getResourceAsStream("stash-units.tsv")) {
+    try (InputStream in = Stash.class.getResourceAsStream("stash-units.tsv")) {
         if (in == null) throw new IOException("stash-units.tsv missing from resources");
         BufferedReader reader = new BufferedReader( new InputStreamReader(in, StandardCharsets.UTF_8));
         String line;
@@ -38,7 +38,7 @@ public static StashUnits load() {
     } catch (IOException | RuntimeException ex) {
         throw new IllegalStateException("could not load stash-units.tsv", ex);
     }
-    return new StashUnits(units);
+    return new Stash(units);
 }
 
 // Default item ids for a chart entry, or null when unknown.

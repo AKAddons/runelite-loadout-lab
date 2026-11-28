@@ -47,7 +47,7 @@ class FangToaTest {
 			// assumes Zeal since the Fractured Archive (2026-10-20).
 			PrayerBonuses.bestAvailable(Levels.MAXED, new Prayers(true, true, true, true, true)),
 			null, 0, CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		Result result = new Calc().calculate(request, new Kit(gear));
 		assertNotNull(result);
 		return result;

@@ -10,7 +10,7 @@ import com.ll.engine.Result;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -82,7 +82,7 @@ class KitWeightsByStyleUseTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Service.RosterResult> out = new AtomicReference<>();
 		service.bestPerStyleAcross(List.of(akkha, core), Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, new Owned(owned, true), owned.hashCode(), p, Map.of(), Set.of(), Map.of(), Map.of(),
+			Profile.MAXED, new Owned(owned, true), owned.hashCode(), p, Map.of(), Set.of(), Map.of(), Map.of(),
 			Map.of(), Map.of(), Map.of(), Set.of(), roster -> {
 				out.set(roster);
 				done.countDown();

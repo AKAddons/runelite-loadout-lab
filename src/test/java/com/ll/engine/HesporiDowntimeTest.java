@@ -27,13 +27,13 @@ class HesporiDowntimeTest {
 	@DisplayName("Hespori adds 18 s of flower rounds to every kill, keeps full uptime, and still prices its damage taken")
 	void flowerRounds() {
 		Mob hespori = data.searchMonsters("hespori", 1).get(0);
-		assertEquals(18, BossIncomingOverrides.of(hespori).downtime, 1e-9);
-		assertTrue(BossIncomingOverrides.of(hespori).downtimeNote.contains("flower"));
-		assertEquals(1, BossIncomingOverrides.of(hespori).uptime, 1e-9);
-		assertFalse(BossIncomingOverrides.heals(hespori));
+		assertEquals(18, BossOverrides.of(hespori).downtime, 1e-9);
+		assertTrue(BossOverrides.of(hespori).downtimeNote.contains("flower"));
+		assertEquals(1, BossOverrides.of(hespori).uptime, 1e-9);
+		assertFalse(BossOverrides.heals(hespori));
 		Incoming.Taken in = Incoming.calculate(hespori, new Kit(Map.of()), 85, 89, 0);
 		assertTrue(in.tot > 0, "the corpus styles still price Hespori: " + in.tot);
 		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
-		assertEquals(0, BossIncomingOverrides.of(graardor).downtime, 1e-9);
+		assertEquals(0, BossOverrides.of(graardor).downtime, 1e-9);
 	}
 }

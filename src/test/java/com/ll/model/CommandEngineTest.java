@@ -60,7 +60,7 @@ class CommandEngineTest {
 		AtomicReference<Mob> computed = new AtomicReference<>();
 		AtomicReference<Boolean> taskFlag = new AtomicReference<>();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 				computed.set(mob);
 				taskFlag.set(p.onTask);
@@ -78,7 +78,7 @@ class CommandEngineTest {
 	@Test
 	@DisplayName("unknown commands, params, and empty queries are refused")
 	void refusals() {
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> fail("must not compute"),
 			new CaptureLink());
 		assertFalse(engine.execute("no-such-command", Map.of()));
@@ -94,7 +94,7 @@ class CommandEngineTest {
 		CaptureLink link = new CaptureLink();
 		java.util.concurrent.atomic.AtomicInteger computes = new java.util.concurrent.atomic.AtomicInteger();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> computes.incrementAndGet(),
 			link);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
@@ -117,7 +117,7 @@ class CommandEngineTest {
 		java.util.List<String> rosterRuns = new java.util.ArrayList<>();
 		java.util.List<String> singleRuns = new java.util.ArrayList<>();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> singleRuns.add(mob.getName()),
 			new CaptureLink());
 		engine.setRosterCompute((mobs, p, onDone) ->
@@ -143,7 +143,7 @@ class CommandEngineTest {
 		// bare state.mob(), null on rosters.
 		java.util.List<String> captured = new java.util.ArrayList<>();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CaptureLink());
@@ -269,7 +269,7 @@ class CommandEngineTest {
 		CaptureLink link = new CaptureLink();
 		java.util.concurrent.atomic.AtomicInteger computes = new java.util.concurrent.atomic.AtomicInteger();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> computes.incrementAndGet(),
 			link);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
@@ -311,7 +311,7 @@ class CommandEngineTest {
 	@DisplayName("switching the roster lens is a view gesture - never in history")
 	void lensSwitchNeverRecords() {
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CaptureLink());
@@ -334,7 +334,7 @@ class CommandEngineTest {
 		CaptureLink link = new CaptureLink();
 		java.util.List<String> computedMobs = new java.util.ArrayList<>();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> computedMobs.add(mob.getName()),
 			link);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
@@ -366,7 +366,7 @@ class CommandEngineTest {
 		CaptureLink link = new CaptureLink();
 		PageState state = new PageState();
 		state.setParam("specWeapon", true);
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			}, link);
 		Mob mob = data.searchMonsters("zulrah", 1).get(0);

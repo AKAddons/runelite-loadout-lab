@@ -13,7 +13,7 @@ import com.ll.engine.Kit;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import com.ll.model.RenderModel;
 import com.ll.optimizer.Service.Pick;
 import java.util.Collections;
@@ -51,7 +51,7 @@ class KillTimeRankingTest {
 		service = new Service(data);
 		Map<Integer, Integer> bank = new HashMap<>();
 		for (Slot slot : Slot.values()) {
-			for (Gear g : data.getGearItems(slot)) {
+			for (Gear g : data.items(slot)) {
 				if (GroupModesTest.BANK.contains(g.norm)) bank.put(g.id, 1);
 			}
 		}
@@ -69,7 +69,7 @@ class KillTimeRankingTest {
 	private static Map<Style, Pick> single(Mob mob) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Pick>> out = new AtomicReference<>();
-		service.bestPerStyle(mob, GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL, RequirementProfile.MAXED, owned, 1,
+		service.bestPerStyle(mob, GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL, Profile.MAXED, owned, 1,
 			new ComputeParams(), Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
 			Collections.<Integer>emptySet(), result -> {
 				out.set(result);
@@ -82,7 +82,7 @@ class KillTimeRankingTest {
 	private static Service.RosterResult group() throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Service.RosterResult> out = new AtomicReference<>();
-		service.bestPerStyleAcross(moons, GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL, RequirementProfile.MAXED,
+		service.bestPerStyleAcross(moons, GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL, Profile.MAXED,
 			owned, 1, new ComputeParams(), Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(),
 			Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(),
 			Collections.<Integer>emptySet(), result -> {
@@ -95,7 +95,7 @@ class KillTimeRankingTest {
 
 	private static Gear item(String name) {
 		for (Slot slot : Slot.values()) {
-			for (Gear g : data.getGearItems(slot)) {
+			for (Gear g : data.items(slot)) {
 				if (g.norm.equals(name)) return g;
 			}
 		}
@@ -110,7 +110,7 @@ class KillTimeRankingTest {
 
 	private static Req melee(Mob moon) {
 		Service.Context ctx = service.buildContext(GroupModesTest.LV, GroupModesTest.LV, Prayers.ALL,
-			RequirementProfile.MAXED, owned, 1, new ComputeParams(), Collections.emptyMap(), Collections.emptySet(),
+			Profile.MAXED, owned, 1, new ComputeParams(), Collections.emptyMap(), Collections.emptySet(),
 			Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.<Integer>emptySet());
 		return service.ownedRequestFor(ctx, moon, Style.MELEE, Service.stylePlan(ctx, Style.MELEE, null).levels, null);
 	}
@@ -120,8 +120,8 @@ class KillTimeRankingTest {
 	void singleBloodMoonRanksByNet() throws Exception {
 		Pick melee = single(moons.get(0)).get(Style.MELEE);
 		Result shown = melee.owned.get(0);
-		assertTrue(melee.incoming.healDps > 0, "she heals");
-		assertEquals(shown.dps - melee.incoming.healDps, shown.net, 1e-9);
+		assertTrue(melee.incoming.healing > 0, "she heals");
+		assertEquals(shown.dps - melee.incoming.healing, shown.net, 1e-9);
 		Calc calc = new Calc();
 		Req req = melee(moons.get(0));
 		Kit bloodMoon = set("blood moon helm", "fire cape", "amulet of torture", "holy blessing", "abyssal tentacle",
@@ -139,7 +139,7 @@ class KillTimeRankingTest {
 		for (Pick r : cards.values()) {
 			if (r == null || r.owned.isEmpty()) continue;
 			assertEquals(r.owned.get(0).dps, r.owned.get(0).net, 0);
-			assertEquals(0, r.incoming.healDps, 0);
+			assertEquals(0, r.incoming.healing, 0);
 			seen++;
 		}
 		assertTrue(seen >= 1, "melee at least on the melee bank");

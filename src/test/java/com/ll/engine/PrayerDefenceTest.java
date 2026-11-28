@@ -22,7 +22,7 @@ class PrayerDefenceTest {
 
 	private static Req request(Mob mob, Style style) {
 		return new Req(mob, style, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
-			null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, RequirementProfile.MAXED, 10);
+			null, 0, CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, Profile.MAXED, 10);
 	}
 
 	@Test

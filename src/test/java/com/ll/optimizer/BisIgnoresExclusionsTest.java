@@ -8,7 +8,7 @@ import com.ll.engine.ComputeParams;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -36,7 +36,7 @@ class BisIgnoresExclusionsTest {
 			ComputeParams p = new ComputeParams();
 			p.specWeapon = false;
 			service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(Map.of(4151, 1), true), 1, p,
+				Profile.MAXED, new Owned(Map.of(4151, 1), true), 1, p,
 				excluded, Collections.emptySet(), Collections.emptyMap(), null, 0,
 				Collections.<Integer>emptySet(), result -> {
 					out.set(result);
@@ -54,9 +54,9 @@ class BisIgnoresExclusionsTest {
 	void exclusionsLeaveTheCeiling() throws Exception {
 		Tables data = new DataService().load();
 		Mob demon = data.searchMonsters("abyssal demon", 1).get(0);
-		int bisWeapon = melee(data, demon, Map.of()).overallBest.getKit().weapon().getId();
+		int bisWeapon = melee(data, demon, Map.of()).overall.getKit().weapon().getId();
 		Service.Pick excluded = melee(data, demon, Map.of(Style.MELEE, Set.of(bisWeapon)));
-		assertEquals(bisWeapon, excluded.overallBest.getKit().weapon().getId(),
+		assertEquals(bisWeapon, excluded.overall.getKit().weapon().getId(),
 			"the ceiling ignores the exclusion");
 	}
 }

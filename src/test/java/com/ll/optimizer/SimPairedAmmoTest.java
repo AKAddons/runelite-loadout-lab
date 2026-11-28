@@ -12,7 +12,7 @@ import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
 import com.ll.engine.RangedAmmo;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -58,7 +58,7 @@ class SimPairedAmmoTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Service.RosterResult> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyleAcross(service, List.of(crab), Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, "", Collections.emptyMap(), -1,
+				Profile.MAXED, new Owned(owned, true), 1, false, false, "", Collections.emptyMap(), -1,
 				Req.RISK_GP, false, false, Set.of(34681), 0, 1, Collections.emptyMap(), null,
 				Collections.emptySet(), r -> {
 					out.set(r);

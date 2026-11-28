@@ -34,7 +34,7 @@ class BudgetCutterTest {
     private static List<Gear> rows(String name) {
         List<Gear> found = new ArrayList<>();
         for (Slot slot : Slot.values()) {
-            found.addAll(data.getGearItems(slot).stream().filter(g -> g.name.equals(name)).collect(Collectors.toList()));
+            found.addAll(data.items(slot).stream().filter(g -> g.name.equals(name)).collect(Collectors.toList()));
         }
         assertFalse(found.isEmpty(), name + " is in the data");
         return found;
@@ -55,7 +55,7 @@ class BudgetCutterTest {
 
     private static Req request(Mob mob, Style style, Rules rules) {
         Req request = new Req(mob, style, Levels.MAXED, PrayerBonuses.NONE, null, 0,
-            CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, RequirementProfile.MAXED, 10);
+            CandidateMode.ALL_STANDARD, false, false, Owned.EMPTY, Profile.MAXED, 10);
         return rules == null ? request : request.withSetRules(rules);
     }
 
@@ -118,13 +118,13 @@ class BudgetCutterTest {
                 p.setRules = budget;
                 p.optimizeMode = mode;
                 var done = new CompletableFuture<Map<Style, Service.Pick>>();
-                service.bestPerStyle(vardorvis, Levels.MAXED, Levels.MAXED, Prayers.ALL, RequirementProfile.MAXED,
+                service.bestPerStyle(vardorvis, Levels.MAXED, Levels.MAXED, Prayers.ALL, Profile.MAXED,
                     owned, 1, p, Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
                     Collections.<Integer>emptySet(), done::complete);
                 Map<Style, Service.Pick> styles = done.get(5, TimeUnit.MINUTES);
                 assertEquals(3, styles.size(), mode);
                 for (var e : styles.entrySet()) {
-                    Kit best = e.getValue().overallBest.getKit();
+                    Kit best = e.getValue().overall.getKit();
                     assertTrue(budget.holds(best), mode + " " + e.getKey() + " best in game: " + describe(best));
                     for (Result yours : e.getValue().owned) {
                         mine++;
@@ -168,7 +168,7 @@ class BudgetCutterTest {
         Kit set = wearing(item("Trident of the Swamp", "Charged"), item("3rd Age druidic robe top"));
         Result shown = new Calc().calculate(request, set);
         assertEquals(Integer.MAX_VALUE, shown.purchaseCost, "the robe top's price caps");
-        Result recoiled = new LoadoutOptimizer().ensureRequiredUtility(data, request, shown);
+        Result recoiled = new Optimizer().ensureRequiredUtility(data, request, shown);
         assertEquals("Ring of recoil", recoiled.getKit().get(Slot.RING).name);
         assertTrue(recoiled.getKit().get(Slot.RING).cost() > 0, "a priced recoil, or no sum can wrap");
         assertEquals(Integer.MAX_VALUE, recoiled.purchaseCost);
@@ -209,7 +209,7 @@ class BudgetCutterTest {
     void componentTableCounts() {
         double gloves = Rules.of(item("Ferocious gloves"), "price");
         assertTrue(gloves > 2_000_000, "Hydra leather alone breaks Budget Cutter: " + gloves);
-        assertNull(item("Ferocious gloves").estimatedPrice, "the market price stays unknown");
+        assertNull(item("Ferocious gloves").estimate, "the market price stays unknown");
         assertFalse(budget.holds(wearing(item("Ferocious gloves"))), "the gloves alone break the rule");
         double helm = Rules.of(item("Crystal helm", "Active"), "price");
         assertTrue(helm > 0);
@@ -241,7 +241,7 @@ class BudgetCutterTest {
     @DisplayName("only the price rule reads it: budgets, risk and the card still see an imbued ring as unpriced")
     void marketPriceUntouched() {
         Gear ring = rows("Berserker ring (i)").get(0);
-        assertNull(ring.estimatedPrice);
+        assertNull(ring.estimate);
         assertEquals(0, ring.cost());
         assertEquals(0, wearing(ring).cost);
     }

@@ -42,7 +42,7 @@ public boolean twoh;
 public boolean standardGear;
 public boolean tradeable;
 boolean members;
-public Integer estimatedPrice;
+public Integer estimate;
 public Stats offensive;
 public Stats defensive;
 public Stats bonuses;
@@ -106,7 +106,7 @@ public static int[] marks(Gear[] items, boolean active) {
 }
 
 public Gear( int id, String name, String version, Slot slot, String category, int speed, boolean twoh,
-    boolean standardGear, boolean tradeable, boolean members, Integer estimatedPrice, Stats offensive,
+    boolean standardGear, boolean tradeable, boolean members, Integer estimate, Stats offensive,
     Stats defensive, Stats bonuses, GearRequirements requirements) {
     this.id = id;
     this.name = name == null ? "" : name;
@@ -118,7 +118,7 @@ public Gear( int id, String name, String version, Slot slot, String category, in
     this.standardGear = standardGear;
     this.tradeable = tradeable;
     this.members = members;
-    this.estimatedPrice = estimatedPrice;
+    this.estimate = estimate;
     this.offensive = offensive == null ? Stats.ZERO : offensive;
     this.defensive = defensive == null ? Stats.ZERO : defensive;
     this.bonuses = bonuses == null ? Stats.ZERO : bonuses;
@@ -200,7 +200,7 @@ public int poisonTier() {
     return ver.contains("poison") ? 1 : 0;
 }
 
-public int cost() { return estimatedPrice == null ? 0 : max(0, estimatedPrice); }
+public int cost() { return estimate == null ? 0 : max(0, estimate); }
 
 public int getRulePrice() { return max(cost(), componentPrice); }
 }

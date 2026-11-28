@@ -6,12 +6,12 @@ import com.ll.data.Mob;
 import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
 import com.ll.engine.Result;
-import com.ll.engine.LoadoutOptimizer;
+import com.ll.engine.Optimizer;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.PrayerBonuses;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -32,8 +32,8 @@ class SpecPoisonTest {
 		Req request = new Req(
 			goblin, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
-			CandidateMode.OWNED_ONLY, true, false, owned, RequirementProfile.MAXED, 1);
-		List<Result> base = new LoadoutOptimizer().optimize(data, request);
+			CandidateMode.OWNED_ONLY, true, false, owned, Profile.MAXED, 1);
+		List<Result> base = new Optimizer().optimize(data, request);
 		assertFalse(base.isEmpty());
 
 		Service service = new Service(data);

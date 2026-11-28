@@ -9,7 +9,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -39,7 +39,7 @@ class GameBestIgnoresQuestsTest {
 		levels.put(Skill.ATTACK, 70);
 		levels.put(Skill.STRENGTH, 70);
 		levels.put(Skill.DEFENCE, 70);
-		RequirementProfile noQuests = new RequirementProfile(levels, Collections.emptySet());
+		Profile noQuests = new Profile(levels, Collections.emptySet());
 		Levels player = new Levels(70, 70, 70, 99, 99, 99, 99);
 		Map<Integer, Integer> owned = Map.of(4151, 1); // abyssal whip
 		Service service = new Service(data);
@@ -53,7 +53,7 @@ class GameBestIgnoresQuestsTest {
 					done.countDown();
 				});
 			assertTrue(done.await(120, TimeUnit.SECONDS));
-			assertEquals(7462, out.get().get(Style.MELEE).overallBest.getKit().get(Slot.HANDS).getId(),
+			assertEquals(7462, out.get().get(Style.MELEE).overall.getKit().get(Slot.HANDS).getId(),
 				"Barrows gloves: RFD is not a wall on the ceiling; Ferocious stays out on levels");
 		} finally {
 			service.shutdown();

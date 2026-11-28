@@ -2,7 +2,7 @@ package com.ll.profile;
 
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Map;
 
 /**
@@ -18,6 +18,6 @@ public final class PlayerProfileTestSupport {
 	/** A maxed account that owns nothing - game-best queries only. */
 	public static PlayerProfile maxed() {
 		return new PlayerProfile(Levels.MAXED, Levels.MAXED,
-			Prayers.ALL, RequirementProfile.MAXED, Map.of(), true);
+			Prayers.ALL, Profile.MAXED, Map.of(), true);
 	}
 }

@@ -31,12 +31,12 @@ public class ExclusionTest {
 			hydra, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1);
+			new Owned(owned, true), Profile.MAXED, 1);
 
-		Result unrestricted = new LoadoutOptimizer().optimize(data(), request).get(0);
+		Result unrestricted = new Optimizer().optimize(data(), request).get(0);
 		Assert.assertTrue(unrestricted.getAttackType().contains("dragon darts"));
 
-		Result protectedDarts = new LoadoutOptimizer().optimize(data(),
+		Result protectedDarts = new Optimizer().optimize(data(),
 			request.withExcludedItems(Set.of(11230))).get(0);
 		Assert.assertTrue(protectedDarts.getAttackType().contains("amethyst darts"));
 		Assert.assertTrue(unrestricted.getDps() > protectedDarts.getDps());
@@ -49,11 +49,11 @@ public class ExclusionTest {
 			goblin, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		Result best = new LoadoutOptimizer().optimize(data(), request).get(0);
+			Owned.EMPTY, Profile.MAXED, 1);
+		Result best = new Optimizer().optimize(data(), request).get(0);
 		int weaponId = best.getKit().weapon().getId();
 
-		Result without = new LoadoutOptimizer().optimize(data(),
+		Result without = new Optimizer().optimize(data(),
 			request.withExcludedItems(Set.of(weaponId))).get(0);
 		Assert.assertNotEquals(weaponId, without.getKit().weapon().getId());
 		for (Slot slot : Slot.values()) {

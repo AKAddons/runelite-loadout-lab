@@ -87,14 +87,14 @@ class ToaInvocationTest {
 		}
 		Owned bank = new Owned(owned, true);
 
-		List<Result> at0 = new LoadoutOptimizer().optimize(data,
+		List<Result> at0 = new Optimizer().optimize(data,
 			req(enraged, CandidateMode.OWNED_ONLY, bank));
 		assertFalse(at0.isEmpty());
 		assertTrue(at0.get(0).getKit().weapon().getNorm().startsWith("toxic blowpipe"),
 			"invocation 0: the blowpipe genuinely edges it, was: "
 				+ at0.get(0).getKit().weapon().label());
 
-		List<Result> at300 = new LoadoutOptimizer().optimize(data,
+		List<Result> at300 = new Optimizer().optimize(data,
 			req(enraged.withToaInvocation(300), CandidateMode.OWNED_ONLY, bank));
 		assertFalse(at300.isEmpty());
 		assertTrue(at300.get(0).getKit().weapon().getNorm().startsWith("bow of faerdhinen"),

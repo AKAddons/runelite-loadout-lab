@@ -1,7 +1,7 @@
 package com.ll.collection;
 
 import com.ll.data.Trip;
-import com.ll.engine.DragonfireRules;
+import com.ll.engine.Dragonfire;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -37,8 +37,8 @@ class PotionStorageTest {
 	@DisplayName("the table covers every potion a feature detects: antifire, supplies, boosts")
 	void tableCoversTheDetectedPotions() {
 		var items = PotionStorage.BY_VARBIT.values();
-		for (int id : new int[]{DragonfireRules.SUPER_ANTIFIRE_IDS[0], DragonfireRules.SUPER_ANTIFIRE_IDS[4],
-			DragonfireRules.REGULAR_ANTIFIRE_IDS[0], DragonfireRules.REGULAR_ANTIFIRE_IDS[4]}) {
+		for (int id : new int[]{Dragonfire.SUPERS[0], Dragonfire.SUPERS[4],
+			Dragonfire.REGULAR_ANTIFIRE_IDS[0], Dragonfire.REGULAR_ANTIFIRE_IDS[4]}) {
 			assertTrue(items.contains(id), "antifire tier missing from potion_storage.json: " + id);
 		}
 		// The hunter moth mixes have no POTIONSTORE_VILE_SIZE_* varbit (gameval

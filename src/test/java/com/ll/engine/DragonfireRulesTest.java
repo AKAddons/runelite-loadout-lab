@@ -24,12 +24,12 @@ public class DragonfireRulesTest {
 
 	@Test
 	public void firebreathersAreDetectedByTheirDragonfireStyleAndBabiesAreNot() {
-		Assert.assertTrue(DragonfireRules.breathesFire(monster("green dragon")));
-		Assert.assertTrue(DragonfireRules.breathesFire(monster("steel dragon")));
-		Assert.assertTrue(DragonfireRules.breathesFire(monster("vorkath")));
-		Assert.assertTrue(DragonfireRules.breathesFire(monster("king black dragon")));
-		Assert.assertFalse(DragonfireRules.breathesFire(monster("baby black dragon")));
-		Assert.assertFalse(DragonfireRules.breathesFire(monster("zulrah")));
+		Assert.assertTrue(Dragonfire.breathesFire(monster("green dragon")));
+		Assert.assertTrue(Dragonfire.breathesFire(monster("steel dragon")));
+		Assert.assertTrue(Dragonfire.breathesFire(monster("vorkath")));
+		Assert.assertTrue(Dragonfire.breathesFire(monster("king black dragon")));
+		Assert.assertFalse(Dragonfire.breathesFire(monster("baby black dragon")));
+		Assert.assertFalse(Dragonfire.breathesFire(monster("zulrah")));
 	}
 
 	@Test
@@ -37,12 +37,12 @@ public class DragonfireRulesTest {
 		Req req = TestRequests.of(monster("vorkath"), Style.RANGED,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new Optimizer().optimize(data, req);
 		Assert.assertFalse(out.isEmpty());
 		Gear shield = out.get(0).getKit().get(Slot.SHIELD);
 		Assert.assertNotNull("gear mode must fill the shield slot", shield);
 		Assert.assertTrue(shield.label() + " is not dragonfire-protective",
-			DragonfireRules.isProtectiveShield(shield));
+			Dragonfire.wards(shield));
 		Assert.assertFalse(out.get(0).getKit().weapon().isTwoh());
 	}
 
@@ -51,8 +51,8 @@ public class DragonfireRulesTest {
 		Req gear = TestRequests.of(monster("green dragon"), Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		double shielded = new LoadoutOptimizer().optimize(data, gear).get(0).getDps();
-		double potion = new LoadoutOptimizer().optimize(data, gear.withAntifirePotion(true)).get(0).getDps();
+		double shielded = new Optimizer().optimize(data, gear).get(0).getDps();
+		double potion = new Optimizer().optimize(data, gear.withAntifirePotion(true)).get(0).getDps();
 		Assert.assertTrue(potion >= shielded - 1e-9);
 	}
 
@@ -61,9 +61,9 @@ public class DragonfireRulesTest {
 		Req req = TestRequests.of(monster("general graardor"), Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL),
 			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, req);
+		List<Result> out = new Optimizer().optimize(data, req);
 		Gear shield = out.get(0).getKit().get(Slot.SHIELD);
-		Assert.assertTrue(shield == null || !DragonfireRules.isProtectiveShield(shield)
+		Assert.assertTrue(shield == null || !Dragonfire.wards(shield)
 			|| out.get(0).getKit().weapon().isTwoh() == false);
 	}
 }

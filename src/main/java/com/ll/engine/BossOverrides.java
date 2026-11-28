@@ -11,7 +11,7 @@ import java.util.*;
 // rotation, max hit, speed, prayer behaviour, layered damage, the heal
 // they give the boss off what lands, and a note. Gson fills the rows;
 // the defaults a key can leave out are the field initialisers.
-public class BossIncomingOverrides {
+public class BossOverrides {
 static final String RESOURCE = "boss_incoming.json";
 
 @Getter

@@ -56,10 +56,10 @@ public class VampyreRulesTest {
 			true,
 			false,
 			new Owned(owned, true),
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			5);
 		Assert.assertTrue("a whip cannot hit a tier-3 vampyre",
-			new LoadoutOptimizer().optimize(data(), request).isEmpty());
+			new Optimizer().optimize(data(), request).isEmpty());
 	}
 
 	@Test
@@ -76,9 +76,9 @@ public class VampyreRulesTest {
 			true,
 			false,
 			Owned.EMPTY,
-			RequirementProfile.MAXED,
+			Profile.MAXED,
 			1);
-		List<Result> results = new LoadoutOptimizer().optimize(data(), request);
+		List<Result> results = new Optimizer().optimize(data(), request);
 		Assert.assertFalse(results.isEmpty());
 		String weapon = results.get(0).getKit().weapon().getName().toLowerCase();
 		Assert.assertTrue("expected a vyre-baneful weapon, got: " + weapon,
@@ -95,15 +95,19 @@ public class VampyreRulesTest {
 			td, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
-		Result best = new LoadoutOptimizer().optimize(data(), request).get(0);
+			Owned.EMPTY, Profile.MAXED, 1);
+		Result best = new Optimizer().optimize(data(), request).get(0);
 		Gear feet = best.getKit().get(com.ll.data.Slot.FEET);
 		Gear hands = best.getKit().get(com.ll.data.Slot.HANDS);
 		Assert.assertNotNull(feet);
 		Assert.assertTrue("expected avernic treads, got " + feet.getName(),
 			feet.getName().toLowerCase().startsWith("avernic treads"));
 		Assert.assertNotNull(hands);
-		Assert.assertEquals("Zaryte vambraces", hands.getName());
+		// Where every hit lands, full Elite Void's +12.5% damage beats Masori
+		// and the vambraces (max hit 53 against 49). The search missed it until
+		// the Void line was seeded whole (GitHub issue 18).
+		Assert.assertEquals("Void knight gloves", hands.getName());
+		Assert.assertEquals("Elite void top", best.getKit().get(com.ll.data.Slot.BODY).getName());
 	}
 
 	/** The 2026-07-05 rule halved non-silver weapons vs tier 2; the

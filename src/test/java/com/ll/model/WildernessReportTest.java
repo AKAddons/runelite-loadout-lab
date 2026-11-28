@@ -46,7 +46,7 @@ class WildernessReportTest {
 	private static Map<String, Object> pageFor(String query) {
 		CaptureLink link = new CaptureLink();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -78,7 +78,7 @@ class WildernessReportTest {
 				com.ll.engine.Levels.MAXED,
 				com.ll.engine.Levels.MAXED,
 				com.ll.engine.Prayers.ALL,
-				com.ll.engine.RequirementProfile.MAXED,
+				com.ll.engine.Profile.MAXED,
 				com.ll.engine.Owned.EMPTY, 0,
 				false, false, "",
 				new java.util.EnumMap<>(com.ll.engine.Style.class), -1,

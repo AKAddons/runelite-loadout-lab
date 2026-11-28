@@ -56,7 +56,7 @@ class ArceuusStandDownTest {
 	@DisplayName("a standard or Ancients autocast stands thralls and Death Charge down, with the book named")
 	void otherBooksStandDown() {
 		List<Object> mobs = page("Water Surge", "Ice Barrage");
-		CommandEngine.arceuusStandDown(mobs, BOOKS, true);
+		Engine.arceuusStandDown(mobs, BOOKS, true);
 		assertEquals("Water Surge autocasts from the standard book", reason(mobs, "magic", "yours"));
 		assertEquals("Ice Barrage autocasts from the ancient book", reason(mobs, "magic", "bis"));
 		assertNull(reason(mobs, "melee", "yours"), "a melee card has no autocast");
@@ -66,11 +66,11 @@ class ArceuusStandDownTest {
 	@DisplayName("an Arceuus spell, a powered staff and an unknown spell keep the fold")
 	void arceuusAndStavesKeepIt() {
 		List<Object> mobs = page("Dark Demonbane", null);
-		CommandEngine.arceuusStandDown(mobs, BOOKS, true);
+		Engine.arceuusStandDown(mobs, BOOKS, true);
 		assertNull(reason(mobs, "magic", "yours"));
 		assertNull(reason(mobs, "magic", "bis"));
 		List<Object> unknown = page("Mystery Bolt", null);
-		CommandEngine.arceuusStandDown(unknown, BOOKS, true);
+		Engine.arceuusStandDown(unknown, BOOKS, true);
 		assertNull(reason(unknown, "magic", "yours"), "no book on record, nothing to contradict");
 	}
 
@@ -78,7 +78,7 @@ class ArceuusStandDownTest {
 	@DisplayName("with neither thralls nor Death Charge on, no card is marked")
 	void nothingWantedNothingMarked() {
 		List<Object> mobs = page("Water Surge", "Water Surge");
-		CommandEngine.arceuusStandDown(mobs, BOOKS, false);
+		Engine.arceuusStandDown(mobs, BOOKS, false);
 		assertNull(reason(mobs, "magic", "yours"));
 		assertNull(reason(mobs, "magic", "bis"));
 	}

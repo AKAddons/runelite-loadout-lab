@@ -10,7 +10,7 @@ import com.ll.engine.ComputeParams;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -66,7 +66,7 @@ class SlayerRequirementsTest {
 			p.specWeapon = false;
 			p.kourendElite = kourendElite;
 			service.bestPerStyle(monster, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(data.canonicalizeOwned(bank), true), 1, p,
+				Profile.MAXED, new Owned(data.canonicalizeOwned(bank), true), 1, p,
 				Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
 				Collections.<Integer>emptySet(), result -> {
 					out.set(result);
@@ -93,7 +93,7 @@ class SlayerRequirementsTest {
 	void karuulmBoots() throws Exception {
 		Mob drake = mob("drake");
 		assertTrue(RequiredGear.requiredIds(drake, data, Set.of()).containsKey(Slot.FEET));
-		assertFalse(RequiredGear.requiredIds(drake, data, Set.of(RequiredGear.KOUREND_ELITE)).containsKey(Slot.FEET),
+		assertFalse(RequiredGear.requiredIds(drake, data, Set.of(RequiredGear.KOUREND)).containsKey(Slot.FEET),
 			"the elite diary waives them");
 		Service.Pick without = melee(drake, false, "abyssal whip", "dragon boots", "fighter torso");
 		assertEquals("Boots of stone", without.owned.get(0).getKit().get(Slot.FEET).getName(),

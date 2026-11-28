@@ -288,7 +288,7 @@ public class OfficialVectorExport {
 		Assume.assumeNotNull(System.getenv("LOADOUT_LAB_SWEEP"));
 
 		Tables data = new DataService().load();
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		Gson gson = new GsonBuilder().setPrettyPrinting().create();
 		List<Map> vectors = new ArrayList<>();
 		List<Map> ours = new ArrayList<>();
@@ -306,7 +306,7 @@ public class OfficialVectorExport {
 					monster, style, Levels.MAXED,
 					prayersFor(style), null, 0,
 					CandidateMode.ALL_STANDARD, true, false,
-					Owned.EMPTY, RequirementProfile.MAXED, 1);
+					Owned.EMPTY, Profile.MAXED, 1);
 				List<Result> results = optimizer.optimize(data, request);
 				if (results.isEmpty()) {
 					continue;
@@ -432,7 +432,7 @@ public class OfficialVectorExport {
 				monster, style, Levels.MAXED,
 				prayersFor(style), forcedSpell, 0,
 				CandidateMode.ALL_STANDARD, true, onTask,
-				Owned.EMPTY, RequirementProfile.MAXED, 1).withSunfireRunes(sunfire);
+				Owned.EMPTY, Profile.MAXED, 1).withSunfireRunes(sunfire);
 			Result result = new Calc().calculate(request, new Kit(gear));
 			if (result == null) {
 				continue;

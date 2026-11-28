@@ -4,7 +4,7 @@ import com.ll.data.Json;
 import com.google.gson.JsonObject;
 import com.ll.engine.*;
 import java.util.*;
-import static com.ll.engine.BoostProfile.*;
+import static com.ll.engine.Boost.*;
 
 // The best stat boost assumed per style, given what the player actually owns.
 // <p>Field report 2026-08-24 (a fresh ironman): the card claimed "Assumes:
@@ -46,7 +46,7 @@ static int[] ids(String profile) { return IDS.get(profile); }
 // The best boost in the GAME per style - the BiS ceiling assumption.
 // F2P mode: members consumables do not exist on a free world - the
 // only boosts are the attack/strength potion pair (audit A3.5).
-public static BoostProfile ceilingFor(Style style, boolean f2p) {
+public static Boost ceilingFor(Style style, boolean f2p) {
     if (f2p) return style == Style.MELEE ? F2P_COMBAT : NONE;
     switch (style) {
         // Divine variants hold the boost at ceiling for the whole fight
@@ -75,7 +75,7 @@ static {
 // Risk-capped wilderness searches never assume a heart (field spec
 // 2026-07-18): both hearts are tradeable and worth far more than any
 // sane risk cap, so the assumption falls back to the magic potion.
-public static BoostProfile bestFor(Style style, Owned owned, boolean f2p, boolean noHearts) {
+public static Boost bestFor(Style style, Owned owned, boolean f2p, boolean noHearts) {
     if (f2p) return style == Style.MELEE ? F2P_COMBAT : NONE;
     // Each ladder walks best -> worst and ends at NONE: an unowned boost is
     // never assumed, so a low-level account sees the numbers it can
@@ -85,7 +85,7 @@ public static BoostProfile bestFor(Style style, Owned owned, boolean f2p, boolea
         // each (field report 2026-10-29: no super combats left).
         boolean has = "SUPER_ATTACK_STRENGTH".equals(name) ? ownsAny(owned, ids("SUPER_ATTACK")) && ownsAny(owned, ids("SUPER_STRENGTH"))
             : ownsAny(owned, ids(name));
-        if (!(noHearts && name.endsWith("_HEART")) && has) return BoostProfile.valueOf(name);
+        if (!(noHearts && name.endsWith("_HEART")) && has) return Boost.valueOf(name);
     }
     return NONE;
 }
@@ -98,7 +98,7 @@ public static int reachableMagic(Levels real, Levels live, Owned owned) {
     if (real == null) return live == null ? 0 : live.magic;
     int reachable = live == null ? real.magic : live.magic;
     if (owned != null) {
-        BoostProfile best = bestFor(Style.MAGIC, owned, false, false);
+        Boost best = bestFor(Style.MAGIC, owned, false, false);
         reachable = Math.max(reachable, best.apply(real, live).magic);
     }
     return Math.max(reachable, real.magic);

@@ -130,6 +130,16 @@ class CostumeSetsTest {
 	}
 
 	@Test
+	@DisplayName("only an Ultimate Ironman has partial sets held back: account type 2, not a normal, iron, hardcore or group account")
+	void onlyUltimateIronmenAreBound() {
+		// VarbitID.IRONMAN: 0 normal, 1 ironman, 2 ultimate, 3 hardcore, 4 group,
+		// 5 hardcore group, 6 unranked group (Andrew 2026-11-27: on by itself
+		// for Ultimate Ironmen, no checkbox).
+		assertTrue(CostumeSets.binds(2));
+		for (int type : new int[] {0, 1, 3, 4, 5, 6}) assertFalse(CostumeSets.binds(type), "account type " + type);
+	}
+
+	@Test
 	@DisplayName("no set in costume-sets.tsv has a slot the loaded corpus can never fill")
 	void noSetIsStuckOnAnUnknownSlot() {
 		// The loader drops Leagues rewards and minigame-only gear, so a set made

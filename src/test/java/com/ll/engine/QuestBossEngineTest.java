@@ -36,11 +36,11 @@ class QuestBossEngineTest {
 
 	private static Req request(Mob mob, Style style) {
 		return new Req(mob, style, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
-			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 1);
+			null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	private static List<Result> best(String name, Style style) {
-		return new LoadoutOptimizer().optimize(data, request(mob(name), style));
+		return new Optimizer().optimize(data, request(mob(name), style));
 	}
 
 	private static String spellElement(Result result) {

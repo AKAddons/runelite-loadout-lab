@@ -52,7 +52,7 @@ class VanstromFlailTest {
 	/** An ironman mid-quest: 70s in combat, Sins of the Father not finished. */
 	private static Req request(Style style, CandidateMode mode, Map<Integer, Integer> owned) {
 		Levels levels = new Levels(70, 70, 70, 70, 70, 52, 70);
-		RequirementProfile profile = new RequirementProfile(Map.of(Skill.ATTACK, 70, Skill.STRENGTH, 70,
+		Profile profile = new Profile(Map.of(Skill.ATTACK, 70, Skill.STRENGTH, 70,
 			Skill.DEFENCE, 70, Skill.RANGED, 70, Skill.MAGIC, 70, Skill.PRAYER, 52, Skill.HITPOINTS, 70), Set.of());
 		return new Req(vanstrom(), style, levels, PrayerBonuses.bestAvailable(levels), null, 0,
 			mode, true, false, new Owned(owned, true), profile, 5);
@@ -71,7 +71,7 @@ class VanstromFlailTest {
 	@Test
 	@DisplayName("an ironman owning the blisterwood flail gets a melee set for Vanstrom (Sins of the Father) that wields it")
 	void ironmanMeleeSetWieldsTheFlail() {
-		List<Result> melee = new LoadoutOptimizer().optimize(data,
+		List<Result> melee = new Optimizer().optimize(data,
 			request(Style.MELEE, CandidateMode.OWNED_ONLY, Map.of(BLISTERWOOD_FLAIL, 1)));
 		assertFalse(melee.isEmpty(), "a melee set exists");
 		assertEquals("Blisterwood flail", melee.get(0).getKit().weapon().getName());
@@ -81,9 +81,9 @@ class VanstromFlailTest {
 	@Test
 	@DisplayName("no spell damages a tier-3 vampyre: magic has no set vs Vanstrom, owned flail or best in slot")
 	void magicCannotHurtVanstrom() {
-		assertTrue(new LoadoutOptimizer().optimize(data, request(Style.MAGIC, CandidateMode.OWNED_ONLY,
+		assertTrue(new Optimizer().optimize(data, request(Style.MAGIC, CandidateMode.OWNED_ONLY,
 			Map.of(BLISTERWOOD_FLAIL, 1, STAFF_OF_FIRE, 1))).isEmpty(), "the flail cannot autocast past the immunity");
-		assertTrue(new LoadoutOptimizer().optimize(data, request(Style.MAGIC, CandidateMode.ALL_STANDARD,
+		assertTrue(new Optimizer().optimize(data, request(Style.MAGIC, CandidateMode.ALL_STANDARD,
 			Map.of())).isEmpty(), "nor can any staff in the game");
 		Mob vanstrom = vanstrom();
 		assertFalse(VampyreRules.canDamage(vanstrom, Style.MAGIC, named("blisterwood flail")));

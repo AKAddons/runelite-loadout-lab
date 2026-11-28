@@ -42,7 +42,7 @@ class NavalMarkerTest {
 	@Test
 	@DisplayName("search options flag naval rows and leave land rows unflagged")
 	void searchOptionsFlagNavalRows() {
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> {
 			},
 			new CompanionLink());

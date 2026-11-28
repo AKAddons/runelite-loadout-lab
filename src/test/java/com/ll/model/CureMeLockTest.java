@@ -48,7 +48,7 @@ class CureMeLockTest {
 		AtomicReference<String> lock = new AtomicReference<>();
 		AtomicInteger charge = new AtomicInteger(-1);
 		AtomicInteger computes = new AtomicInteger();
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> {
 				lock.set(p.spellbookLock);
 				charge.set(p.deathCharge);
@@ -91,7 +91,7 @@ class CureMeLockTest {
 	@DisplayName("a fight book elsewhere blocks Arceuus casts: the Sire (Ancients) computes without Death Charge until Spellbook Swap is on")
 	void fightBookBlocksArceuus() {
 		AtomicInteger charge = new AtomicInteger(-1);
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> charge.set(p.deathCharge), new CompanionLink());
 		engine.setRosterCompute((mobs, p, onDone) -> charge.set(p.deathCharge));
 		engine.setStoreOps(new TestStoreOps());
@@ -108,7 +108,7 @@ class CureMeLockTest {
 	@DisplayName("Cure Me chosen for a poisoner (Dagannoth Rex, antipoison) camps Lunar like it does for venom")
 	void cureMeForPoison() {
 		AtomicReference<String> lock = new AtomicReference<>();
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> lock.set(p.spellbookLock), new CompanionLink());
 		engine.setRosterCompute((mobs, p, onDone) -> lock.set(p.spellbookLock));
 		engine.setStoreOps(new TestStoreOps() {

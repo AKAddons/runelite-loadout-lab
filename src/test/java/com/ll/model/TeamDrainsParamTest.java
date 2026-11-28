@@ -34,8 +34,8 @@ class TeamDrainsParamTest {
 		}
 	}
 
-	private static CommandEngine engine(PageState state, AtomicReference<Mob> computed, CaptureLink link) {
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> computed.set(mob), link);
+	private static Engine engine(PageState state, AtomicReference<Mob> computed, CaptureLink link) {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> computed.set(mob), link);
 		engine.setRosterCompute((mobs, p, onDone) -> computed.set(mobs.get(0)));
 		return engine;
 	}
@@ -61,7 +61,7 @@ class TeamDrainsParamTest {
 	void computeSeesTheDrainedMonster() {
 		PageState state = new PageState();
 		AtomicReference<Mob> computed = new AtomicReference<>();
-		CommandEngine engine = engine(state, computed, new CaptureLink());
+		Engine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "general graardor")));
 		int base = state.mob().defence;
 		assertEquals(base, computed.get().defence, "a plain search fights the full Defence");
@@ -77,7 +77,7 @@ class TeamDrainsParamTest {
 	@DisplayName("the Team chip's hover says what the drains did to the shown mob, and nothing with none set")
 	void hoverNote() {
 		PageState state = new PageState();
-		CommandEngine engine = engine(state, new AtomicReference<>(), new CaptureLink());
+		Engine engine = engine(state, new AtomicReference<>(), new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "general graardor")));
 		assertNull(engine.teamNote());
 
@@ -92,7 +92,7 @@ class TeamDrainsParamTest {
 	void f2pLockVetoes() {
 		PageState state = new PageState();
 		AtomicReference<Mob> computed = new AtomicReference<>();
-		CommandEngine engine = engine(state, computed, new CaptureLink());
+		Engine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "general graardor")));
 		assertTrue(engine.execute("set-param", Map.of("param", "team", "value", "dwh:2")));
 		assertTrue(engine.execute("set-param", Map.of("param", "f2pOnly", "value", true)));
@@ -105,7 +105,7 @@ class TeamDrainsParamTest {
 	void newSearchClears() {
 		PageState state = new PageState();
 		AtomicReference<Mob> computed = new AtomicReference<>();
-		CommandEngine engine = engine(state, computed, new CaptureLink());
+		Engine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "general graardor")));
 		assertTrue(engine.execute("set-param", Map.of("param", "team", "value", "dwh:2")));
 
@@ -122,7 +122,7 @@ class TeamDrainsParamTest {
 	void rosterIsDrained() {
 		PageState state = new PageState();
 		AtomicReference<Mob> computed = new AtomicReference<>();
-		CommandEngine engine = engine(state, computed, new CaptureLink());
+		Engine engine = engine(state, computed, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "chambers of xeric")));
 		List<Mob> roster = state.rmobs();
 		assertNotNull(roster, "Chambers of Xeric resolves to a group");

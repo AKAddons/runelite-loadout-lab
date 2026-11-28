@@ -8,7 +8,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -49,7 +49,7 @@ class SpellbookLockTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
-			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, lock,
+			Prayers.ALL, Profile.MAXED, new Owned(owned, true), 1, false, false, lock,
 			java.util.Set.of(excluded), -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 			results -> {
 				out.set(results);

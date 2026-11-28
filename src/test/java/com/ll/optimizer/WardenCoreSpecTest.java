@@ -8,7 +8,7 @@ import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -64,7 +64,7 @@ public class WardenCoreSpecTest {
 		Map<Style, Set<Integer>> excludedByStyle = new java.util.EnumMap<>(Style.class);
 		ServiceCalls.bestPerStyle(service, core,
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, new Owned(owned, true), 1,
+			Profile.MAXED, new Owned(owned, true), 1,
 			false, false, "", excludedByStyle, -1,
 			com.ll.engine.Req.RISK_GP,
 			false, false, Collections.emptySet(), 0,

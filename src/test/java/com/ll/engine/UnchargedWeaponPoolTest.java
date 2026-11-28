@@ -39,8 +39,8 @@ class UnchargedWeaponPoolTest {
 			Req request = new Req(graardor, style,
 				Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 				null, 500_000_000, CandidateMode.BUDGET, true, false,
-				Owned.EMPTY, RequirementProfile.MAXED, 3);
-			List<Result> results = new LoadoutOptimizer().optimize(data, request);
+				Owned.EMPTY, Profile.MAXED, 3);
+			List<Result> results = new Optimizer().optimize(data, request);
 			for (Result result : results) {
 				if (result.getKit().weapon() == null) {
 					continue;
@@ -61,8 +61,8 @@ class UnchargedWeaponPoolTest {
 			Req request = new Req(revDragon, style,
 				Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 				null, 0, CandidateMode.ALL_STANDARD, true, false,
-				Owned.EMPTY, RequirementProfile.MAXED, 3);
-			for (Result result : new LoadoutOptimizer().optimize(data, request)) {
+				Owned.EMPTY, Profile.MAXED, 3);
+			for (Result result : new Optimizer().optimize(data, request)) {
 				if (result.getKit().weapon() == null) {
 					continue;
 				}

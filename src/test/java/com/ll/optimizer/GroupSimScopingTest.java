@@ -10,7 +10,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -47,7 +47,7 @@ public class GroupSimScopingTest {
 				p.maxSwaps = maxSwaps;
 				service.bestPerStyleAcross(
 					Arrays.asList(vorkath, goblin), Levels.MAXED, Levels.MAXED,
-					Prayers.ALL, RequirementProfile.MAXED,
+					Prayers.ALL, Profile.MAXED,
 					new Owned(owned, true), 1, p,
 					Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), dreamsByMob,
 					Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptySet(),

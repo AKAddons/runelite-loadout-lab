@@ -16,7 +16,7 @@ import static java.lang.Math.*;
 // folded into the number.
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
-public class SpecialAttack {
+public class Special {
 enum Kind {
     // One hit: accuracy and/or damage multipliers.
     SINGLE,
@@ -73,7 +73,7 @@ int multiTargets;
 // Wiki-verified entries live in special_attacks.json (hub token cap:
 // data rides resources, not source). Order matters: more specific
 // prefixes ("magic shortbow (i)") come first in the file.
-static final List<SpecialAttack> REGISTRY = loadRegistry();
+static final List<Special> REGISTRY = loadRegistry();
 
 // A special_attacks.json row as Gson reads it.
 static class Row {
@@ -84,11 +84,11 @@ static class Row {
     boolean drainsByDamage;
 }
 
-static List<SpecialAttack> loadRegistry() {
-    List<SpecialAttack> specs = new ArrayList<>();
+static List<Special> loadRegistry() {
+    List<Special> specs = new ArrayList<>();
     try {
         for (Row row : Json.read("special_attacks.json", Row[].class)) {
-            specs.add(new SpecialAttack(row.prefixes.toArray(new String[0]), row.name, Style.valueOf(row.style), Kind.valueOf(row.kind),
+            specs.add(new Special(row.prefixes.toArray(new String[0]), row.name, Style.valueOf(row.style), Kind.valueOf(row.kind),
                 row.cost, row.accuracy, row.damage, row.note, row.drainFraction, row.drainsByDamage, row.drainMagicFraction, row.multi));
         }
     } catch (Exception e) {
@@ -101,18 +101,18 @@ static List<SpecialAttack> loadRegistry() {
 
 
 // The definition for this weapon at this combat style, or null.
-public static SpecialAttack match(Gear item, Style style) {
-    SpecialAttack spec = match(item);
+public static Special match(Gear item, Style style) {
+    Special spec = match(item);
     return spec != null && spec.style == style ? spec : null;
 }
 
 // Style-free match: the spec swap is its own weapon switch, so every
 // spec weapon is a candidate for ANY set (field request 2026-07-17 -
 // "sometimes you want to use magic + chally").
-public static SpecialAttack match(Gear item) {
+public static Special match(Gear item) {
     if (item == null || item.slot != Slot.WEAPON) return null;
     String name = item.norm;
-    for (SpecialAttack spec : REGISTRY) {
+    for (Special spec : REGISTRY) {
         for (String prefix : spec.namePrefixes) if (name.startsWith(prefix)) return spec;
     }
     return null;

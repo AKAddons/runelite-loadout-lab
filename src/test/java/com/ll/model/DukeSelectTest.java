@@ -22,9 +22,9 @@ class DukeSelectTest {
 		data = new DataService().load();
 	}
 
-	private static CommandEngine engine(AtomicReference<Mob> computed) {
+	private static Engine engine(AtomicReference<Mob> computed) {
 		PageState state = new PageState();
-		return new CommandEngine(data, state,
+		return new Engine(data, state,
 			(mob, p, onDone) -> computed.set(mob),
 			new CompanionLink());
 	}
@@ -33,7 +33,7 @@ class DukeSelectTest {
 	@DisplayName("a versioned dropdown pick selects exactly its row")
 	void versionedPickSelectsItsRow() {
 		AtomicReference<Mob> computed = new AtomicReference<>();
-		CommandEngine engine = engine(computed);
+		Engine engine = engine(computed);
 		assertTrue(engine.execute("select",
 			Map.of("id", 12191, "version", "Awakened")));
 		assertEquals("Awakened", computed.get().getVersion());
@@ -45,7 +45,7 @@ class DukeSelectTest {
 	@DisplayName("a bare shared id selects the search-ranked everyday row")
 	void bareIdPrefersTheEverydayRow() {
 		AtomicReference<Mob> computed = new AtomicReference<>();
-		CommandEngine engine = engine(computed);
+		Engine engine = engine(computed);
 		assertTrue(engine.execute("select", Map.of("id", 12191)));
 		assertEquals("", computed.get().getVersion(),
 			"the post-quest Duke, never Awakened");
@@ -54,7 +54,7 @@ class DukeSelectTest {
 	@Test
 	@DisplayName("the dropdown rows carry their version")
 	void dropdownRowsCarryVersion() {
-		CommandEngine engine = engine(new AtomicReference<>());
+		Engine engine = engine(new AtomicReference<>());
 		boolean sawVersioned = engine.searchOptions("duke sucellus").stream()
 			.anyMatch(o -> "Awakened".equals(o.get("version")));
 		assertTrue(sawVersioned, "the Awakened row declares itself");

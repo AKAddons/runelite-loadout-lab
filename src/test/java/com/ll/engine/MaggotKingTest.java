@@ -62,13 +62,13 @@ public class MaggotKingTest {
 		try {
 			Assert.assertNotNull("Nearby answers melee",
 				singleStyles(service, version("Nearby"))
-					.get(Style.MELEE).overallBest);
+					.get(Style.MELEE).overall);
 			com.ll.optimizer.Service.Pick far =
 				singleStyles(service, version("Far")).get(Style.MELEE);
 			Assert.assertTrue("Far melee owned must stay empty on a warm cache",
 				far == null || far.owned == null || far.owned.isEmpty());
 			Assert.assertTrue("Far melee BiS must stay empty on a warm cache",
-				far == null || far.overallBest == null);
+				far == null || far.overall == null);
 		} finally {
 			service.shutdown();
 		}
@@ -83,7 +83,7 @@ public class MaggotKingTest {
 			new java.util.concurrent.atomic.AtomicReference<>();
 		com.ll.optimizer.ServiceCalls.bestPerStyle(service, mob,
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, Owned.EMPTY, 0,
+			Profile.MAXED, Owned.EMPTY, 0,
 			false, false, "", new java.util.EnumMap<>(Style.class), -1,
 			com.ll.engine.Req.RISK_GP, false, false,
 			java.util.Collections.emptySet(), 0,

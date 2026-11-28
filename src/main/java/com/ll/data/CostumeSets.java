@@ -2,7 +2,7 @@ package com.ll.data;
 
 import java.util.*;
 
-// POH costume room sets, for "Costume room: full sets only" (field report
+// POH costume room sets, held to whole sets for an Ultimate Ironman (field report
 // 2026-11-24, an Ultimate Ironman: "it's finding my partial Blessed D'Hide
 // sets in the POH ... I have yet to complete a set so I can't actually use
 // them"). A UIM cannot take a piece out before the entire set it belongs
@@ -24,6 +24,10 @@ static {
         for (String[] slot : set) for (String piece : slot) SETS.computeIfAbsent(piece, k -> new ArrayList<>()).add(set);
     }
 }
+
+// VarbitID.IRONMAN's value for an Ultimate Ironman, the only account the
+// rule binds: everyone else stores and takes pieces freely.
+public static boolean binds(int accountType) { return accountType == 2; }
 
 // owned, less each stored piece whose set is not whole. A set is whole
 // when every slot of it is owned SOMEWHERE - storage, bank or carried: a

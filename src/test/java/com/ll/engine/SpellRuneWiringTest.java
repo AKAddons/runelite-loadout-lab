@@ -35,13 +35,13 @@ class SpellRuneWiringTest {
 			zulrah, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			mode, true, false,
-			owned, RequirementProfile.MAXED, 1);
+			owned, Profile.MAXED, 1);
 	}
 
 	@Test
 	@DisplayName("a runeless bank's own spell pool holds no premium-rune spell")
 	void ownedPoolDropsPremiumSpells() {
-		List<Spell> pool = LoadoutOptimizer.spellsFor(data,
+		List<Spell> pool = Optimizer.spellsFor(data,
 			request(CandidateMode.OWNED_ONLY, Owned.EMPTY));
 		assertFalse(pool.isEmpty(), "the pool should still hold shop-rune spells");
 		for (Spell spell : pool) {
@@ -58,7 +58,7 @@ class SpellRuneWiringTest {
 		runes.put(560, 1000); // death
 		runes.put(566, 1000); // soul
 		runes.put(21880, 1000); // wrath
-		List<Spell> pool = LoadoutOptimizer.spellsFor(data,
+		List<Spell> pool = Optimizer.spellsFor(data,
 			request(CandidateMode.OWNED_ONLY, new Owned(runes, true)));
 		boolean premium = false;
 		for (Spell spell : pool) {
@@ -70,7 +70,7 @@ class SpellRuneWiringTest {
 	@Test
 	@DisplayName("the ceiling keeps every spell - it prices the game, not the bank")
 	void ceilingIsUngated() {
-		List<Spell> pool = LoadoutOptimizer.spellsFor(data,
+		List<Spell> pool = Optimizer.spellsFor(data,
 			request(CandidateMode.ALL_STANDARD, Owned.EMPTY));
 		boolean premium = false;
 		for (Spell spell : pool) {

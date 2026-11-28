@@ -35,8 +35,8 @@ class ShipNodeTest {
 		}
 	}
 
-	private static CommandEngine engine(PageState state, CaptureLink link) {
-		return new CommandEngine(data, state,
+	private static Engine engine(PageState state, CaptureLink link) {
+		return new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -58,7 +58,7 @@ class ShipNodeTest {
 			state.setParam(e.getKey(), e.getValue());
 		}
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = engine(state, link);
+		Engine engine = engine(state, link);
 		engine.setRangedLevel(ranged);
 		engine.setSailingLevel(sailing);
 		Mob mob = data.searchMonsters(mobName, 1).get(0);
@@ -173,7 +173,7 @@ class ShipNodeTest {
 		state.setParam("cannonAmmo", "dragon");
 		state.setParam("cannon1Operator", "you");
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = engine(state, link);
+		Engine engine = engine(state, link);
 		engine.setRangedLevel(99);
 		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Mob shark = data.searchMonsters("hammerhead shark", 1).get(0);

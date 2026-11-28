@@ -81,7 +81,7 @@ void open(Mob mob, Result shown, int dartId, String assumes,
 static Map payload(Mob mob, Result shown, int dartId,
     String assumes, Levels real, Levels live, boolean onTask, boolean wild) {
     List<Integer> prayers = new ArrayList<>();
-    BoostProfile boost = null;
+    Boost boost = null;
     List<Integer> potions = new ArrayList<>();
     for (String token : (assumes == null ? "" : assumes).split(" \\+ ")) {
         Integer prayerId = PRAYER_IDS.get(token);
@@ -90,7 +90,7 @@ static Map payload(Mob mob, Result shown, int dartId,
             continue;
         }
         for (int id : POTION_IDS.getOrDefault(token, new int[0])) potions.add(id);
-        for (BoostProfile profile : BoostProfile.values()) if (profile.toString().equals(token)) boost = profile;
+        for (Boost profile : Boost.values()) if (profile.toString().equals(token)) boost = profile;
     }
 
     Map equipment = new LinkedHashMap<>();
@@ -180,7 +180,7 @@ static Map skillsMap(Levels levels) {
 
 // The per-skill boost DELTAS the calculator adds to the base skills -
 // computed from our own boost model so the math matches exactly.
-static Map boostsMap(BoostProfile boost, Levels real, Levels live) {
+static Map boostsMap(Boost boost, Levels real, Levels live) {
     Levels boosted = boost == null ? real : boost.apply(real, live);
     return map("atk", boosted.attack - real.attack,
         "str", boosted.strength - real.strength, "def", boosted.defence - real.defence,

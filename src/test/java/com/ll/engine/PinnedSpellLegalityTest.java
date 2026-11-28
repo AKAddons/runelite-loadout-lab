@@ -47,7 +47,7 @@ public class PinnedSpellLegalityTest {
 			mob, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1);
+			new Owned(owned, true), Profile.MAXED, 1);
 	}
 
 	@Test
@@ -57,7 +57,7 @@ public class PinnedSpellLegalityTest {
 		own(owned, "trident of the seas");
 		own(owned, "ancient staff");
 
-		List<Result> results = new LoadoutOptimizer().optimize(data(),
+		List<Result> results = new Optimizer().optimize(data(),
 			ownedMagicRequest(thermy, owned).withSpell(spell("Blood Barrage")));
 		Assert.assertFalse("an ancient staff is owned - the pin must field it", results.isEmpty());
 		String weapon = results.get(0).getKit().get(Slot.WEAPON).labelLower();
@@ -76,7 +76,7 @@ public class PinnedSpellLegalityTest {
 		// carry an ancient pin either.
 		own(owned, "harmonised nightmare staff");
 
-		List<Result> results = new LoadoutOptimizer().optimize(data(),
+		List<Result> results = new Optimizer().optimize(data(),
 			ownedMagicRequest(thermy, owned).withSpell(spell("Blood Barrage")));
 		Assert.assertTrue("no owned weapon can autocast the pin - honest empty beats an illegal pair",
 			results.isEmpty());
@@ -88,7 +88,7 @@ public class PinnedSpellLegalityTest {
 		Map<Integer, Integer> owned = new HashMap<>();
 		own(owned, "kodai wand");
 
-		List<Result> results = new LoadoutOptimizer().optimize(data(),
+		List<Result> results = new Optimizer().optimize(data(),
 			ownedMagicRequest(thermy, owned).withSpell(spell("Fire Surge")));
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertTrue(results.get(0).getMaxHit() > 0);

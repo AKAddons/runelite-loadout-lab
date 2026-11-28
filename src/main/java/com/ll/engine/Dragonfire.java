@@ -9,10 +9,10 @@ import java.util.Set;
 // the set must provide it via a shield (which also rules out two-
 // handed weapons); the antifire-potion toggle assumes a super
 // antifire instead and lifts the constraint.
-public class DragonfireRules {
+public class Dragonfire {
 // Antifire potion dose ids per tier - the Detect scan and the
 // consumable chips share them (relocated from the classic panel).
-public static final int[] SUPER_ANTIFIRE_IDS = {
+public static final int[] SUPERS = {
     21978, 21981, 21984, 21987, 22209, 22212, 22215, 22218};
 public static final int[] REGULAR_ANTIFIRE_IDS = {
     2452, 2454, 2456, 2458, 11951, 11953, 11955, 11957};
@@ -27,7 +27,7 @@ public static boolean breathesFire(Mob monster) {
     return false;
 }
 
-public static boolean isProtectiveShield(Gear item) {
+public static boolean wards(Gear item) {
     return item != null && PROTECTIVE_SHIELDS.contains(item.norm);
 }
 

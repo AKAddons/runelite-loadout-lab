@@ -24,7 +24,7 @@ public boolean sunfireRunes;
 public int deathCharge;
 public boolean specWeapon = true;
 public Map<Style, String> boostPicks = Map.of();
-public Map<Style, String> prayerPicks = Map.of();
+public Map<Style, String> prays = Map.of();
 public int upgradeBudgetGp;
 public int maxSwaps = 1;
 // The Multi card is showing: the multi tools are computed too.

@@ -36,9 +36,9 @@ import com.ll.ui.*;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.Collectors;
 import com.ll.collection.CollectionLedger.Source;
-import com.ll.model.CommandEngine.MobProfiles;
+import com.ll.model.Engine.MobProfiles;
 import com.ll.LoadoutLabConfig.AssumeDefault;
-import com.ll.data.StashUnits.Cell;
+import com.ll.data.Stash.Cell;
 import static com.ll.collection.CollectionLedger.Source.*;
 import static com.ll.collection.StoragesApi.*;
 import static javax.swing.SwingUtilities.*;
@@ -123,7 +123,7 @@ volatile Set<Integer> bankHighlight;
 // "Filter bank": a VIRTUAL bank tag (never persisted to the player's
 // tag config) containing the active set's expanded ids; null = off.
 volatile Set<Integer> bankFilter;
-static final String BANK_TAG = "loadout-lab";
+static final String TAG = "loadout-lab";
 // DWMS's exact plugin name - detection and icon lookup key off it.
 static final String DWMS_PLUGIN_NAME = "Dude, Where's My Stuff?";
 BankHighlightOverlay bankOverlay;
@@ -133,12 +133,12 @@ AlwaysFilterStore alwaysFilter;
 SupplyDefaultsStore supplyDefaults;
 DwmsLink dl;
 volatile CompanionLink companionLink;
-volatile CommandEngine cmd;
+volatile Engine cmd;
 volatile RenderSurface internalSurface;
 CompanionHost companionHost;
 Tables data;
 // Vendored STASH-unit table; loaded off-thread, read on game ticks.
-volatile StashUnits stashUnits;
+volatile Stash stashUnits;
 // One chart read per opening, mirroring the container-scan coalescing.
 boolean stashChartSeen;
 Service optimizerService;
@@ -148,7 +148,7 @@ NavigationButton navButton;
 // first compute and reused: Quest.getState runs a client script PER QUEST
 // (~200 quests), so this must never run per-query or per-tick.
 // Invalidated on login.
-RequirementProfile rp;
+Profile rp;
 public Levels realLevels;
 Levels boostedLevels;
 // Last published world type, so the F2P filter is forced only on a flip
@@ -212,7 +212,7 @@ public void onPluginMessage(PluginMessage event) {
     Object monster = event.getData().get("monster");
     String name = monster instanceof String ? (String) monster : null;
     invokeLater(() -> {
-        CommandEngine engine = cmd;
+        Engine engine = cmd;
         if (engine == null || navButton == null || name == null) {
             return; // dataset still loading - drop rather than queue
         }
@@ -243,7 +243,7 @@ public void onMenuOpened(MenuOpened event) {
         }
         client.createMenuEntry(1) .setOption("Search in Loadout Lab") .setTarget(entry.getTarget())
             .setType(MenuAction.RUNELITE) .onClick(e -> invokeLater(() -> {
-                CommandEngine engine = cmd;
+                Engine engine = cmd;
                 if (engine != null && engine.execute("select", Map.of("query", name))) clientToolbar.openPanel(navButton);
             }));
         return; // one entry, even when several rows reference the NPC
@@ -283,14 +283,14 @@ protected void startUp() {
     // left behind, and our tab name if a user tab-edit ever persisted
     // the in-memory tab into the tagtabs CSV (we never save it ourselves).
     cfg.unsetConfiguration(BTL_GROUP, BTL_LAYOUT_KEY);
-    layoutManager.removeLayout(BANK_TAG);
+    layoutManager.removeLayout(TAG);
     forgetRememberedTab();
     String tagtabs = cfg.getConfiguration("banktags", "tagtabs");
-    if (tagtabs != null && tagtabs.contains(BANK_TAG)) {
+    if (tagtabs != null && tagtabs.contains(TAG)) {
         List<String> names = new ArrayList<>(Text.fromCSV(tagtabs));
-        if (names.remove(BANK_TAG)) {
+        if (names.remove(TAG)) {
             cfg.setConfiguration("banktags", "tagtabs", Text.toCSV(names));
-            cfg.unsetConfiguration("banktags", "icon_" + BANK_TAG);
+            cfg.unsetConfiguration("banktags", "icon_" + TAG);
         }
     }
     if (client.getGameState() == GameState.LOGGED_IN) {
@@ -302,7 +302,7 @@ protected void startUp() {
     // The dataset is ~3MB of gzipped JSON - parse off the startup path.
     var loader = new Thread(() -> {
         try {
-            stashUnits = StashUnits.load();
+            stashUnits = Stash.load();
         } catch (RuntimeException ex) { log.warn(text("stash.unit"), ex); }
         Tables loaded = new DataService().load();
         Set<Integer> degradable = Degradable.ids(loaded);
@@ -310,7 +310,7 @@ protected void startUp() {
             data = loaded;
             mp.setDegradableIds(degradable);
             optimizerService = new Service(loaded);
-            cmd = new CommandEngine( loaded, new PageState(), this::compute, companionLink);
+            cmd = new Engine( loaded, new PageState(), this::compute, companionLink);
             cmd.setCounts(() -> {
                 List<Map> ei = rows(exclusions.snapshot());
                 List<Map> si = rows(dreams.snapshot());
@@ -368,7 +368,7 @@ protected void startUp() {
                 // a blood + death + soul rune per cast - seed it only for
                 // a player who can actually cast it (wiki-verified).
                 boolean detectCharge = config.defaultDeathCharge() == AssumeDefault.DETECT;
-                RequirementProfile rq = rp;
+                Profile rq = rp;
                 boolean canCharge = members && magic >= 90 && rq != null && rq.getCq()
                         .contains(Quest.A_KINGDOM_DIVIDED.name()) && SpellRunes.premiumRunesOwned("Death Charge", bag);
                 seeds.put("deathCharge", detectCharge && canCharge ? 1 : 0);
@@ -384,7 +384,7 @@ protected void startUp() {
                 // stays consistent across all ship combat - seeded from
                 // the scoped store on every new selection.
                 if (supplyDefaults != null) {
-                    for (String key : CommandEngine.SHIP_PERSISTED) {
+                    for (String key : Engine.SHIP_PERSISTED) {
                         String saved = supplyDefaults.choice("ship." + key);
                         if (saved != null && !SupplyDefaultsStore.DETECT_BEST.equals(saved)) {
                             if ("cannonCount".equals(key)) {
@@ -410,13 +410,13 @@ protected void startUp() {
                     boostedLevels != null ? boostedLevels : MAXED, ot, wildy));
             // Detect (classic resolveDefaultAntifire): only for a
             // fire-breathing selection, best owned tier wins.
-            cmd.setAntifireResolver(mobs -> mobs.stream().noneMatch(DragonfireRules::breathesFire) ? 0
-                : Arrays.stream(DragonfireRules.SUPER_ANTIFIRE_IDS).anyMatch(this::owns) ? 2
-                : Arrays.stream(DragonfireRules.REGULAR_ANTIFIRE_IDS).anyMatch(this::owns) ? 1 : 0);
+            cmd.setAntifireResolver(mobs -> mobs.stream().noneMatch(Dragonfire::breathesFire) ? 0
+                : Arrays.stream(Dragonfire.SUPERS).anyMatch(this::owns) ? 2
+                : Arrays.stream(Dragonfire.REGULAR_ANTIFIRE_IDS).anyMatch(this::owns) ? 1 : 0);
             // The model-driven renderer lives in core - single plugin,
             // single surface (the 2026-08 merge-back).
             CommandSink sink = (n, a) -> {
-                CommandEngine engine = cmd;
+                Engine engine = cmd;
                 if (engine != null) engine.execute(n, a);
             };
             ItemPicker picker = (prompt, onPicked) -> itemSearchView().search(prompt, onPicked);
@@ -426,7 +426,7 @@ protected void startUp() {
 
             internalSurface = new RenderSurface(cards,
                 () -> companionLink == null ? null : companionLink.lastPage(), sink, picker, (query, onResults) -> {
-                    CommandEngine engine = cmd;
+                    Engine engine = cmd;
                     onResults.accept(engine == null ? List.of() : engine.searchOptions(query));
                 });
             internalSurface.setSpriteManager(spriteManager);
@@ -447,7 +447,7 @@ protected void startUp() {
                 RenderSurface surface = internalSurface;
                 if (surface != null) surface.setComputing(computing);
             });
-            cmd.setStoreOps(new CommandEngine.StoreOps() {
+            cmd.setStoreOps(new Engine.StoreOps() {
                 public boolean toggleExclusion(int ii) {
                     exclusions.toggle(ii);
                     return true;
@@ -599,9 +599,9 @@ public void onConfigChanged(ConfigChanged event) {
     // wrench-panel keys, never a store write, or each ledger flush would
     // rebuild the whole results panel on the EDT.
     String key = event.getKey();
-    CommandEngine engine = cmd;
+    Engine engine = cmd;
     if (engine == null) return;
-    if ("useDwmsData".equals(key) || "slayerTaskBracelet".equals(key) || "fullCostumeSets".equals(key)) {
+    if ("useDwmsData".equals(key) || "slayerTaskBracelet".equals(key)) {
         // Ownership or the task bracelet changed -> recompute (not just re-render).
         engine.execute("recompute", Map.of());
     } else if (RENDER_KEYS.contains(key)) {
@@ -635,7 +635,7 @@ static final Set<String> RENDER_KEYS =
 // with it; detect-grade spellbook awareness returns via the model
 // when the arceuus-clash rendering ports.)
 void pushPanelCastState(Levels live) {
-    CommandEngine engine = cmd;
+    Engine engine = cmd;
     if (engine != null) {
         engine.setMag(live.magic);
         engine.setRangedLevel(live.ranged);
@@ -683,6 +683,7 @@ void resetForIdentityChange() {
         realLevels = null;
         boostedLevels = null;
         prayerUnlocks = null;
+        uim = false;
     }
     canonicalOwnedCache = null;
     bankHighlight = null;
@@ -692,7 +693,7 @@ void resetForIdentityChange() {
     pendingScans.clear();
     stashChartSeen = false;
     invokeLater(() -> {
-        CommandEngine engine = cmd;
+        Engine engine = cmd;
         if (engine != null) engine.clearForIdentityChange();
     });
 }
@@ -727,7 +728,7 @@ public void onGameStateChanged(GameStateChanged event) {
         // Karuulm's boots rule lifts with the elite Kourend & Kebos diary.
         boolean kourendElite = client.getVarbitValue(KOUREND_DIARY_ELITE_COMPLETE) == 1;
         invokeLater(() -> {
-            CommandEngine engine = cmd;
+            Engine engine = cmd;
             if (engine != null) {
                 engine.set("f2pWorld", f2p);
                 if (flipped) engine.set("f2pOnly", f2p);
@@ -833,7 +834,7 @@ public void onGameTick(GameTick event) {
 void tickLedgerDebounce() {
     if (ledgerTicks > 0 && --ledgerTicks == 0) {
         invokeLater(() -> {
-            CommandEngine engine = cmd;
+            Engine engine = cmd;
             if (engine != null) engine.execute("refresh", Map.of());
         });
     }
@@ -871,7 +872,7 @@ void scanStashChart() {
         stashChartSeen = false;
         return;
     }
-    StashUnits units = stashUnits;
+    Stash units = stashUnits;
     if (stashChartSeen || units == null) return;
     stashChartSeen = true;
     Map<Integer, Integer> items = new HashMap<>();
@@ -879,8 +880,8 @@ void scanStashChart() {
         Widget tier = client.getWidget(493, ci);
         if (tier == null || tier.getChildren() == null) continue;
         List<Cell> cells = Arrays.stream(tier.getChildren()).filter(Objects::nonNull)
-            .map(child -> new StashUnits.Cell(child.getType(), child.getText())).collect(Collectors.toList());
-        for (String name : StashUnits.filledNames(cells, ci == 14)) {
+            .map(child -> new Stash.Cell(child.getType(), child.getText())).collect(Collectors.toList());
+        for (String name : Stash.filledNames(cells, ci == 14)) {
             int[] ids = units.itemsFor(name);
             if (ids == null) continue;
             for (int id : ids) items.merge(id, 1, Integer::sum);
@@ -928,6 +929,11 @@ volatile Map<Integer, Integer> potionStorage = Map.of();
 // The supply unlock varbits that are set (the ring of shadows' tablets,
 // ISS-01M5RMNK62507Q42KKCJ9A7AEE), read with the potion storage.
 volatile Set<Integer> supplyUnlocks = Set.of();
+// An Ultimate Ironman: a costume room piece counts only in a whole set.
+// Read while logged in, at each compute and when the varbit lands, so a
+// logged-out browse keeps the last character's answer. The one account
+// type the plugin reads (Andrew 2026-11-27; see CLAUDE.md).
+volatile boolean uim;
 
 public Map<Integer, Integer> oi() {
     Map<Integer, Integer> owned = ledger.owned();
@@ -937,8 +943,8 @@ public Map<Integer, Integer> oi() {
     boolean dwms = config.useDwmsData();
     if (dwms) dl.mergeInto(owned);
     Tables corpus = data;
-    if (!config.fullCostumeSets() || corpus == null) return owned;
-    // Full costume sets only: what sits in the costume room, by our own
+    if (!uim || corpus == null) return owned;
+    // Whole costume sets only: what sits in the costume room, by our own
     // scan and by DWMS's (the two were summed above, so both come off).
     Map<Integer, Integer> stored = new HashMap<>(ledger.snapshot(POH_COSTUMES));
     if (dwms) dl.families().getOrDefault("poh", Map.of()).forEach((id, n) -> stored.merge(id, n, Integer::sum));
@@ -951,7 +957,7 @@ public Map<Integer, Integer> oi() {
 int ownedFingerprint() {
     int fingerprint = 31 * ledger.fingerprint() + potionStorage.hashCode();
     int dwms = config.useDwmsData() ? dl.snapshot().hashCode() : 0;
-    return 31 * (31 * fingerprint + dwms) + (config.fullCostumeSets() ? 1 : 0);
+    return 31 * (31 * fingerprint + dwms) + (uim ? 1 : 0);
 }
 
 // Origin label -> items, in display order - the provenance the flat
@@ -1177,7 +1183,7 @@ void openPath(String mob) {
 // A plugin turned on or off: the ladder's NER and the footer's path links follow.
 @Subscribe
 public void onPluginChanged(PluginChanged event) {
-    CommandEngine engine = cmd;
+    Engine engine = cmd;
     if (engine != null) {
         invokeLater(() -> {
             engine.setNerLink(this::nerPresent, this::openNer);
@@ -1220,7 +1226,7 @@ void setBankFilter(Set<Integer> itemIds, int[] layout) {
     if (itemIds == null || itemIds.isEmpty() || data == null) {
         bankFilter = null;
         clientThread.invokeLater(() -> {
-            if (BANK_TAG.equals(bankTags.getActiveTag())) bankTags.closeBankTag();
+            if (TAG.equals(bankTags.getActiveTag())) bankTags.closeBankTag();
             dropBankTag();
             forgetRememberedTab();
         });
@@ -1228,18 +1234,18 @@ void setBankFilter(Set<Integer> itemIds, int[] layout) {
     }
     bankFilter = equivalents(itemIds);
     clientThread.invokeLater(() -> {
-        tagManager.registerTag(BANK_TAG, ii -> {
+        tagManager.registerTag(TAG, ii -> {
             Set<Integer> ids = bankFilter;
             return ids != null && ids.contains(ii);
         });
         if (layout != null) {
-            layoutManager.saveLayout(new Layout(BANK_TAG, layout));
+            layoutManager.saveLayout(new Layout(TAG, layout));
             ensureBankTagTab();
-            bankTags.openBankTag(BANK_TAG, 0);
+            bankTags.openBankTag(TAG, 0);
         } else {
-            layoutManager.removeLayout(BANK_TAG);
+            layoutManager.removeLayout(TAG);
             removeBankTagTab();
-            bankTags.openBankTag(BANK_TAG, BankTagsService.OPTION_NO_LAYOUT);
+            bankTags.openBankTag(TAG, BankTagsService.OPTION_NO_LAYOUT);
         }
     });
 }
@@ -1248,7 +1254,7 @@ void setBankFilter(Set<Integer> itemIds, int[] layout) {
 // clean up the layout its auto-enable wrote for our tag before the
 // real-tab fix below existed.
 static final String BTL_GROUP = "banktaglayouts";
-static final String BTL_LAYOUT_KEY = "layout_" + BANK_TAG;
+static final String BTL_LAYOUT_KEY = "layout_" + TAG;
 // The filter tab's icon in the bank's tag strip (rune scimitar).
 static final int BANK_TAB_ICON = 1333;
 
@@ -1266,23 +1272,23 @@ static final int BANK_TAB_ICON = 1333;
 // the tab strip both read the live list, so persistence buys nothing;
 // the bank-build hook below re-adds it whenever core reloads the list.
 void ensureBankTagTab() {
-    if (!pluginEnabled("Bank Tag Layouts") || tabManager.find(BANK_TAG) != null) return;
+    if (!pluginEnabled("Bank Tag Layouts") || tabManager.find(TAG) != null) return;
     var tab = new TagTab();
-    tab.setTag(BANK_TAG);
+    tab.setTag(TAG);
     tab.setIconItemId(BANK_TAB_ICON);
     tabManager.add(tab);
 }
 
 void removeBankTagTab() {
-    if (tabManager.find(BANK_TAG) != null) tabManager.remove(BANK_TAG);
+    if (tabManager.find(TAG) != null) tabManager.remove(TAG);
 }
 
 // The virtual tag's layout, tab and registration all go (shutdown
 // and the filter-clear share it).
 void dropBankTag() {
-    layoutManager.removeLayout(BANK_TAG);
+    layoutManager.removeLayout(TAG);
     removeBankTagTab();
-    tagManager.unregisterTag(BANK_TAG);
+    tagManager.unregisterTag(TAG);
 }
 
 // Core bank-tags "Remember tab" reopens the last active tag at the
@@ -1290,7 +1296,7 @@ void dropBankTag() {
 // NOTHING (no filter registered yet; field bug 2026-07-21). Forgotten
 // whenever a session starts and whenever the filter clears.
 void forgetRememberedTab() {
-    if (BANK_TAG.equals(cfg.getConfiguration("banktags", "tab"))) cfg.setConfiguration("banktags", "tab", "");
+    if (TAG.equals(cfg.getConfiguration("banktags", "tab"))) cfg.setConfiguration("banktags", "tab", "");
 }
 
 // Re-assert the real tab on every bank build while the filter is on.
@@ -1303,7 +1309,7 @@ void forgetRememberedTab() {
 
 @Subscribe(priority = -1)
 public void onScriptPreFired(ScriptPreFired event) {
-    if (event.getScriptId() != ScriptID.BANKMAIN_FINISHBUILDING || !BANK_TAG.equals(bankTags.getActiveTag())) return;
+    if (event.getScriptId() != ScriptID.BANKMAIN_FINISHBUILDING || !TAG.equals(bankTags.getActiveTag())) return;
     if (bankFilter == null) {
         // A remembered-tab ghost: our tag is open with no filter
         // registered - it shows an empty bank (field bug 2026-07-21).
@@ -1315,7 +1321,7 @@ public void onScriptPreFired(ScriptPreFired event) {
 
 @Subscribe(priority = -0.5f)
 public void onScriptPostFired(ScriptPostFired event) {
-    if (event.getScriptId() == ScriptID.BANKMAIN_BUILD && bankFilter != null && BANK_TAG.equals(bankTags.getActiveTag())) ensureBankTagTab();
+    if (event.getScriptId() == ScriptID.BANKMAIN_BUILD && bankFilter != null && TAG.equals(bankTags.getActiveTag())) ensureBankTagTab();
 }
 
 // Roster mirror of compute: same client-thread staging, then
@@ -1328,7 +1334,7 @@ public void onScriptPostFired(ScriptPostFired event) {
 // the DWMS re-read, levels, the one owned-items merge and its presence
 // fingerprint (the optimizer cache keys on presence, not quantities).
 class Staging {
-    RequirementProfile profile;
+    Profile profile;
     Levels live;
     Levels real;
     Map<Integer, Integer> mergedOwned;
@@ -1339,19 +1345,20 @@ class Staging {
     Staging(ComputeParams p) {
         if (client.getGameState() == GameState.LOGGED_IN) snapshotProfileIfNeeded();
         if (config.useDwmsData()) askDwms();
-        RequirementProfile known = rp != null ? rp : RequirementProfile.MAXED;
+        Profile known = rp != null ? rp : Profile.MAXED;
         Levels mine = realLevels != null ? realLevels : MAXED;
         // The stat sim (ISS-01M5QY13K6YHTYDW1CCYD30CSY): simmed levels stand
         // in for yours everywhere - the maths, the live boosts (not stacked
         // on a sim), and the gear you can wear.
-        boolean simmed = p != null && p.simLevels != null;
-        real = simmed ? mine.overridden(p.simLevels) : mine;
-        live = simmed ? real : boostedLevels != null ? boostedLevels : MAXED;
-        RequirementProfile gear = simmed ? known.withLevels(real) : known;
+        boolean sim = p != null && p.simLevels != null;
+        real = sim ? mine.overridden(p.simLevels) : mine;
+        live = sim ? real : boostedLevels != null ? boostedLevels : MAXED;
+        Profile gear = sim ? known.withLevels(real) : known;
         profile = p != null && p.simMaxCape ? gear.waiving(MaxCapeSims.ids(data, LoadoutLabPlugin.this::owns)) : gear;
         pushPanelCastState(live);
         potionStorage = PotionStorage.owned(client::getVarbitValue);
         supplyUnlocks = Trip.unlocked(client::getVarbitValue);
+        if (client.getGameState() == GameState.LOGGED_IN) uim = CostumeSets.binds(client.getVarbitValue(IRONMAN));
         mergedOwned = oi();
         // What is at hand, so a same-stats item in the bank beats its twin
         // in the costume room (Andrew 2026-10-27).
@@ -1383,7 +1390,7 @@ void computeRoster(List<Mob> mobs, ComputeParams p, Runnable od) {
                 // and config stores the client thread writes (deadlock
                 // report 2026-08-12 - the callback thread had been
                 // building pages under their locks).
-                CommandEngine engine = cmd;
+                Engine engine = cmd;
                 if (engine != null) {
                     engine.onRosterResults(roster.mobs, roster.pm, roster.groupBook, roster.bookReason);
                     refreshHostedView();
@@ -1404,7 +1411,7 @@ void compute(Mob monster, ComputeParams p, Runnable od) {
             excludedByStyle(monster.id), withMaxCape(p, dreamsWithMobSims(monster)),
             pinnedByStyle(monster, monster.id, p.onTask), resolvedPinnedSpell(monster.id),
             mp.pinnedSpec(monster.id), protectOnly.snapshot(), results -> invokeLater(() -> {
-                CommandEngine engine = cmd;
+                Engine engine = cmd;
                 if (engine != null) {
                     engine.onResults(monster, results);
                     refreshHostedView();
@@ -1449,18 +1456,18 @@ public void onVarbitChanged(VarbitChanged event) {
     if (Arrays.stream(CA_VARPS).anyMatch(v -> v == event.getVarpId())) {
         long[] words = new long[11];
         for (int v = 0; v < 21; v++) words[v / 2] |= (client.getVarpValue(CA_VARPS[v]) & 0xffffffffL) << 32 * (v % 2);
-        CommandEngine engine = cmd;
+        Engine engine = cmd;
         if (engine != null) engine.setCaDone(BitSet.valueOf(words)::get);
         ledgerTicks = 5;
         return;
     }
-    if (PotionStorage.tracks(event.getVarbitId())) {
+    if (PotionStorage.tracks(event.getVarbitId()) || event.getVarbitId() == IRONMAN) {
         potionStorage = PotionStorage.owned(client::getVarbitValue);
         ledgerTicks = 5;
         return;
     }
     if (event.getVarbitId() != SPELLBOOK) return;
-    CommandEngine engine = cmd;
+    Engine engine = cmd;
     if (engine != null) engine.setLiveSpellbook(spellbookName(event.getValue()));
 }
 
@@ -1506,7 +1513,7 @@ void snapshotProfileIfNeeded() {
     if (real.values().stream().mapToInt(Integer::intValue).sum() < client.getTotalLevel()) return;
     Set<String> quests = Arrays.stream(Quest.values()).filter(quest -> quest.getState(client) == QuestState.FINISHED)
         .map(Enum::name).collect(Collectors.toSet());
-    rp = new RequirementProfile(real, quests);
+    rp = new Profile(real, quests);
     realLevels = from(real);
     boostedLevels = from(boosted);
     if (cmd != null) {

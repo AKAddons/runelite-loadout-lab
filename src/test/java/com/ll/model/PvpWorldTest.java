@@ -96,7 +96,7 @@ class PvpWorldTest {
 	private static Map<?, ?> graardorEntry(int mode, Set<Integer> bank) {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);

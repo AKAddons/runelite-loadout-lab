@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class GauntletRulesTest {
 	private static Tables data;
-	private static final LoadoutOptimizer optimizer = new LoadoutOptimizer();
+	private static final Optimizer optimizer = new Optimizer();
 
 	@BeforeAll
 	static void load() {
@@ -40,7 +40,7 @@ class GauntletRulesTest {
 			Req request = new Req(mob, style,
 				Levels.MAXED, PrayerBonuses.NONE, null, 0,
 				CandidateMode.OWNED_ONLY, true, false,
-				new Owned(owned, true), RequirementProfile.MAXED, 1);
+				new Owned(owned, true), Profile.MAXED, 1);
 			List<Result> best = optimizer.optimize(data, request);
 			if (best.isEmpty() || best.get(0) == null) {
 				continue; // a style with no in-raid answer is honest

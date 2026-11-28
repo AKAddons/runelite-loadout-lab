@@ -9,7 +9,7 @@ import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -46,7 +46,7 @@ public class RequiredGearOptimizerTest {
 				new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, monster,
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 1,
+				Profile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new EnumMap<>(Style.class), -1,
 				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.emptySet(), 0,
@@ -78,7 +78,7 @@ public class RequiredGearOptimizerTest {
 		Assert.assertEquals("the requirement outranks raw dps",
 			4156, shield.getId());
 		// The BiS ceiling wears it too - without it the fight is fiction.
-		Gear bisShield = melee.overallBest.getKit().get(Slot.SHIELD);
+		Gear bisShield = melee.overall.getKit().get(Slot.SHIELD);
 		Assert.assertNotNull(bisShield);
 		Assert.assertTrue("BiS complies: was " + bisShield.label(),
 			bisShield.getNorm().contains("mirror")

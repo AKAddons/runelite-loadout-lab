@@ -31,7 +31,7 @@ class ShamanShayzienTest {
 		Req request = TestRequests.of(temple, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(owned, true), 1);
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		assertFalse(results.isEmpty(), "a usable set exists");
 		Kit worn = results.get(0).getKit();
 		for (Slot slot : new Slot[]{Slot.HEAD, Slot.BODY, Slot.LEGS, Slot.HANDS, Slot.FEET}) {
@@ -39,7 +39,7 @@ class ShamanShayzienTest {
 			assertTrue(piece != null && piece.getNorm().startsWith("shayzien"), slot + ": " + piece);
 		}
 		owned.remove(13378); // lose the boots: the set is incomplete
-		List<Result> without = new LoadoutOptimizer().optimize(data,
+		List<Result> without = new Optimizer().optimize(data,
 			TestRequests.of(temple, Style.MELEE, Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 				null, 0, CandidateMode.OWNED_ONLY, true, false, new Owned(owned, true), 1));
 		// A missing piece never empties the card (the required-gear rule since

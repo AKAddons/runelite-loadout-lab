@@ -17,8 +17,8 @@ public int size;
 public int defence;
 public int magic;
 public int offensiveMagic;
-public MonsterDefences defensive;
-public MonsterOffence offence;
+public Defences defensive;
+public Offence offence;
 List<String> attributes;
 public Set<String> attributesLower;
 public boolean slayerMonster;
@@ -26,18 +26,20 @@ public String weaknessElement;
 public int weaknessSeverity;
 // Lowercased monster name, cached (per-trial engine gates).
 public String norm;
+// Fought in the Wilderness (see WildernessMonsters), and a name that starts
+// with "revenant" (the avarice/ethereum gates): cached, the gates ask per DPS trial.
 boolean wilderness;
 boolean revenant;
 // 0, or the vampyre tier (attribute vampyre1-3): read per trial set.
 public int vampyreTier;
 
 public Mob( int id, String name, String version, int combatLevel, int hitpoints, int defence, int magic,
-    MonsterDefences defensive, List<String> attributes) {
-    this(id, name, version, combatLevel, hitpoints, 1, defence, magic, 0, defensive, MonsterOffence.NONE, attributes, false, "", 0);
+    Defences defensive, List<String> attributes) {
+    this(id, name, version, combatLevel, hitpoints, 1, defence, magic, 0, defensive, Offence.NONE, attributes, false, "", 0);
 }
 
 public Mob( int id, String name, String version, int combatLevel, int hitpoints, int size, int defence,
-    int magic, int offensiveMagic, MonsterDefences defensive, MonsterOffence offence, List<String> attributes,
+    int magic, int offensiveMagic, Defences defensive, Offence offence, List<String> attributes,
     boolean slayerMonster, String weaknessElement, int weaknessSeverity) {
     this.id = id;
     this.name = name == null ? "" : name;
@@ -48,8 +50,8 @@ public Mob( int id, String name, String version, int combatLevel, int hitpoints,
     this.defence = defence;
     this.magic = magic;
     this.offensiveMagic = offensiveMagic;
-    this.defensive = defensive == null ? MonsterDefences.ZERO : defensive;
-    this.offence = offence == null ? MonsterOffence.NONE : offence;
+    this.defensive = defensive == null ? Defences.ZERO : defensive;
+    this.offence = offence == null ? Offence.NONE : offence;
     this.attributes = attributes == null ? List.of() : attributes;
     this.slayerMonster = slayerMonster;
     this.weaknessElement = weaknessElement == null ? "" : Names.lower(weaknessElement);
@@ -168,12 +170,6 @@ public Mob withoutAttributes(int syntheticId, String versionLabel, List<String> 
 
 // Lowercased monster name, cached (per-trial engine gates).
 
-// Fought in the Wilderness (see WildernessMonsters) - cached, the
-// wilderness-weapon gate asks several times per DPS trial.
-boolean isWildernessMonster() { return wilderness; }
-
-// Name starts with "revenant" - the avarice/ethereum gates.
-public boolean isRevenantMonster() { return revenant; }
 
 // A copy at a different Defence level - defence-drain spec modeling.
 // Carries the invocation level: a drained ToA row keeps its raid

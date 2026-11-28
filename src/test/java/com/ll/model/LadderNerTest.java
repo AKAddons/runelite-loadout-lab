@@ -11,8 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** A ladder rung opens Not Enough Runes on its item (ISS-01M5GE9EJSX6YWCKMSYEWKZ132). */
 class LadderNerTest {
-	private static CommandEngine engine(PageState state) {
-		return new CommandEngine(new DataService().load(), state,
+	private static Engine engine(PageState state) {
+		return new Engine(new DataService().load(), state,
 			(mob, p, onDone) -> {
 			},
 			new CompanionLink());
@@ -22,7 +22,7 @@ class LadderNerTest {
 	@DisplayName("ner-open hands the item to Not Enough Runes when it is enabled")
 	void opensNer() {
 		PageState state = new PageState();
-		CommandEngine engine = engine(state);
+		Engine engine = engine(state);
 		List<Integer> opened = new ArrayList<>();
 		engine.setNerLink(() -> true, opened::add);
 		assertTrue(engine.execute("ner-open", Map.of("itemId", 4151)));
@@ -34,7 +34,7 @@ class LadderNerTest {
 	@DisplayName("without Not Enough Runes the command refuses and nothing is sent")
 	void refusesWithoutNer() {
 		PageState state = new PageState();
-		CommandEngine engine = engine(state);
+		Engine engine = engine(state);
 		List<Integer> opened = new ArrayList<>();
 		engine.setNerLink(() -> false, opened::add);
 		assertFalse(engine.execute("ner-open", Map.of("itemId", 4151)));

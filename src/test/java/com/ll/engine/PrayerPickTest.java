@@ -67,11 +67,11 @@ public class PrayerPickTest {
 
 	@Test
 	public void boostMembershipDrivesTheStyleMenus() {
-		Assert.assertTrue(BoostProfile.SMELLING_SALTS.boosts('a'));
-		Assert.assertTrue(BoostProfile.SMELLING_SALTS.boosts('m'));
-		Assert.assertTrue(BoostProfile.SUPER_COMBAT.boosts('a'));
-		Assert.assertFalse(BoostProfile.SUPER_COMBAT.boosts('r'));
-		Assert.assertTrue(BoostProfile.RANGING.boosts('r'));
-		Assert.assertFalse(BoostProfile.RANGING.boosts('m'));
+		Assert.assertTrue(Boost.SMELLING_SALTS.boosts('a'));
+		Assert.assertTrue(Boost.SMELLING_SALTS.boosts('m'));
+		Assert.assertTrue(Boost.SUPER_COMBAT.boosts('a'));
+		Assert.assertFalse(Boost.SUPER_COMBAT.boosts('r'));
+		Assert.assertTrue(Boost.RANGING.boosts('r'));
+		Assert.assertFalse(Boost.RANGING.boosts('m'));
 	}
 }

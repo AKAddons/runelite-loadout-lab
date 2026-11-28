@@ -33,7 +33,7 @@ class SetCostTest {
 			Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			mode, true, false, owned, 1);
-		List<Result> out = new LoadoutOptimizer().optimize(data, request);
+		List<Result> out = new Optimizer().optimize(data, request);
 		assertFalse(out.isEmpty(), "optimizer returned nothing");
 		return out.get(0);
 	}

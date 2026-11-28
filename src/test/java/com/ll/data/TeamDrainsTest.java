@@ -21,7 +21,7 @@ class TeamDrainsTest {
 	}
 
 	private static Mob withLevels(int id, int defence, int magic, int attack, int strength) {
-		var offence = new MonsterOffence(attack, strength, 1, 1, 0, 0, 0, 0, 0, 0, 4, List.of());
+		var offence = new Offence(attack, strength, 1, 1, 0, 0, 0, 0, 0, 0, 4, List.of());
 		return new Mob(id, "Test dummy", "", 100, 500, 1, defence, magic, 0, null, offence, List.of(), false, "", 0);
 	}
 

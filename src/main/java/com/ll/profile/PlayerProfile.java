@@ -15,25 +15,25 @@ public class PlayerProfile {
 public Levels realLevels;
 public Levels boostedLevels;
 public Prayers prayerUnlocks;
-public RequirementProfile requirements;
+public Profile requirements;
 public Map<Integer, Integer> owned;
 boolean bankScanned;
 // Optional provenance: origin label ("bank", "STASH", ...) -> items.
 // The flat owned map stays the source of truth for the optimizer.
 Map<String, Map<Integer, Integer>> ownedBySource;
 
-public PlayerProfile(Levels realLevels, Levels boostedLevels, Prayers prayerUnlocks, RequirementProfile requirements,
+public PlayerProfile(Levels realLevels, Levels boostedLevels, Prayers prayerUnlocks, Profile requirements,
     Map<Integer, Integer> owned, boolean bankScanned) {
     this(realLevels, boostedLevels, prayerUnlocks, requirements, owned, bankScanned, null);
 }
 
 public PlayerProfile(Levels realLevels, Levels boostedLevels,
-    Prayers prayerUnlocks, RequirementProfile requirements, Map<Integer, Integer> owned, boolean bankScanned,
+    Prayers prayerUnlocks, Profile requirements, Map<Integer, Integer> owned, boolean bankScanned,
     Map<String, Map<Integer, Integer>> ownedBySource) {
     this.realLevels = realLevels;
     this.boostedLevels = boostedLevels == null ? realLevels : boostedLevels;
     this.prayerUnlocks = prayerUnlocks == null ? Prayers.ALL : prayerUnlocks;
-    this.requirements = requirements == null ? RequirementProfile.MAXED : requirements;
+    this.requirements = requirements == null ? Profile.MAXED : requirements;
     this.owned = owned == null ? Map.of() : Map.copyOf(owned);
     this.bankScanned = bankScanned;
     var copy = new LinkedHashMap<String, Map<Integer, Integer>>();
@@ -80,7 +80,7 @@ public String toJson() {
 static PlayerProfile fromJson(String json) {
     Raw raw = Json.gson().fromJson(json, Raw.class);
     return new PlayerProfile(raw.realLevels, raw.boostedLevels, raw.prayerUnlocks,
-        new RequirementProfile(raw.requirements.skills, raw.requirements.quests), raw.owned, raw.bankScanned, raw.ownedBySource);
+        new Profile(raw.requirements.skills, raw.requirements.quests), raw.owned, raw.bankScanned, raw.ownedBySource);
 }
 
 // Whether the plugin's cached level/prayer/quest snapshot, taken while

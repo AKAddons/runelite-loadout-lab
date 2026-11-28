@@ -37,7 +37,7 @@ class WildernessToggleTest {
 		return new Req(monster, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 			null, 0, CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	private static Kit ursine() {
@@ -74,7 +74,7 @@ class WildernessToggleTest {
 	@Test
 	@DisplayName("the optimizer no longer hands Catacombs hellhound tasks an Ursine chainmace")
 	void hellhoundMeleeIsNotUrsine() {
-		List<Result> results = new LoadoutOptimizer().optimize(data, request(hellhound));
+		List<Result> results = new Optimizer().optimize(data, request(hellhound));
 		assertFalse(results.isEmpty());
 		assertNotEquals("ursine chainmace",
 			results.get(0).getKit().weapon().getNorm());

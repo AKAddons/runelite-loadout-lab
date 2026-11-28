@@ -8,7 +8,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import com.ll.optimizer.Service;
 import com.ll.optimizer.ServiceCalls;
 import java.util.Collections;
@@ -60,7 +60,7 @@ class RaidBoostPickerTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> got = new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, mob, Levels.MAXED, Levels.MAXED,
-			Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true),
+			Prayers.ALL, Profile.MAXED, new Owned(owned, true),
 			owned.hashCode(), false, false, "", Collections.emptySet(), -1,
 			Req.RISK_GP, false, Collections.emptySet(), 0,
 			results -> {

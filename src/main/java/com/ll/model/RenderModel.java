@@ -33,7 +33,7 @@ static Map map(Object... kv) { return Json.map(kv); }
 // The side a card shows: the game-wide best, or the first owned set
 // (null for none, or for no result).
 static Result shown(Pick result, boolean bis) {
-    return result == null ? null : bis ? result.overallBest
+    return result == null ? null : bis ? result.overall
         : result.owned == null || result.owned.isEmpty() ? null : result.owned.get(0);
 }
 
@@ -55,18 +55,18 @@ public static Map entry(List<Mob> mobs, List<Map<Style, Pick>> pm) {
 static final ThreadLocal<IntFunction<String>> LOCATION = new ThreadLocal<>();
 
 public static Map entry(List<Mob> mobs,
-    List<Map<Style, Pick>> pm, int rks, IntPredicate owned, Set<Integer> simmed,
+    List<Map<Style, Pick>> pm, int rks, IntPredicate owned, Set<Integer> sim,
     IntFunction<String> lo) {
     LOCATION.set(lo);
     try {
-        return buildEntry(mobs, pm, rks, owned, simmed);
+        return buildEntry(mobs, pm, rks, owned, sim);
     } finally {
         LOCATION.remove();
     }
 }
 
 static Map buildEntry(List<Mob> mobs,
-    List<Map<Style, Pick>> pm, int rks, IntPredicate owned, Set<Integer> simmed) {
+    List<Map<Style, Pick>> pm, int rks, IntPredicate owned, Set<Integer> sim) {
     List<Object> mn = new ArrayList<>();
     for (int i = 0; i < mobs.size(); i++) {
         Map node = mob(mobs.get(i));
@@ -74,8 +74,8 @@ static Map buildEntry(List<Mob> mobs,
         HP.set(mobs.get(i).hitpoints);
         MOB_STATS.set(mobs.get(i));
         try {
-            node.put("styles", styles(pm.get(i), rks, owned, simmed));
-            Map multi = multi(pm.get(i), rks, owned, simmed);
+            node.put("styles", styles(pm.get(i), rks, owned, sim));
+            Map multi = multi(pm.get(i), rks, owned, sim);
             if (multi != null) node.put("multi", multi);
         } finally {
             MOB.remove();
@@ -113,7 +113,7 @@ static Map trip(List<Mob> mobs, List<Map<Style, Pick>> pm, boolean bis) {
     for (int i : tripMembers(mobs)) {
         Pick r = bestOf(pm.get(i), bis);
         if (r == null) continue;
-        var o = BossIncomingOverrides.of(mobs.get(i));
+        var o = BossOverrides.of(mobs.get(i));
         Kill k = killTime(r, shown(r, bis), mobs.get(i).hitpoints, bis).stretched(o.uptime).delayed(o.downtime);
         times.add(k);
         Map member = killNode(k, 0, mobs.get(i));
@@ -165,7 +165,7 @@ static Pick bestOf(Map<Style, Pick> results, boolean bis) {
 
 static double healOf(Pick r, boolean bis) {
     Taken incoming = bis ? r.gameIncoming : r.incoming;
-    return incoming == null ? 0 : incoming.healDps;
+    return incoming == null ? 0 : incoming.healing;
 }
 
 // The set's kill-time table vs this mob: the card's hit model, the
@@ -179,13 +179,13 @@ static Kill killTime(Pick r, Result shown, int hp, boolean bis) {
     // adds to it (Hespori's flower rounds).
     Mob mob = MOB_STATS.get();
     if (mob == null) return k;
-    var o = BossIncomingOverrides.of(mob);
+    var o = BossOverrides.of(mob);
     return k.stretched(o.uptime).delayed(o.downtime);
 }
 
 static Map killNode(Kill k, double heal, Mob mob) {
     Map node = map("p05", k.p05, "p50", k.p50, "p95", k.p95, "perfect", k.perfect, "approximate", k.approximate, "healDps", heal, "uptime", k.uptime);
-    var o = BossIncomingOverrides.of(mob);
+    var o = BossOverrides.of(mob);
     if (o.downtime > 0) node.putAll(map("downtime", o.downtime, "downtimeNote", o.downtimeNote));
     return node;
 }
@@ -194,7 +194,7 @@ static Map mob(Mob mob) {
     return map("id", mob.id, "profileId", mob.profileId(), "name", mob.name,
         "version", mob.version, "label", mob.label(), "hp", mob.hitpoints,
         "level", mob.combatLevel, "invocationScaled", Mechanics.toaScaled(mob),
-        "breathesFire", DragonfireRules.breathesFire(mob), "wilderness", WildernessMonsters.isWilderness(mob),
+        "breathesFire", Dragonfire.breathesFire(mob), "wilderness", WildernessMonsters.isWilderness(mob),
         "naval", NavalCombat.nav(mob.name), "raid", RaidBoosts.raidKey(mob),
         "taskOnly", SlayerLockedMonsters.isTaskOnly(mob), "fightBook", MonsterSpellbooks.bookFor(mob),
         "fightBookReason", MonsterSpellbooks.reasonFor(mob), "slayerMonster", mob.slayerMonster,
@@ -203,12 +203,12 @@ static Map mob(Mob mob) {
 }
 
 static Map styles(Map<Style, Pick> results,
-    int rks, IntPredicate owned, Set<Integer> simmed) {
+    int rks, IntPredicate owned, Set<Integer> sim) {
     Map styles = new LinkedHashMap<>();
     for (Style style : Style.concreteValues()) {
         Pick result = results == null ? null : results.get(style);
         if (result == null) continue;
-        styles.put(style.name().toLowerCase(), styleNode(style, result, rks, owned, simmed));
+        styles.put(style.name().toLowerCase(), styleNode(style, result, rks, owned, sim));
     }
     return styles;
 }
@@ -216,7 +216,7 @@ static Map styles(Map<Style, Pick> results,
 // The Multi card rows as style nodes keyed by tool, unscaled (the
 // engine's decoration applies the stack); null without the switch.
 static Map multi(Map<Style, Pick> results,
-    int rks, IntPredicate owned, Set<Integer> simmed) {
+    int rks, IntPredicate owned, Set<Integer> sim) {
     Map<String, Pick> tools = null;
     for (Pick r : results == null ? List.<Pick>of() : results.values()) if (r != null && r.multiTools != null) tools = r.multiTools;
     if (tools == null) return null;
@@ -224,7 +224,7 @@ static Map multi(Map<Style, Pick> results,
     for (MultiTool tool : MultiTool.values()) {
         Pick r = tools.get(tool.key);
         if (r != null) {
-            Map node = styleNode(tool.style, r, rks, owned, simmed);
+            Map node = styleNode(tool.style, r, rks, owned, sim);
             node.put("multiKind", tool.kind);
             // The two ranged tools wear their own item icon on the strip
             // (Andrew 2026-10-19); the barrage keeps the magic sprite.
@@ -237,15 +237,15 @@ static Map multi(Map<Style, Pick> results,
 }
 
 static Map styleNode(Style style, Pick result,
-    int rks, IntPredicate owned, Set<Integer> simmed) {
+    int rks, IntPredicate owned, Set<Integer> sim) {
     Result os = shown(result, false);
     // Tab facts after the sides: the sprite and each side's SHOWN dps
     // (set + spec) so a renderer can label the strip without re-deriving.
-    return map("yours", card(result, false, rks, owned, simmed), "bis", card(result, true, rks, owned, simmed),
+    return map("yours", card(result, false, rks, owned, sim), "bis", card(result, true, rks, owned, sim),
         "boostLabel", result.boostLabel, "bisBoostLabel", result.gbl,
         "assume", assumeNode(result.boostLabel), "bisAssume", assumeNode(result.gbl), "styleSprite", styleSprite(style),
         "tabDps", os == null ? 0 : os.dps + result.sda,
-        "bisTabDps", result.overallBest == null ? 0 : result.overallBest.dps + result.gsda);
+        "bisTabDps", result.overall == null ? 0 : result.overall.dps + result.gsda);
 }
 
 // A slot ladder for the card (ISS-01M5GE9EJSX6YWCKMSYEWKZ132): each rung
@@ -262,11 +262,11 @@ public static Map ladderNode(Ladder ladder, Integer mob) {
     boolean own = ladder.perMob != null && mob != null && mob < ladder.perMob.length;
     double base = own ? ladder.perMob[mob] : ladder.bdps;
     Map node = map("base", ladder.mode == OptimizeMode.TANKY
-        ? format("%.2f taken/s", ladder.baseDtps) : format("%.2f DPS", base));
+        ? format("%.2f taken/s", ladder.taken) : format("%.2f DPS", base));
     if (own) node.put("groupBase", format("group %.2f DPS", ladder.bdps));
     // Balanced weighs both, so it shows both (Andrew 2026-10-22: "show
     // in the ladder view both the dps gain and the dtps change").
-    if (ladder.mode == OptimizeMode.BALANCED) node.put("base2", format("%.2f taken/s", ladder.baseDtps));
+    if (ladder.mode == OptimizeMode.BALANCED) node.put("base2", format("%.2f taken/s", ladder.taken));
     Integer at = own ? mob : null;
     node.putAll(map("group", ladder.group, "up", rungs(ladder, ladder.up, at), "down", rungs(ladder, ladder.down, at)));
     // The steps past the strip, for its "more" pages (ISS-01M5QD7PNMCMNRZD92RPRMHWRP).
@@ -297,9 +297,9 @@ public static Map ladderNode(Ladder ladder, Integer mob) {
 static double ladderGain(Ladder ladder, Step rung) {
     switch (ladder.mode) {
         case TANKY:
-            return ladder.baseDtps - rung.dtps;
+            return ladder.taken - rung.dtps;
         case BALANCED:
-            double base = ladder.bdps <= 0 ? 0 : ladder.baseDtps / ladder.bdps;
+            double base = ladder.bdps <= 0 ? 0 : ladder.taken / ladder.bdps;
             double ratio = rung.dps <= 0 ? base : rung.dtps / rung.dps;
             return base - ratio;
         default:
@@ -318,11 +318,11 @@ static List<Object> rungs(Ladder ladder, List<Step> rungs, Integer mob) {
             "owned", rung.owned, "price", rung.item.cost(),
             "delta", own ? format("%+.2f DPS", dps - base) : ladderDelta(ladder, rung));
         if (own) node.put("groupDelta", format("group %+.2f DPS", rung.dps - ladder.bdps));
-        if (ladder.mode == OptimizeMode.BALANCED) node.put("delta2", format("%+.2f taken/s", rung.dtps - ladder.baseDtps));
+        if (ladder.mode == OptimizeMode.BALANCED) node.put("delta2", format("%+.2f taken/s", rung.dtps - ladder.taken));
         node.put("gain", ladderGain(ladder, rung));
         if (ladder.spec) node.put("spec", true);
         // Same result as the worn item - ranked by its better stats.
-        node.put("same", Math.abs(dps - base) <= 1e-9 && Math.abs(rung.dtps - ladder.baseDtps) <= 1e-9);
+        node.put("same", Math.abs(dps - base) <= 1e-9 && Math.abs(rung.dtps - ladder.taken) <= 1e-9);
         if (rung.with != null || rung.offhand != null) {
             node.put("with", rung.with == null ? rung.offhand.name : rung.offhand == null ? rung.with.name
                 : rung.offhand.name + " and " + rung.with.name);
@@ -337,14 +337,14 @@ static List<Object> rungs(Ladder ladder, List<Step> rungs, Integer mob) {
 static String ladderDelta(Ladder ladder, Step rung) {
     switch (ladder.mode) {
         case TANKY:
-            return format("%+.2f taken/s", rung.dtps - ladder.baseDtps);
+            return format("%+.2f taken/s", rung.dtps - ladder.taken);
         default:
             return format("%+.2f DPS", rung.dps - ladder.bdps);
     }
 }
 
 // One side's card: the shown set and everything rendered around it.
-static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integer> simmed) {
+static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integer> sim) {
     Result shown = shown(result, bis);
     if (shown == null) return null;
     Map card = map("dps", shown.dps, "maxHit", shown.maxHit, "accuracy", shown.accuracy);
@@ -365,7 +365,7 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
         "purchaseCost", shown.purchaseCost, "antifireAssumed", shown.antifireAssumed,
         "counted", new ArrayList<>(shown.countedBonuses)));
     Map gear = new LinkedHashMap<>();
-    Result bs = result.overallBest;
+    Result bs = result.overall;
     for (Slot slot : Slot.values()) {
         Gear item = shown.kit.get(slot);
         if (item != null) {
@@ -376,7 +376,7 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
                 // gear the answer ASSUMES (simmed, or unowned on the
                 // Yours side); everything else stays quiet grey.
                 boolean owns = owned.test(item.id);
-                boolean isSimmed = !owns && simmed.contains(item.id);
+                boolean isSimmed = !owns && sim.contains(item.id);
                 Gear bi = bis || bs == null ? null : bs.kit.get(slot);
                 node.putAll(map("owned", owns, "assumed", isSimmed || (!bis && !owns),
                     "bisMatch", owns && bi != null && !result.beaten.contains(slot)
@@ -485,8 +485,8 @@ static Map assumeNode(String boostLabel) {
     // assumed, never packed (Andrew 2026-09-02: potions are supplies to bring).
     return map("text", boostLabel, "prayerSprite", prayerSprite(pp), "prayerImage", prayerImage(pp),
         "boostItem", bp == null ? -1 : boostItem(bp), "boostSupplied", bp != null
-            && (bp.equals(BoostProfile.OVERLOAD.toString()) || bp.equals(BoostProfile.OVERLOAD_PLUS.toString())
-            || bp.equals(BoostProfile.SMELLING_SALTS.toString())));
+            && (bp.equals(Boost.OVERLOAD.toString()) || bp.equals(Boost.OVERLOAD_PLUS.toString())
+            || bp.equals(Boost.SMELLING_SALTS.toString())));
 }
 
 static Map statBlock(Stats block) {

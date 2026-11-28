@@ -40,7 +40,7 @@ class SmokeStaffNoSecondHitTest {
 		}
 		Req request = new Req(giant, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0, CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 3).withSpell(wave);
+			new Owned(owned, true), Profile.MAXED, 3).withSpell(wave);
 
 		Result smoke = cast(data, request, "smoke battlestaff");
 		Result mystic = cast(data, request, "mystic smoke staff");
@@ -60,7 +60,7 @@ class SmokeStaffNoSecondHitTest {
 	}
 
 	private static Result cast(Tables data, Req request, String staffName) {
-		Gear staff = data.getGearItems(Slot.WEAPON).stream()
+		Gear staff = data.items(Slot.WEAPON).stream()
 			.filter(g -> g.getNorm().equals(staffName) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + staffName));
 		Result result = new Calc().calculate(request, new Kit(Map.of(Slot.WEAPON, staff)));

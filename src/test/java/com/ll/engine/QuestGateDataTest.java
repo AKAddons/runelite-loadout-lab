@@ -40,8 +40,8 @@ class QuestGateDataTest {
 			.orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
-	private static RequirementProfile quests(String... done) {
-		return new RequirementProfile(RequirementProfile.MAXED.getLevels(), Set.of(done));
+	private static Profile quests(String... done) {
+		return new Profile(Profile.MAXED.getLevels(), Set.of(done));
 	}
 
 	@Test
@@ -91,8 +91,8 @@ class QuestGateDataTest {
 			assertEquals(gloves, rule.ids(data), boss + " names both gloves");
 			Req request = new Req(mob, Style.MELEE, Levels.MAXED,
 				PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD, true, false,
-				Owned.EMPTY, RequirementProfile.MAXED, 1);
-			List<Result> best = new LoadoutOptimizer().optimize(data, request);
+				Owned.EMPTY, Profile.MAXED, 1);
+			List<Result> best = new Optimizer().optimize(data, request);
 			assertFalse(best.isEmpty(), boss + " has a melee set");
 			Gear hands = best.get(0).getKit().get(Slot.HANDS);
 			assertTrue(hands != null && gloves.contains(hands.getId()),

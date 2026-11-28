@@ -52,4 +52,32 @@ class LootContainersTest {
 		assertTrue(names("killerwatt", true, 11941).contains("Looting bag"));
 		assertFalse(names("killerwatt", false, 11941).contains("Looting bag"));
 	}
+
+	@Test
+	@DisplayName("Vorkath: the heavy bonesack you own rides along, closed or open, and says what it does")
+	void heavyBonesackAtVorkath() {
+		for (int id : new int[]{34840, 34842}) {
+			List<Map> picks = LootContainers.picks(data.searchMonsters("vorkath", 1).get(0), owned -> owned == id, false);
+			assertEquals(1, picks.size(), picks.toString());
+			assertEquals(id, picks.get(0).get("id"));
+			assertEquals("Valuable bones drop here (about 1 per kill) - the heavy bonesack stores 28 of them, carried or worn as your cape",
+				picks.get(0).get("why"));
+		}
+	}
+
+	@Test
+	@DisplayName("the heavy bonesack rides for bones worth more than big bones: the Dagannoth Kings, the Hydra, Obor - not a hill giant, and never the plain bonesack")
+	void heavyBonesackOnlyForValuableBones() {
+		for (String mob : new String[]{"dagannoth rex", "alchemical hydra", "obor", "king black dragon", "rune dragon"}) {
+			assertEquals(List.of("Heavy bonesack"), names(mob, false, 34840), mob);
+		}
+		assertEquals(List.of(), names("hill giant", false, 34840), "big bones are not worth the sack");
+		assertEquals(List.of(), names("vorkath", false, 7918), "Rag and Bone Man II's bonesack holds nothing");
+	}
+
+	@Test
+	@DisplayName("the bonecrusher and the heavy bonesack both ride where both are owned")
+	void bonecrusherBesideTheSack() {
+		assertEquals(List.of("Bonecrusher", "Heavy bonesack"), names("vorkath", false, 13116, 34840));
+	}
 }

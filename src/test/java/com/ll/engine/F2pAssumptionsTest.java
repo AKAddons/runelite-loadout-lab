@@ -27,21 +27,21 @@ class F2pAssumptionsTest {
 	@Test
 	@DisplayName("F2P boosts: attack+strength potions for melee, nothing for ranged/magic")
 	void f2pBoosts() {
-		assertEquals(BoostProfile.F2P_COMBAT, BoostSelector.bestFor(Style.MELEE, Owned.EMPTY, true, false));
-		assertEquals(BoostProfile.NONE, BoostSelector.bestFor(Style.RANGED, Owned.EMPTY, true, false));
-		assertEquals(BoostProfile.NONE, BoostSelector.bestFor(Style.MAGIC, Owned.EMPTY, true, false));
-		assertEquals(BoostProfile.F2P_COMBAT, BoostSelector.ceilingFor(Style.MELEE, true));
+		assertEquals(Boost.F2P_COMBAT, BoostSelector.bestFor(Style.MELEE, Owned.EMPTY, true, false));
+		assertEquals(Boost.NONE, BoostSelector.bestFor(Style.RANGED, Owned.EMPTY, true, false));
+		assertEquals(Boost.NONE, BoostSelector.bestFor(Style.MAGIC, Owned.EMPTY, true, false));
+		assertEquals(Boost.F2P_COMBAT, BoostSelector.ceilingFor(Style.MELEE, true));
 		// Members with an EMPTY bank now assume nothing either (2026-08-25):
 		// this line used to expect SUPER_COMBAT, which was the same defect the
 		// ironman field report caught. The F2P assertions above are unaffected -
 		// F2P_COMBAT is a mode ceiling, not an owned item.
-		assertEquals(BoostProfile.NONE, BoostSelector.bestFor(Style.MELEE, Owned.EMPTY, false, false));
+		assertEquals(Boost.NONE, BoostSelector.bestFor(Style.MELEE, Owned.EMPTY, false, false));
 	}
 
 	@Test
 	@DisplayName("attack/strength potions boost +3 plus 10% of the level")
 	void f2pCombatPotionMath() {
-		Levels boosted = BoostProfile.F2P_COMBAT.apply(Levels.MAXED, null);
+		Levels boosted = Boost.F2P_COMBAT.apply(Levels.MAXED, null);
 		assertEquals(99 + 3 + 9, boosted.getAttack());
 		assertEquals(99 + 3 + 9, boosted.getStrength());
 		assertEquals(99, boosted.getRanged(), "no F2P ranged boost exists");

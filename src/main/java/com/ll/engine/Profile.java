@@ -6,8 +6,8 @@ import java.util.*;
 import net.runelite.api.*;
 import static net.runelite.api.Skill.*;
 
-public class RequirementProfile {
-public static final RequirementProfile MAXED = new RequirementProfile(maxedLevels(), allQuests());
+public class Profile {
+public static final Profile MAXED = new Profile(maxedLevels(), allQuests());
 
 Map<Skill, Integer> levels;
 Set<String> cq;
@@ -17,9 +17,9 @@ Set<String> cq;
 // (ISS-01M5RYC2TB43AEGQ96TTNEKEJN).
 Set<Integer> waived;
 
-public RequirementProfile(Map<Skill, Integer> levels, Set<String> cq) { this(levels, cq, Set.of()); }
+public Profile(Map<Skill, Integer> levels, Set<String> cq) { this(levels, cq, Set.of()); }
 
-public RequirementProfile(Map<Skill, Integer> levels, Set<String> cq, Set<Integer> waived) {
+public Profile(Map<Skill, Integer> levels, Set<String> cq, Set<Integer> waived) {
     this.waived = Set.copyOf(waived);
     var copy = new EnumMap<Skill, Integer>(Skill.class);
     if (levels != null) copy.putAll(levels);
@@ -29,26 +29,26 @@ public RequirementProfile(Map<Skill, Integer> levels, Set<String> cq, Set<Intege
 
 // The same levels with every quest done - the game-best ceiling never
 // trims on the quest log (Andrew 2026-09-09).
-public RequirementProfile withAllQuests() { return new RequirementProfile(levels, allQuests(), waived); }
+public Profile withAllQuests() { return new Profile(levels, allQuests(), waived); }
 
-public RequirementProfile waiving(Set<Integer> ids) { return new RequirementProfile(levels, cq, ids); }
+public Profile waiving(Set<Integer> ids) { return new Profile(levels, cq, ids); }
 
 public boolean canWear(Gear item) { return waived.contains(item.id) || canEquip(item.requirements); }
 
 // The same quests with the seven combat levels replaced: the stat
 // sim's gear gate (ISS-01M5QY13K6YHTYDW1CCYD30CSY) - 99 Attack admits the
 // fang, 60 drops it; the other skills ride along unchanged.
-public RequirementProfile withLevels(Levels simmed) {
+public Profile withLevels(Levels sim) {
     Map<Skill, Integer> next = new EnumMap<>(Skill.class);
     next.putAll(levels);
-    next.put(ATTACK, simmed.attack);
-    next.put(STRENGTH, simmed.strength);
-    next.put(DEFENCE, simmed.defence);
-    next.put(RANGED, simmed.ranged);
-    next.put(MAGIC, simmed.magic);
-    next.put(PRAYER, simmed.prayer);
-    next.put(HITPOINTS, simmed.hitpoints);
-    return new RequirementProfile(next, cq, waived);
+    next.put(ATTACK, sim.attack);
+    next.put(STRENGTH, sim.strength);
+    next.put(DEFENCE, sim.defence);
+    next.put(RANGED, sim.ranged);
+    next.put(MAGIC, sim.magic);
+    next.put(PRAYER, sim.prayer);
+    next.put(HITPOINTS, sim.hitpoints);
+    return new Profile(next, cq, waived);
 }
 
 // Both already unmodifiable (the constructor wraps its copies).

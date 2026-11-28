@@ -150,9 +150,9 @@ public final class HeadlessQuery {
 						formatGp(risk.riskGp), lowRisk));
 				}
 			}
-			if (result != null && result.overallBest != null) {
+			if (result != null && result.overall != null) {
 				sb.append(String.format("  game best: %.2f dps  assumes: %s%n",
-					result.overallBest.getDps(), result.gbl));
+					result.overall.getDps(), result.gbl));
 			}
 		}
 		return sb.toString();

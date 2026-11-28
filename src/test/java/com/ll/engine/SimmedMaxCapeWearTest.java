@@ -33,10 +33,10 @@ class SimmedMaxCapeWearTest {
 		data = new DataService().load();
 	}
 
-	private static RequirementProfile seventies() {
+	private static Profile seventies() {
 		Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
 		for (Skill skill : Skill.values()) { levels.put(skill, 70); }
-		return new RequirementProfile(levels, RequirementProfile.MAXED.getCq());
+		return new Profile(levels, Profile.MAXED.getCq());
 	}
 
 	@Test
@@ -45,9 +45,9 @@ class SimmedMaxCapeWearTest {
 		Gear cape = data.getGear(FIRE_MAX_CAPE);
 		Gear fang = data.getGearItems().stream().filter(g -> g.getNorm().equals("osmumten's fang")).findFirst().get();
 		assertFalse(seventies().canWear(cape), "no waiver: 99s required");
-		RequirementProfile simmed = seventies().waiving(Set.of(FIRE_MAX_CAPE));
-		assertTrue(simmed.canWear(cape));
-		assertFalse(simmed.canWear(fang), "the fang still needs 82 Attack");
+		Profile sim = seventies().waiving(Set.of(FIRE_MAX_CAPE));
+		assertTrue(sim.canWear(cape));
+		assertFalse(sim.canWear(fang), "the fang still needs 82 Attack");
 	}
 
 	@Test
@@ -58,7 +58,7 @@ class SimmedMaxCapeWearTest {
 		Req request = new Req(graardor, Style.MELEE, levels,
 			PrayerBonuses.bestAvailable(levels), null, 0, CandidateMode.OWNED_ONLY, true, false,
 			new Owned(Map.of(FIRE_MAX_CAPE, 1, 4151, 1), true), seventies().waiving(Set.of(FIRE_MAX_CAPE)), 1);
-		List<Result> best = new LoadoutOptimizer().optimize(data, request);
+		List<Result> best = new Optimizer().optimize(data, request);
 		Gear cape = best.get(0).getKit().get(Slot.CAPE);
 		assertEquals(FIRE_MAX_CAPE, cape == null ? -1 : cape.getId());
 	}

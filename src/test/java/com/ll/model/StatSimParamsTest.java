@@ -59,7 +59,7 @@ class StatSimParamsTest {
 		AtomicInteger computes = new AtomicInteger();
 		AtomicReference<ComputeParams> last = new AtomicReference<>();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 			computes.incrementAndGet();
 			last.set(p);
 		}, new Link());
@@ -89,7 +89,7 @@ class StatSimParamsTest {
 	@DisplayName("the live levels ride the params node as myLevels")
 	void liveLevels() {
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, new Link());
 		engine.setLevels(new Levels(70, 70, 70, 80, 85, 60, 80));
 		assertEquals("70/70/70/80/85/60/80", state.pn().get("myLevels"));

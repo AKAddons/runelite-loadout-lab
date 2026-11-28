@@ -36,9 +36,9 @@ class CaRulesTest {
     private static List<Result> best(Mob monster, Style style, int task) {
         Req request = new Req(monster, style, Levels.MAXED,
             PrayerBonuses.bestAvailable(Levels.MAXED, new Prayers(true, true, true, true, true)),
-            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 3)
+            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 3)
             .withSetRules(CombatAchievements.byId(task).rulesFor(List.of(monster)));
-        return new LoadoutOptimizer().optimize(data, request);
+        return new Optimizer().optimize(data, request);
     }
 
     private static Kit set(Mob monster, Style style, int task) {
@@ -53,7 +53,7 @@ class CaRulesTest {
         Set<String> mobs = new HashSet<>(), items = new HashSet<>(), categories = new HashSet<>();
         data.getMonsters().forEach(m -> mobs.add(m.getNorm()));
         for (Slot slot : Slot.values()) {
-            for (Gear item : data.getGearItems(slot)) {
+            for (Gear item : data.items(slot)) {
                 items.add(item.getNorm());
                 categories.add(item.getCategoryLower());
             }
@@ -157,15 +157,15 @@ class CaRulesTest {
         Rules both = state.computeParams().setRules;
         Req request = new Req(mob("King Black Dragon"), Style.MELEE, Levels.MAXED,
             PrayerBonuses.bestAvailable(Levels.MAXED, new Prayers(true, true, true, true, true)),
-            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 3).withSetRules(both);
-        Result kbd = new LoadoutOptimizer().optimize(data, request).get(0);
+            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 3).withSetRules(both);
+        Result kbd = new Optimizer().optimize(data, request).get(0);
         assertTrue(kbd.getAttackType().startsWith("stab"), kbd.getAttackType());
         assertTrue(kbd.getKit().get(Slot.SHIELD).getNorm().startsWith("anti-dragon shield"));
         Rules clash = CombatAchievements.byId(48).getRules().and(CombatAchievements.byId(49).getRules());
-        assertTrue(new LoadoutOptimizer().optimize(data, request.withMonster(mob("Skotizo")).withSetRules(clash)).isEmpty(),
+        assertTrue(new Optimizer().optimize(data, request.withMonster(mob("Skotizo")).withSetRules(clash)).isEmpty(),
             "demonbane required and banned: no set");
         Rules lists = CombatAchievements.byId(472).getRules().and(Rules.builder().weapons(Set.of("toxic blowpipe")).build());
-        assertFalse(lists.allows(data.getGearItems(Slot.WEAPON).stream().filter(i -> i.getNorm().equals("toxic blowpipe"))
+        assertFalse(lists.allows(data.items(Slot.WEAPON).stream().filter(i -> i.getNorm().equals("toxic blowpipe"))
             .findFirst().orElseThrow()), "each weapon list must hold");
     }
 

@@ -10,7 +10,7 @@ import com.ll.engine.ComputeParams;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -75,7 +75,7 @@ class SlotLadderTest {
 			p.specWeapon = withSpec;
 			p.optimizeMode = mode;
 			service.bestPerStyle(monster, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(data.canonicalizeOwned(bank), true), 1, p,
+				Profile.MAXED, new Owned(data.canonicalizeOwned(bank), true), 1, p,
 				Collections.emptyMap(), dreams, pins.isEmpty() ? Collections.emptyMap() : Map.of(style, pins), null, 0,
 				Collections.<Integer>emptySet(), result -> {
 					out.set(result);

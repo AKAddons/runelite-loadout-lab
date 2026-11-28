@@ -42,7 +42,7 @@ class GroupSpellbookPageTest {
 		Tables data = new DataService().load();
 		PageState state = new PageState();
 		CompanionLink link = new CompanionLink();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(id -> false);
@@ -76,7 +76,7 @@ class GroupSpellbookPageTest {
 		Tables data = new DataService().load();
 		PageState state = new PageState();
 		CompanionLink link = new CompanionLink();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(id -> false);
@@ -105,7 +105,7 @@ class GroupSpellbookPageTest {
 		Tables data = new DataService().load();
 		PageState state = new PageState();
 		CompanionLink link = new CompanionLink();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(id -> false);

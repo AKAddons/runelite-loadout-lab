@@ -39,7 +39,7 @@ public class SlayerInvariantTest {
 			monster, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, task,
-			new Owned(owned, true), RequirementProfile.MAXED, 1);
-		return new LoadoutOptimizer().optimize(data, request).get(0).getDps();
+			new Owned(owned, true), Profile.MAXED, 1);
+		return new Optimizer().optimize(data, request).get(0).getDps();
 	}
 }

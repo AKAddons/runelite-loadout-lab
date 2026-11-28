@@ -10,7 +10,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import com.ll.optimizer.Service;
 import java.util.Collections;
 import java.util.HashMap;
@@ -51,7 +51,7 @@ class BisBorderTest {
 			com.ll.engine.ComputeParams p = new com.ll.engine.ComputeParams();
 			p.wild = WildernessMonsters.isExclusive(mob);
 			service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 1, p,
+				Profile.MAXED, new Owned(owned, true), 1, p,
 				Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
 				Collections.<Integer>emptySet(), result -> {
 					out.set(result);
@@ -81,7 +81,7 @@ class BisBorderTest {
 		owned.put(OCCULT, 1);
 		Service.Pick result = magicAtFrostNagua(owned);
 		assertEquals(OCCULT, result.owned.get(0).getKit().get(Slot.NECK).getId());
-		assertEquals(OCCULT, result.overallBest.getKit().get(Slot.NECK).getId(),
+		assertEquals(OCCULT, result.overall.getKit().get(Slot.NECK).getId(),
 			"game best (a Shadow) wears the occult");
 		assertTrue(result.beaten.contains(Slot.NECK), "the neck is beaten in the Fire Bolt set");
 		assertFalse(neckBordered(result, owned), "no gold border on the occult");

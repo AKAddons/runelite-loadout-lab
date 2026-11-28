@@ -12,7 +12,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -93,7 +93,7 @@ public class RosterOptimizerTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, ankou, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, "",
+				Profile.MAXED, new Owned(owned, true), 1, false, false, "",
 				Collections.emptyMap(), -1, Req.RISK_GP, false, false,
 				Collections.emptySet(), 0, 				Collections.emptyMap(), null, Collections.emptySet(),
 				map -> {
@@ -295,11 +295,11 @@ public class RosterOptimizerTest {
 							com.ll.engine.RequiredUtility.hasRecoil(
 								sr.owned.get(0).getKit()));
 					}
-					if (sr.overallBest != null) {
+					if (sr.overall != null) {
 						Assert.assertTrue("BiS set vs " + forms.get(j).getVersion()
 								+ " " + s + " must carry recoil",
 							com.ll.engine.RequiredUtility.hasRecoil(
-								sr.overallBest.getKit()));
+								sr.overall.getKit()));
 					}
 				}
 			}
@@ -690,9 +690,9 @@ public class RosterOptimizerTest {
 						continue;
 					}
 					anyInventory |= !r.gameBench.isEmpty();
-					if (r.overallBest != null
-						&& (best == null || r.overallBest.getDps() > best.getDps())) {
-						best = r.overallBest;
+					if (r.overall != null
+						&& (best == null || r.overall.getDps() > best.getDps())) {
+						best = r.overall;
 					}
 				}
 				Assert.assertNotNull("BiS phase " + j + " has a kit answer", best);

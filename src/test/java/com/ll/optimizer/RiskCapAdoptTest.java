@@ -31,7 +31,7 @@ class RiskCapAdoptTest {
         Map<Integer, Integer> bank = new HashMap<>();
         for (String name : BANK) {
             for (Slot slot : Slot.values()) {
-                for (Gear item : data.getGearItems(slot)) {
+                for (Gear item : data.items(slot)) {
                     if (item.getNorm().startsWith(name.toLowerCase())) bank.put(item.getId(), 1);
                 }
             }
@@ -40,7 +40,7 @@ class RiskCapAdoptTest {
             .filter(m -> m.getName().equalsIgnoreCase("Crazy archaeologist")).findFirst().orElseThrow(AssertionError::new);
         var done = new CompletableFuture<Map<Style, Service.Pick>>();
         ServiceCalls.bestPerStyle(new Service(data), mob, Levels.MAXED, Levels.MAXED,
-            new Prayers(true, true, true, true, true), RequirementProfile.MAXED, new Owned(bank, true), 1,
+            new Prayers(true, true, true, true, true), Profile.MAXED, new Owned(bank, true), 1,
             false, false, "", Set.of(), 4, 75_000, false, Set.of(), 0, done::complete);
         Map<Style, Service.Pick> results = done.get(5, TimeUnit.MINUTES);
         for (Style style : Style.concreteValues()) {

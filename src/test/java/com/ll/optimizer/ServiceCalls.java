@@ -7,7 +7,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -61,7 +61,7 @@ public final class ServiceCalls {
 		Levels realLevels,
 		Levels boostedLevels,
 		Prayers prayerUnlocks,
-		RequirementProfile requirements,
+		Profile requirements,
 		Owned owned,
 		int collectionFingerprint,
 		boolean f2pOnly,
@@ -90,7 +90,7 @@ public final class ServiceCalls {
 		Levels realLevels,
 		Levels boostedLevels,
 		Prayers prayerUnlocks,
-		RequirementProfile requirements,
+		Profile requirements,
 		Owned owned,
 		int collectionFingerprint,
 		boolean f2pOnly,
@@ -126,7 +126,7 @@ public final class ServiceCalls {
 		Levels realLevels,
 		Levels boostedLevels,
 		Prayers prayerUnlocks,
-		RequirementProfile requirements,
+		Profile requirements,
 		Owned owned,
 		int collectionFingerprint,
 		boolean f2pOnly,
@@ -156,7 +156,7 @@ public final class ServiceCalls {
 		Levels realLevels,
 		Levels boostedLevels,
 		Prayers prayerUnlocks,
-		RequirementProfile requirements,
+		Profile requirements,
 		Owned owned,
 		int collectionFingerprint,
 		boolean f2pOnly,
@@ -187,7 +187,7 @@ public final class ServiceCalls {
 		Levels realLevels,
 		Levels boostedLevels,
 		Prayers prayerUnlocks,
-		RequirementProfile requirements,
+		Profile requirements,
 		Owned owned,
 		int collectionFingerprint,
 		boolean f2pOnly,
@@ -217,7 +217,7 @@ public final class ServiceCalls {
 		Service service,
 		List<Mob> mobs,
 		Levels realLevels, Levels boostedLevels, Prayers prayerUnlocks,
-		RequirementProfile requirements, Owned owned, int collectionFingerprint,
+		Profile requirements, Owned owned, int collectionFingerprint,
 		boolean f2pOnly, boolean onTask, String spellbookLock,
 		Map<Style, Set<Integer>> excludedByStyle, int maxTr, int riskBudgetGp,
 		boolean antifirePotion, boolean wild, Set<Integer> dreamItems, int upgradeBudgetGp,
@@ -235,7 +235,7 @@ public final class ServiceCalls {
 		Service service,
 		List<Mob> mobs,
 		Levels realLevels, Levels boostedLevels, Prayers prayerUnlocks,
-		RequirementProfile requirements, Owned owned, int collectionFingerprint,
+		Profile requirements, Owned owned, int collectionFingerprint,
 		boolean f2pOnly, boolean onTask, String spellbookLock,
 		Map<Style, Set<Integer>> excludedByStyle, int maxTr, int riskBudgetGp,
 		boolean antifirePotion, boolean wild, Set<Integer> dreamItems, int upgradeBudgetGp,
@@ -263,7 +263,7 @@ public final class ServiceCalls {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Service.RosterResult> out = new AtomicReference<>();
 		bestPerStyleAcross(service,
-			mobs, Levels.MAXED, Levels.MAXED, Prayers.ALL, RequirementProfile.MAXED,
+			mobs, Levels.MAXED, Levels.MAXED, Prayers.ALL, Profile.MAXED,
 			new Owned(owned, true), 1, false, false, "",
 			Collections.emptyMap(), -1, Req.RISK_GP,
 			false, false, Collections.emptySet(), 0, maxSwaps,
@@ -291,7 +291,7 @@ public final class ServiceCalls {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Service.RosterResult> out = new AtomicReference<>();
 		service.bestPerStyleAcross(mobs, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, new Owned(owned, true), 1,
+			Profile.MAXED, new Owned(owned, true), 1,
 			params(routeOf(mobs), false, false, "", -1, Req.RISK_GP, false, false, 0, maxSwaps),
 			Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), Collections.emptyMap(),
 			pinsByMob, spellOf, specOf, Collections.emptySet(),
@@ -310,7 +310,7 @@ public final class ServiceCalls {
 		Service service,
 		List<Mob> mobs,
 		Levels realLevels, Levels boostedLevels, Prayers prayerUnlocks,
-		RequirementProfile requirements, Owned owned, int collectionFingerprint,
+		Profile requirements, Owned owned, int collectionFingerprint,
 		boolean f2pOnly, boolean onTask, String spellbookLock,
 		Map<Style, Set<Integer>> excludedByStyle, int maxTr, int riskBudgetGp,
 		boolean antifirePotion, boolean wild, Set<Integer> dreamItems, int upgradeBudgetGp,

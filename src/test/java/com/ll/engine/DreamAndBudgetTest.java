@@ -40,8 +40,8 @@ public class DreamAndBudgetTest {
 		// Owned: magic shortbow + rune arrows. Dreamed: a twisted bow.
 		Req plain = owned(Map.of(861, 1, 892, 100), 0);
 		Req dreaming = plain.withDreamItems(Set.of(20997)); // twisted bow
-		Result without = new LoadoutOptimizer().optimize(data, plain).get(0);
-		Result with = new LoadoutOptimizer().optimize(data, dreaming).get(0);
+		Result without = new Optimizer().optimize(data, plain).get(0);
+		Result with = new Optimizer().optimize(data, dreaming).get(0);
 		Assert.assertEquals("Twisted bow", with.getKit().weapon().getName());
 		Assert.assertTrue(with.getDps() > without.getDps());
 	}
@@ -51,7 +51,7 @@ public class DreamAndBudgetTest {
 		Req req = owned(Map.of(861, 1, 892, 100), 0)
 			.withDreamItems(Set.of(20997))
 			.withExcludedItems(Set.of(20997));
-		Result best = new LoadoutOptimizer().optimize(data, req).get(0);
+		Result best = new Optimizer().optimize(data, req).get(0);
 		Assert.assertNotEquals("Twisted bow", best.getKit().weapon().getName());
 	}
 
@@ -61,9 +61,9 @@ public class DreamAndBudgetTest {
 		// bow's ammo tier); 1M budget must buy real upgrades but keep the
 		// TOTAL purchase cost within budget.
 		Req req = owned(Map.of(853, 1, 890, 100), 1_000_000);
-		Result best = new LoadoutOptimizer().optimize(data, req).get(0);
+		Result best = new Optimizer().optimize(data, req).get(0);
 		Req plain = owned(Map.of(853, 1, 890, 100), 0);
-		Result without = new LoadoutOptimizer().optimize(data, plain).get(0);
+		Result without = new Optimizer().optimize(data, plain).get(0);
 		Assert.assertTrue(best.getDps() > without.getDps());
 		Assert.assertTrue("spent " + best.getPurchaseCost(),
 			best.getPurchaseCost() <= 1_000_000);
@@ -77,7 +77,7 @@ public class DreamAndBudgetTest {
 		// the budget still shops small upgrades around it.
 		Req req = owned(Map.of(892, 100), 100_000)
 			.withDreamItems(Set.of(20997));
-		Result best = new LoadoutOptimizer().optimize(data, req).get(0);
+		Result best = new Optimizer().optimize(data, req).get(0);
 		Assert.assertEquals("Twisted bow", best.getKit().weapon().getName());
 		Assert.assertTrue(best.getPurchaseCost() <= 100_000);
 	}

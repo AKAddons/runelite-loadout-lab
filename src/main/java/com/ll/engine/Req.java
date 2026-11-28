@@ -43,7 +43,7 @@ public CandidateMode candidateMode;
 boolean includeUntradeables;
 boolean onTask;
 public Owned oi;
-public RequirementProfile rp;
+public Profile rp;
 int resultLimit;
 // Item ids the player has excluded ("protect my dragon darts") -
 // never suggested in any slot, ammo pick, dart tier, or spec.
@@ -111,7 +111,7 @@ boolean wild;
 
 public Req( Mob monster, Style style, Levels levels, PrayerBonuses prayers,
     Spell spell, int budget, CandidateMode candidateMode, boolean includeUntradeables, boolean onTask,
-    Owned oi, RequirementProfile rp, int resultLimit) {
+    Owned oi, Profile rp, int resultLimit) {
     this.monster = monster;
     this.style = style;
     this.levels = levels;
@@ -123,7 +123,7 @@ public Req( Mob monster, Style style, Levels levels, PrayerBonuses prayers,
     this.onTask = onTask;
     wild = WildernessMonsters.isExclusive(monster);
     this.oi = oi == null ? Owned.EMPTY : oi;
-    this.rp = rp == null ? RequirementProfile.MAXED : rp;
+    this.rp = rp == null ? Profile.MAXED : rp;
     this.resultLimit = max(1, min(50, resultLimit));
 }
 

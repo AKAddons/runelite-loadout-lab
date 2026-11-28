@@ -2,7 +2,7 @@ package com.ll.render;
 
 import com.ll.data.DataService;
 import com.ll.data.Tables;
-import com.ll.model.CommandEngine;
+import com.ll.model.Engine;
 import com.ll.model.CompanionLink;
 import com.ll.model.PageState;
 import java.util.Map;
@@ -48,7 +48,7 @@ class RaidMoodRoutingTest {
 	private static String keyFor(String query) throws Exception {
 		PageState state = new PageState();
 		RecordingLink link = new RecordingLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);

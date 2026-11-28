@@ -42,7 +42,7 @@ class AmmoDetectTest {
 			state.setParam(e.getKey(), e.getValue());
 		}
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -106,7 +106,7 @@ class AmmoDetectTest {
 	void shipParamsPersist() {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -168,7 +168,7 @@ class AmmoDetectTest {
 		PageState state = new PageState();
 		state.setParam("thralls", true);
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -209,14 +209,14 @@ class AmmoDetectTest {
 		PageState state = new PageState();
 		state.setParam("shipKeel", "none");
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(id -> id == 31982 || id == 13441); // a kit and anglerfish banked
 		engine.setSupplyDefaults(() -> Map.of(
-			com.ll.data.Trip.SHIP_REPAIR_KIT, "DETECT_BEST",
+			com.ll.data.Trip.REPAIR, "DETECT_BEST",
 			com.ll.data.Trip.FOOD, "DETECT_BEST"));
 		Mob shark = data.searchMonsters("hammerhead shark", 1).get(0);
 		engine.execute("select", Map.of("id", shark.getId()));
@@ -243,14 +243,14 @@ class AmmoDetectTest {
 			PageState state = new PageState();
 			state.setParam("shipKeel", keel);
 			CaptureLink link = new CaptureLink();
-			CommandEngine engine = new CommandEngine(data, state,
+			Engine engine = new Engine(data, state,
 				(mob, p, onDone) -> {
 				},
 				link);
 			engine.setStoreOps(new TestStoreOps());
 			engine.setOwnedCheck(id -> id == 31982); // a rosewood kit banked
 			engine.setSupplyDefaults(() -> Map.of(
-				com.ll.data.Trip.SHIP_REPAIR_KIT, "DETECT_BEST"));
+				com.ll.data.Trip.REPAIR, "DETECT_BEST"));
 			Mob mob = data.searchMonsters(mobName, 1).get(0);
 			engine.execute("select", Map.of("id", mob.getId()));
 			engine.onResults(mob, Map.of());

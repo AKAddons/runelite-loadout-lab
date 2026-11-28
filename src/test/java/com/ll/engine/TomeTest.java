@@ -70,8 +70,8 @@ class TomeTest {
 			drake, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 1);
-		List<Result> results = new LoadoutOptimizer().optimize(data,
+			new Owned(owned, true), Profile.MAXED, 1);
+		List<Result> results = new Optimizer().optimize(data,
 			pinned == null ? request : request.withSpell(pinned));
 		assertFalse(results.isEmpty(), "a kodai set must exist");
 		return results.get(0);

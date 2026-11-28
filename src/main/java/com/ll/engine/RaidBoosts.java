@@ -36,10 +36,10 @@ public static String raidKey(Mob monster) {
 }
 
 // The raid-supplied boost for a fight inside, or null outside.
-public static BoostProfile suppliedBoost(Mob monster) {
+public static Boost suppliedBoost(Mob monster) {
     String name = monster.norm;
-    if (XERIC.contains(name)) return BoostProfile.OVERLOAD_PLUS;
-    if (AMASCUT.contains(name)) return BoostProfile.SMELLING_SALTS;
+    if (XERIC.contains(name)) return Boost.OVERLOAD_PLUS;
+    if (AMASCUT.contains(name)) return Boost.SMELLING_SALTS;
     return null;
 }
 }

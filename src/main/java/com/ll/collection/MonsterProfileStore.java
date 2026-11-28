@@ -7,7 +7,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.runelite.client.config.ConfigManager;
-import com.ll.model.CommandEngine;
+import com.ll.model.Engine;
 import static com.ll.data.Mob.*;
 
 // Per-monster user profiles: the preferences the optimizer cannot infer,
@@ -21,7 +21,7 @@ import static com.ll.data.Mob.*;
 // pin-slot collision).
 // <p>Scope-free config in v1 like dreams/exclusions: trip preferences
 // follow the player. Empty profiles are pruned on save.
-public class MonsterProfileStore implements CommandEngine.MobProfiles, ScopedStore {
+public class MonsterProfileStore implements Engine.MobProfiles, ScopedStore {
 static final String CONFIG_GROUP = "loadoutlab";
 static final String KEY = "monsterProfiles";
 

@@ -31,7 +31,7 @@ public class GolembaneTest {
 			monster, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		EnumMap<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		gear.put(Slot.WEAPON, weapon);
 		return new Calc().calculate(request, new Kit(gear));
@@ -75,12 +75,12 @@ public class GolembaneTest {
 			madAngel, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 3)
+			Owned.EMPTY, Profile.MAXED, 3)
 			// The Obligator (2026-10-20) out-lunges the hammer at the 3x3,
 			// crush-weak Mad Angel (9.91 vs 8.58); this test pins the pool
 			// lesson, so it is set aside.
 			.withExcludedItems(java.util.Set.of(34715, 34717));
-		java.util.List<Result> results = new LoadoutOptimizer().optimize(data(), request);
+		java.util.List<Result> results = new Optimizer().optimize(data(), request);
 		Assert.assertFalse(results.isEmpty());
 		Assert.assertEquals("granite hammer",
 			results.get(0).getKit().weapon().getNorm());

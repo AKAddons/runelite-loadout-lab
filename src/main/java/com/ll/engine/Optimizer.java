@@ -8,7 +8,7 @@ import com.ll.engine.Incoming.Prepared;
 import static com.ll.data.Slot.*;
 import static com.ll.engine.CandidateMode.*;
 import static com.ll.engine.Style.*;
-import static com.ll.engine.DragonfireRules.*;
+import static com.ll.engine.Dragonfire.*;
 import static com.ll.engine.GwdProtection.*;
 import static com.ll.engine.Mechanics.*;
 import static com.ll.engine.PvpRisk.*;
@@ -23,7 +23,7 @@ import static java.util.Comparator.*;
 import static com.ll.engine.Calc.*;
 import static java.lang.Math.*;
 
-public class LoadoutOptimizer {
+public class Optimizer {
 static final int SLOT_LIMIT = 10;
 static final int WEAPON_LIMIT = 24;
 static final int BEAM_WIDTH = 96;
@@ -39,7 +39,7 @@ static final int RISK_RESERVE = 8;
 // with the bofa) compound before the cut - with them apart, a lone
 // crystal body ranked below raw-stat bodies and was pruned before the
 // legs could complete the set (the slayer-helm-on regression).
-static final Slot[] NON_WEAPON_SLOTS = {
+static final Slot[] SLOTS = {
     AMMO, BODY, LEGS, HEAD, NECK, HANDS, SHIELD, CAPE, FEET, RING };
 
 Calc calculator = new Calc();
@@ -74,14 +74,14 @@ public Result fillDpsNeutralSlots(Tables data, Req request, Result result) {
 // the risk guard, the dragonfire lock and the required-gear slots.
 static class Pass {
     SpellContext spells;
-    RiskGuard risk;
-    boolean dragonShield;
+    Guard risk;
+    boolean dfs;
     Map<Slot, Set<Integer>> required;
 
     Pass(Tables data, Req request) {
         spells = new SpellContext(request, spellsFor(data, request));
-        risk = RiskGuard.of(data, request);
-        dragonShield = shieldRequired(request);
+        risk = Guard.of(data, request);
+        dfs = shieldRequired(request);
         required = RequiredGear.requiredIds(request.monster, data, request.waivers);
     }
 }
@@ -108,7 +108,7 @@ public Result wearGodItems(Tables data, Req request, Result result, List<String>
             Gear weapon = current.kit.weapon();
             Gear worn = current.kit.get(slot);
             if (request.pinnedFor(slot) != null || (slot == SHIELD && weapon != null && weapon.twoh)
-                || (slot == AMMO && !compatible(item, weapon)) || (pass.dragonShield && slot == SHIELD && !isProtectiveShield(item))
+                || (slot == AMMO && !compatible(item, weapon)) || (pass.dfs && slot == SHIELD && !wards(item))
                 || (pass.required.containsKey(slot) && worn != null && pass.required.get(slot).contains(worn.id)
                     && !pass.required.get(slot).contains(item.id)) || (request.candidateMode != ALL_STANDARD
                     && budgetCost(request, item) > budgetCost(request, worn))) {
@@ -174,11 +174,14 @@ public List<Result> slotSwaps(Tables data, Req request, Result shown, Slot slot)
     Kit base = shown.kit;
     Gear worn = base.get(slot);
     Gear weapon = base.weapon();
-    for (Gear item : data.getGearItems(slot)) {
+    for (Gear item : data.items(slot)) {
         if ((worn != null && item.id == worn.id) || !eligible(data, request, item)
-            || (slot == WEAPON && (!item.isWeaponFor(request.style) || (pass.dragonShield && item.twoh)))
-            || (slot == SHIELD && weapon != null && weapon.twoh) || (slot == AMMO && !compatible(item, weapon))
-            || (pass.dragonShield && slot == SHIELD && !isProtectiveShield(item))
+            || (slot == WEAPON && (!item.isWeaponFor(request.style) || (pass.dfs && item.twoh)))
+            || (slot == SHIELD && weapon != null && weapon.twoh)
+            // Beside a quiver that carries the arrows the ammo slot's steps
+            // are blessings, as in fillSlot - never a second stack of arrows.
+            || (slot == AMMO && !(base.quiverAmmo != null ? passiveForQuiver(item) : compatible(item, weapon)))
+            || (pass.dfs && slot == SHIELD && !wards(item))
             || (pass.required.containsKey(slot) && !pass.required.get(slot).contains(item.id))) {
             continue;
         }
@@ -205,7 +208,7 @@ public List<Result> slotSwaps(Tables data, Req request, Result shown, Slot slot)
         if (pairsShield) {
             for (Gear shield : candidates(data, request, SHIELD, SLOT_LIMIT, null)) {
                 // The pool's null is "no shield" - the fallback below covers it.
-                if (shield == null || (pass.dragonShield && !isProtectiveShield(shield))
+                if (shield == null || (pass.dfs && !wards(shield))
                     || (pass.required.containsKey(SHIELD) && !pass.required.get(SHIELD).contains(shield.id))) {
                     continue;
                 }
@@ -266,7 +269,7 @@ Result fillSlot(Tables data, Req request, Result current, Slot slot, Pass pass, 
     long wornUtility = worn == null ? 0 : utilityScore(worn);
     long wornDamage = damageBonus(request, worn);
     List<Gear> options = new ArrayList<>();
-    for (Gear item : data.getGearItems(slot)) {
+    for (Gear item : data.items(slot)) {
         if (!eligible(data, request, item) || utilityScore(item) <= wornUtility
             // Never TRADE DAMAGE for utility: a dps-neutral swap that
             // drops the style's damage bonus tank-ified a max-dps set
@@ -279,7 +282,7 @@ Result fillSlot(Tables data, Req request, Result current, Slot slot, Pass pass, 
                 && budgetCost(request, item) > budgetCost(request, worn)) || !allowedByMode(request, item)
             || (slot == AMMO && !compatible(item, weapon) && !(current.kit.quiverAmmo != null && passiveForQuiver(item)))
             // Dragonfire gear mode: never swap the protection away.
-            || (pass.dragonShield && slot == SHIELD && !isProtectiveShield(item))
+            || (pass.dfs && slot == SHIELD && !wards(item))
             // Same for a worn required-protection item (mirror
             // shield, earmuffs): only acceptable swaps may touch it.
             || (pass.required.containsKey(slot) && worn != null && pass.required.get(slot).contains(worn.id)
@@ -292,7 +295,7 @@ Result fillSlot(Tables data, Req request, Result current, Slot slot, Pass pass, 
     // book analogs) so the owned version represents its clones and
     // the try cap is spent on genuinely different items.
     options = dedupe(options, request);
-    options.sort(comparingLong(LoadoutOptimizer::utilityScore).reversed());
+    options.sort(comparingLong(Optimizer::utilityScore).reversed());
     int tried = 0;
     for (Gear item : options) {
         // Swap accounting: the replaced item's spend comes back.
@@ -384,7 +387,7 @@ public Set<Slot> beatenSlots(Tables data, Req own, Req game, Result shown) {
     Kit worn = shown.kit;
     Result base = bsr(own, worn, pass.spells);
     for (Slot slot : worn.getGear().keySet()) {
-        if (base == null || slot == WEAPON || pass.required.containsKey(slot) || slot == SHIELD && pass.dragonShield) continue;
+        if (base == null || slot == WEAPON || pass.required.containsKey(slot) || slot == SHIELD && pass.dfs) continue;
         for (Gear item : candidates(data, game, slot, SLOT_LIMIT, worn.weapon())) {
             Result swapped = bsr(own, worn.with(slot, item), pass.spells);
             if (swapped != null && swapped.net > base.net + 1e-6) {
@@ -536,7 +539,7 @@ public static class CandidatePools {
 // the pool-taking optimize overload, with an identical request.
 public CandidatePools preparePools(Tables data, Req request) {
     Map<Slot, List<Gear>> slotCandidates = new EnumMap<>(Slot.class);
-    for (Slot slot : NON_WEAPON_SLOTS) {
+    for (Slot slot : SLOTS) {
         if (slot != AMMO) {
             // Ammo is weapon-scoped (see the top-N comment below) and
             // pooled lazily per weapon.
@@ -561,7 +564,7 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
 
     List<Result> results = new ArrayList<>();
     Set<String> seen = new HashSet<>();
-    boolean dragonShield = shieldRequired(request);
+    boolean dfs = shieldRequired(request);
     // Honesty rule (audit A3.2): with no protective shield in the pool the
     // constraint cannot be satisfied - half-applying it banned every 2h
     // weapon AND still returned an empty shield, while the neutral fill
@@ -570,8 +573,8 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
     // so the panel says "assumes a super antifire" rather than quietly
     // recommending a worse set that protects nothing.
     boolean aa = false;
-    if (dragonShield && keep(pools.slotCandidates.get(SHIELD), DragonfireRules::isProtectiveShield).isEmpty()) {
-        dragonShield = false;
+    if (dfs && keep(pools.slotCandidates.get(SHIELD), Dragonfire::wards).isEmpty()) {
+        dfs = false;
         aa = true;
     }
     // Required slayer protection (field request 2026-08-08: "some
@@ -591,13 +594,22 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
     // The monster-side incoming constants for a defense-weighted beam,
     // hoisted once per optimize (call-scoped, worker-thread confined).
     Prepared incoming = request.defenseWeight > 0 ? Prepared.of(request) : null;
-    RiskGuard risk = RiskGuard.of(data, request);
+    Guard risk = Guard.of(data, request);
     Gear e2 = data.getGear(EFARITAY);
     boolean seedRing = tier(request.monster) == 2 && pools.slotCandidates.get(RING).contains(e2);
+    // Void adds nothing until the helm, top, robe and gloves are all on,
+    // so its partial lines fall below the cut in a stocked bank and the
+    // full set is never priced (GitHub issue 18): every weapon line also
+    // starts with the whole set on, and competes on its real numbers.
+    var voidSeed = new EnumMap<Slot, Gear>(Slot.class);
+    for (Slot slot : new Slot[]{HEAD, BODY, LEGS, HANDS}) {
+        String word = slot != HEAD ? "void" : request.style == MELEE ? "void melee" : request.style == RANGED ? "void ranger" : "void mage";
+        for (Gear item : pools.slotCandidates.get(slot)) if (item != null && item.norm.contains(word) && (!voidSeed.containsKey(slot) || item.norm.startsWith("elite"))) voidSeed.put(slot, item);
+    }
     for (Gear weapon : weapons) {
         // Dragonfire without a potion: the shield slot is spoken for,
         // so two-handed weapons cannot provide protection.
-        if (dragonShield && weapon != null && weapon.twoh) continue;
+        if (dfs && weapon != null && weapon.twoh) continue;
         // Same for a required protective shield (basilisk gaze, the
         // harpies' lantern): a two-hander cannot comply.
         if (required.containsKey(SHIELD) && weapon != null && weapon.twoh) continue;
@@ -616,6 +628,12 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
             ringed.put(RING, e2);
             states.add(new SearchState(ringed, budgetCost(request, weapon) + budgetCost(request, e2)));
         }
+        if (voidSeed.size() == 4) {
+            // Each piece's cost lands when its slot comes up.
+            var seeded = new EnumMap<Slot, Gear>(bg);
+            seeded.putAll(voidSeed);
+            states.add(new SearchState(seeded, budgetCost(request, weapon)));
+        }
 
         // Set rules (ISS-01M5XA7NVZYGVR3EVTM05XHXKP): each slot still to fill
         // bounds what it can add, so a partial set dies only when no choice
@@ -626,14 +644,14 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
         // bookkeeping until the final rescore below.
         calculator.setCollectCounted(false);
         int slotIndex = -1;
-        for (Slot slot : NON_WEAPON_SLOTS) {
+        for (Slot slot : SLOTS) {
             slotIndex++;
             List<SearchState> next = new ArrayList<>();
             List<Gear> candidates = candidatesForSlotWithWeapon(
                 slot == AMMO ? ammoCandidates : pools.slotCandidates.get(slot), weapon, slot);
-            if (dragonShield && slot == SHIELD) {
+            if (dfs && slot == SHIELD) {
                 // Dragonfire gear mode: the shield MUST protect (no empty slot).
-                candidates = keep(candidates, DragonfireRules::isProtectiveShield);
+                candidates = keep(candidates, Dragonfire::wards);
                 if (candidates.isEmpty()) break; // no owned protection - this weapon line dies
             }
             if (required.containsKey(slot)) {
@@ -641,7 +659,10 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
                 if (candidates.isEmpty()) break; // cannot comply on this line - it dies
             }
             for (SearchState state : states) {
+                Gear held = state.gear.get(slot);
                 for (Gear item : candidates) {
+                    // A seeded line keeps the piece it started with.
+                    if (held != null && item != held) continue;
                     // Saturating: a "max" budget plus a full endgame set
                     // can push an int sum past overflow.
                     int cost = (int) min((long) state.cost + budgetCost(request, item), Integer.MAX_VALUE);
@@ -930,7 +951,7 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
     // Weapons stay out: a weapon line costs a whole beam, armour can carry these.
     Rules sr = slot == WEAPON ? null : request.setRules;
     List<Gear> allowed = new ArrayList<>();
-    for (Gear item : data.getGearItems(slot)) {
+    for (Gear item : data.items(slot)) {
         if (slot == AMMO && fw != null && !compatible(item, fw)) continue;
         // Ornament/locked/degraded variants: identical stats to the base
         // item, so suggesting them is noise - the base stands in, and
@@ -953,7 +974,7 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
         // three share one stat key, so without this rescue the pool keeps
         // at most one and the spell-matched one is luck (field report
         // 2026-10-18: the tome of water lost to the ward).
-        boolean protective = needProtectiveShield && isProtectiveShield(item) || slot == SHIELD && request.style == MAGIC
+        boolean protective = needProtectiveShield && wards(item) || slot == SHIELD && request.style == MAGIC
                 && item.norm.startsWith("tome of ") && "charged".equals(item.ver)
             || hurts || slot == RING && tier > 0 && item.id == EFARITAY || keepInPool(request.monster, item);
         boolean ri = rk != null && rk.contains(item.id);
@@ -994,7 +1015,7 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
         // genuinely trade damage for safety.
         if (request.defenseWeight > 0 && slot != WEAPON) {
             List<Gear> defensive = new ArrayList<>(rows.subList(limit, rows.size()));
-            defensive.sort(comparingLong(LoadoutOptimizer::utilityScore).reversed());
+            defensive.sort(comparingLong(Optimizer::utilityScore).reversed());
             for (Gear item : defensive.subList(0, min(8, defensive.size()))) if (utilityScore(item) > 0) cut.add(item);
         }
         rows = cut;
@@ -1109,7 +1130,7 @@ static double candidateScore(Req request, Gear item, boolean atl) {
     // table's notes), keyed "attr:<attribute>".
     boolean usable = !badVersion(item);
     List<String> keys = new ArrayList<>(List.of("all", request.style.name(),
-        usable && request.wild ? "wilderness" : "", usable && isRevenantMonster(request) ? "revenant" : ""));
+        usable && request.wild ? "wilderness" : "", usable && isRevenant(request) ? "revenant" : ""));
     if (request.monster != null) for (String attribute : request.monster.attributesLower) keys.add("attr:" + attribute);
     for (String key : keys) {
         for (Map<String, Integer> block : SHORTLIST_BOOSTS.getOrDefault(key, List.of())) {
@@ -1149,11 +1170,11 @@ class RuleBounds {
 
     RuleBounds(Rules setRules, CandidatePools pools, List<Gear> ammo, Gear weapon) {
         rules = setRules.rules;
-        int n = NON_WEAPON_SLOTS.length;
+        int n = SLOTS.length;
         lo = new double[rules.size()][n + 1];
         hi = new double[rules.size()][n + 1];
         for (int k = n - 1; k >= 0; k--) {
-            Slot slot = NON_WEAPON_SLOTS[k];
+            Slot slot = SLOTS[k];
             List<Gear> pool = candidatesForSlotWithWeapon(slot == AMMO ? ammo : pools.slotCandidates.get(slot), weapon, slot);
             for (int r = 0; r < rules.size(); r++) {
                 double min = 0, max = 0;
@@ -1183,21 +1204,21 @@ class RuleBounds {
 // candidate): the kept slots, the cap (the budget raised by the pinned
 // items' own risk floor, since the cap constrains the REST of the set),
 // the pinned ids and the protect-only ids. Null off the Wilderness.
-public static class RiskGuard {
+public static class Guard {
     int kept;
     long capGp;
     Set<Integer> pinned;
     Set<Integer> protectOnly;
 
-    RiskGuard(Tables data, Req request) {
+    Guard(Tables data, Req request) {
         kept = request.maxTr;
         capGp = request.riskBudgetGp + pinnedRiskFloor(data, request);
         pinned = pinnedIds(request);
         protectOnly = request.protectOnlyItems;
     }
 
-    public static RiskGuard of(Tables data, Req request) {
-        return request.risky() ? new RiskGuard(data, request) : null;
+    public static Guard of(Tables data, Req request) {
+        return request.risky() ? new Guard(data, request) : null;
     }
 
     // The set (plus a carried spec weapon) would drop more than the cap.
@@ -1215,8 +1236,8 @@ public static class RiskGuard {
     }
 }
 
-static boolean isRevenantMonster(Req request) {
-    return request.monster != null && request.monster.isRevenantMonster();
+static boolean isRevenant(Req request) {
+    return request.monster != null && request.monster.isRevenant();
 }
 
 static boolean slayerTaskHeadCandidate(Req request, Gear item) {
@@ -1279,10 +1300,10 @@ static boolean allowedByMode(Req request, Gear item) {
                 || (mode == OWNED_OR_BUDGET && QuestRewardItems.isQuestReward(item)));
     }
     // A tradeable with no price is unaffordable in the budget modes.
-    boolean affordable = item.estimatedPrice != null && item.cost() <= request.budget;
+    boolean affordable = item.estimate != null && item.cost() <= request.budget;
     switch (mode) {
         case ALL_STANDARD:
-            return item.estimatedPrice != null || owned;
+            return item.estimate != null || owned;
         case OWNED_ONLY:
             return owned;
         case OWNED_OR_BUDGET:

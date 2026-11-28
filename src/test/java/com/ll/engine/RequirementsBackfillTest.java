@@ -36,14 +36,14 @@ class RequirementsBackfillTest {
 		throw new AssertionError("corpus is missing: " + norm);
 	}
 
-	private static RequirementProfile freshAccount() {
+	private static Profile freshAccount() {
 		Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
 		levels.put(Skill.ATTACK, 40);
 		levels.put(Skill.STRENGTH, 40);
 		levels.put(Skill.DEFENCE, 30);
 		levels.put(Skill.RANGED, 30);
 		levels.put(Skill.MAGIC, 25);
-		return new RequirementProfile(levels, java.util.Set.of());
+		return new Profile(levels, java.util.Set.of());
 	}
 
 	@Test
@@ -76,13 +76,13 @@ class RequirementsBackfillTest {
 	@Test
 	@DisplayName("a 40-Attack fresh account can no longer equip the fang (the audit's headline repro)")
 	void freshAccountCannotWearFang() {
-		RequirementProfile fresh = freshAccount();
+		Profile fresh = freshAccount();
 		assertFalse(fresh.canEquip(byName("osmumten's fang").getRequirements()));
 		assertFalse(fresh.canEquip(byName("masori body").getRequirements()));
 		assertFalse(fresh.canEquip(byName("tumeken's shadow").getRequirements()));
 		assertFalse(fresh.canEquip(byName("oathplate helm").getRequirements()));
 		// Sanity: gear in their bracket still fits.
 		assertTrue(fresh.canEquip(byName("rune scimitar").getRequirements()));
-		assertTrue(RequirementProfile.MAXED.canEquip(byName("osmumten's fang").getRequirements()));
+		assertTrue(Profile.MAXED.canEquip(byName("osmumten's fang").getRequirements()));
 	}
 }

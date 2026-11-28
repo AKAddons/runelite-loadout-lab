@@ -69,9 +69,9 @@ class LadderTryTest {
 		}
 	}
 
-	private static CommandEngine engine(RecordingOps ops, boolean owned) {
+	private static Engine engine(RecordingOps ops, boolean owned) {
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CompanionLink());
@@ -90,7 +90,7 @@ class LadderTryTest {
 	@DisplayName("an unowned rung is simmed and pinned in one step; undo takes both back")
 	void simAndWear() {
 		RecordingOps ops = new RecordingOps();
-		CommandEngine engine = engine(ops, false);
+		Engine engine = engine(ops, false);
 		assertTrue(engine.execute("ladder-try", tentacle()));
 		assertEquals(List.of("sim 12006", "pin weapon 12006"), ops.calls);
 		ops.calls.clear();
@@ -103,7 +103,7 @@ class LadderTryTest {
 	void ownedRestoresPreviousPin() {
 		RecordingOps ops = new RecordingOps();
 		ops.pins.put(Slot.WEAPON, 4151);
-		CommandEngine engine = engine(ops, true);
+		Engine engine = engine(ops, true);
 		assertTrue(engine.execute("ladder-try", tentacle()));
 		assertEquals(List.of("pin weapon 12006"), ops.calls, "no sim for an item you own");
 		ops.calls.clear();
@@ -116,7 +116,7 @@ class LadderTryTest {
 	void specStep() {
 		RecordingOps ops = new RecordingOps();
 		ops.spec = 13652;
-		CommandEngine engine = engine(ops, false);
+		Engine engine = engine(ops, false);
 		assertTrue(engine.execute("ladder-try", Map.of("slot", "spec", "itemId", 11802, "label", "Armadyl godsword")));
 		assertEquals(List.of("sim 11802", "spec 11802"), ops.calls);
 		ops.calls.clear();

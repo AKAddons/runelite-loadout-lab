@@ -6,7 +6,7 @@ import com.ll.data.Tables;
 import com.ll.data.Mob;
 import com.ll.data.RequiredGear;
 import com.ll.engine.*;
-import com.ll.model.CommandEngine;
+import com.ll.model.Engine;
 import com.ll.model.CompanionLink;
 import com.ll.model.PageState;
 import java.util.Collections;
@@ -72,7 +72,7 @@ class CerberusTacticsTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			service.bestPerStyle(cerberus, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 7, p, Collections.emptyMap(),
+				Profile.MAXED, new Owned(owned, true), 7, p, Collections.emptyMap(),
 				Collections.emptySet(), Collections.emptyMap(), null, 0, Collections.<Integer>emptySet(), r -> {
 					out.set(r);
 					done.countDown();
@@ -99,7 +99,7 @@ class CerberusTacticsTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			service.bestPerStyle(cerberus, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 8, p, Collections.emptyMap(),
+				Profile.MAXED, new Owned(owned, true), 8, p, Collections.emptyMap(),
 				java.util.Set.of(SPECTRAL), Collections.emptyMap(), null, 0, Collections.<Integer>emptySet(), r -> {
 					out.set(r);
 					done.countDown();
@@ -116,7 +116,7 @@ class CerberusTacticsTest {
 	@DisplayName("a Cerberus search opens with two inventory swaps, Vorkath two (its slayer's staff); Zulrah keeps one")
 	void swapDefault() {
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state, (m, ps, onDone) -> {
+		Engine engine = new Engine(data, state, (m, ps, onDone) -> {
 		}, new CompanionLink());
 		engine.execute("select", Map.of("id", cerberus.getId()));
 		assertEquals(2, ((Number) state.pn().get("maxSwaps")).intValue());

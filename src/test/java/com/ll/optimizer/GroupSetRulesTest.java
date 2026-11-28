@@ -31,13 +31,13 @@ class GroupSetRulesTest {
         p.setRules = rules;
         var done = new CompletableFuture<Service.RosterResult>();
         new Service(data).bestPerStyleAcross(mobs, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-            RequirementProfile.MAXED, new Owned(Map.of(), true), 1, p, Map.of(), Set.of(), Map.of(), Map.of(),
+            Profile.MAXED, new Owned(Map.of(), true), 1, p, Map.of(), Set.of(), Map.of(), Map.of(),
             Map.of(), Map.of(), Map.of(), Set.of(), done::complete);
         Service.RosterResult roster = done.get(5, TimeUnit.MINUTES);
         int checked = 0;
         for (int i = 0; i < roster.mobs.size(); i++) {
             for (var e : roster.pm.get(i).entrySet()) {
-                Result best = e.getValue().overallBest;
+                Result best = e.getValue().overall;
                 if (best == null || !e.getValue().gkb) continue;
                 checked++;
                 assertTrue(rules.holds(best.getKit()), roster.mobs.get(i).getName() + " " + e.getKey()

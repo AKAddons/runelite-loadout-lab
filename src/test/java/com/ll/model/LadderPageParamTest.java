@@ -38,7 +38,7 @@ class LadderPageParamTest {
 		Tables data = new DataService().load();
 		AtomicInteger computes = new AtomicInteger();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> computes.incrementAndGet(), new Link());
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> computes.incrementAndGet(), new Link());
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
 		int before = computes.get();
 
@@ -56,7 +56,7 @@ class LadderPageParamTest {
 	void aNewSearchClosesTheStrip() {
 		Tables data = new DataService().load();
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, new Link());
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
 		assertTrue(engine.execute("set-param", Map.of("param", "ladderSlot", "value", "weapon")));

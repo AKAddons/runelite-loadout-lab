@@ -25,10 +25,10 @@ class SpecMultiTest {
 		data = new DataService().load();
 	}
 
-	private static SpecialAttack spec(String norm) {
+	private static Special spec(String norm) {
 		Gear item = data.getGearItems().stream().filter(g -> g.getNorm().equals(norm))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing: " + norm));
-		SpecialAttack spec = SpecialAttack.match(item);
+		Special spec = Special.match(item);
 		assertNotNull(spec, norm + " has no special attack on record");
 		return spec;
 	}
@@ -36,7 +36,7 @@ class SpecMultiTest {
 	@Test
 	@DisplayName("Powerstab scales with the stack up to nine; the sweep caps at three; the claws stay at one")
 	void factors() {
-		SpecialAttack d2h = spec("dragon 2h sword");
+		Special d2h = spec("dragon 2h sword");
 		assertEquals(60, d2h.getEnergyCost());
 		assertEquals(3, d2h.multiFactor(3), 1e-12);
 		assertEquals(9, d2h.multiFactor(12), 1e-12);

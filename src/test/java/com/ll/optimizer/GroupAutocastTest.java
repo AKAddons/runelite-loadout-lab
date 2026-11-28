@@ -8,7 +8,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -60,7 +60,7 @@ class GroupAutocastTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> alone = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, brothers.get(0), Levels.MAXED, Levels.MAXED,
-				Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), owned.hashCode() + 7, false, false, "",
+				Prayers.ALL, Profile.MAXED, new Owned(owned, true), owned.hashCode() + 7, false, false, "",
 				Set.of(), -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 				results -> {
 					alone.set(results);

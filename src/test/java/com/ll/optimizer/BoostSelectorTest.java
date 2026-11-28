@@ -1,6 +1,6 @@
 package com.ll.optimizer;
 
-import com.ll.engine.BoostProfile;
+import com.ll.engine.Boost;
 import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -24,20 +24,20 @@ class BoostSelectorTest {
 		owned.put(27641, 1); // saturated heart
 		owned.put(3040, 1);  // magic potion(4) - the fallback must be OWNED now
 		Owned bag = new Owned(owned, true);
-		assertEquals(BoostProfile.SATURATED_HEART,
+		assertEquals(Boost.SATURATED_HEART,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, false));
-		assertEquals(BoostProfile.MAGIC,
+		assertEquals(Boost.MAGIC,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, true));
 	}
 
 	@Test
 	@DisplayName("the BiS ceiling assumes divine potions for melee and ranged")
 	void ceilingPrefersDivine() {
-		assertEquals(BoostProfile.DIVINE_SUPER_COMBAT,
+		assertEquals(Boost.DIVINE_SUPER_COMBAT,
 			BoostSelector.ceilingFor(Style.MELEE, false));
-		assertEquals(BoostProfile.DIVINE_RANGING,
+		assertEquals(Boost.DIVINE_RANGING,
 			BoostSelector.ceilingFor(Style.RANGED, false));
-		assertEquals(BoostProfile.SATURATED_HEART,
+		assertEquals(Boost.SATURATED_HEART,
 			BoostSelector.ceilingFor(Style.MAGIC, false),
 			"the heart out-boosts the flat divine magic potion");
 	}
@@ -50,11 +50,11 @@ class BoostSelectorTest {
 		owned.put(23733, 1); // divine ranging (4)
 		owned.put(23754, 1); // divine magic (1)
 		Owned bag = new Owned(owned, true);
-		assertEquals(BoostProfile.DIVINE_SUPER_COMBAT,
+		assertEquals(Boost.DIVINE_SUPER_COMBAT,
 			BoostSelector.bestFor(Style.MELEE, bag, false, false));
-		assertEquals(BoostProfile.DIVINE_RANGING,
+		assertEquals(Boost.DIVINE_RANGING,
 			BoostSelector.bestFor(Style.RANGED, bag, false, false));
-		assertEquals(BoostProfile.DIVINE_MAGIC,
+		assertEquals(Boost.DIVINE_MAGIC,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, false));
 	}
 
@@ -67,11 +67,11 @@ class BoostSelectorTest {
 		// claimed "Assumes: Ranging potion" with none in the bank and the panel
 		// set to detect from bank. The old expectations were the defect.
 		Owned empty = new Owned(new HashMap<>(), true);
-		assertEquals(BoostProfile.NONE,
+		assertEquals(Boost.NONE,
 			BoostSelector.bestFor(Style.MELEE, empty, false, false));
-		assertEquals(BoostProfile.NONE,
+		assertEquals(Boost.NONE,
 			BoostSelector.bestFor(Style.RANGED, empty, false, false));
-		assertEquals(BoostProfile.NONE,
+		assertEquals(Boost.NONE,
 			BoostSelector.bestFor(Style.MAGIC, empty, false, false));
 	}
 
@@ -83,11 +83,11 @@ class BoostSelectorTest {
 		owned.put(2444, 1);   // ranging potion(4)
 		owned.put(3040, 1);   // magic potion(4)
 		Owned bag = new Owned(owned, true);
-		assertEquals(BoostProfile.SUPER_COMBAT,
+		assertEquals(Boost.SUPER_COMBAT,
 			BoostSelector.bestFor(Style.MELEE, bag, false, false));
-		assertEquals(BoostProfile.RANGING,
+		assertEquals(Boost.RANGING,
 			BoostSelector.bestFor(Style.RANGED, bag, false, false));
-		assertEquals(BoostProfile.MAGIC,
+		assertEquals(Boost.MAGIC,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, false));
 	}
 
@@ -98,9 +98,9 @@ class BoostSelectorTest {
 		owned.put(22461, 1);  // bastion potion(4)
 		owned.put(22449, 1);  // battlemage potion(4)
 		Owned bag = new Owned(owned, true);
-		assertEquals(BoostProfile.BASTION,
+		assertEquals(Boost.BASTION,
 			BoostSelector.bestFor(Style.RANGED, bag, false, false));
-		assertEquals(BoostProfile.BATTLEMAGE,
+		assertEquals(Boost.BATTLEMAGE,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, false));
 
 		// Same offensive numbers plus a defence half, so bastion/battlemage win
@@ -108,9 +108,9 @@ class BoostSelectorTest {
 		owned.put(23733, 1);  // divine ranging potion(4)
 		owned.put(23745, 1);  // divine magic potion(4)
 		Owned both = new Owned(owned, true);
-		assertEquals(BoostProfile.BASTION,
+		assertEquals(Boost.BASTION,
 			BoostSelector.bestFor(Style.RANGED, both, false, false));
-		assertEquals(BoostProfile.BATTLEMAGE,
+		assertEquals(Boost.BATTLEMAGE,
 			BoostSelector.bestFor(Style.MAGIC, both, false, false));
 	}
 
@@ -125,9 +125,9 @@ class BoostSelectorTest {
 		// "what to bring" icon (AssumeIcons) - collapsing them would point a
 		// divine-only owner at a potion they do not have, which is the very
 		// bug this release fixes.
-		assertEquals(BoostProfile.DIVINE_BASTION,
+		assertEquals(Boost.DIVINE_BASTION,
 			BoostSelector.bestFor(Style.RANGED, bag, false, false));
-		assertEquals(BoostProfile.DIVINE_BATTLEMAGE,
+		assertEquals(Boost.DIVINE_BATTLEMAGE,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, false));
 	}
 
@@ -164,9 +164,9 @@ class BoostSelectorTest {
 		owned.put(27641, 1); // saturated heart
 		owned.put(23745, 1); // divine magic (4)
 		Owned bag = new Owned(owned, true);
-		assertEquals(BoostProfile.SATURATED_HEART,
+		assertEquals(Boost.SATURATED_HEART,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, false));
-		assertEquals(BoostProfile.DIVINE_MAGIC,
+		assertEquals(Boost.DIVINE_MAGIC,
 			BoostSelector.bestFor(Style.MAGIC, bag, false, true),
 			"under a risk cap the heart falls to the divine potion when owned");
 	}
@@ -178,12 +178,12 @@ class BoostSelectorTest {
 		owned.put(145, 1);    // super attack(3)
 		owned.put(2440, 1);   // super strength(4)
 		Owned pair = new Owned(owned, true);
-		assertEquals(BoostProfile.SUPER_ATTACK_STRENGTH, BoostSelector.bestFor(Style.MELEE, pair, false, false));
-		assertEquals(BoostProfile.NONE, BoostSelector.bestFor(Style.MELEE, new Owned(Map.of(2436, 1), true), false, false),
+		assertEquals(Boost.SUPER_ATTACK_STRENGTH, BoostSelector.bestFor(Style.MELEE, pair, false, false));
+		assertEquals(Boost.NONE, BoostSelector.bestFor(Style.MELEE, new Owned(Map.of(2436, 1), true), false, false),
 			"a super attack alone is no rung");
 		owned.put(12699, 1);  // super combat(2)
-		assertEquals(BoostProfile.SUPER_COMBAT, BoostSelector.bestFor(Style.MELEE, new Owned(owned, true), false, false));
-		Levels boosted = BoostProfile.SUPER_ATTACK_STRENGTH.apply(Levels.MAXED, null);
+		assertEquals(Boost.SUPER_COMBAT, BoostSelector.bestFor(Style.MELEE, new Owned(owned, true), false, false));
+		Levels boosted = Boost.SUPER_ATTACK_STRENGTH.apply(Levels.MAXED, null);
 		assertEquals(118, boosted.attack);
 		assertEquals(118, boosted.strength);
 		assertEquals(99, boosted.defence, "the pair leaves Defence alone");

@@ -26,14 +26,14 @@ class WyvernShieldTest {
 		for (int id : new int[]{20997, 11212, 9185, 9144, 9731}) {
 			owned.put(id, 1); // twisted bow + dragon arrows, rune crossbow + runite bolts, mind shield
 		}
-		List<Result> results = new LoadoutOptimizer().optimize(data, request(data, wyvern, owned));
+		List<Result> results = new Optimizer().optimize(data, request(data, wyvern, owned));
 		assertFalse(results.isEmpty(), "a usable set exists");
 		Kit worn = results.get(0).getKit();
 		assertEquals("rune crossbow", worn.weapon().getNorm(), "the two-handed bow leaves the card");
 		assertEquals("mind shield", worn.get(Slot.SHIELD).getNorm());
 
 		owned.remove(9731);
-		List<Result> without = new LoadoutOptimizer().optimize(data, request(data, wyvern, owned));
+		List<Result> without = new Optimizer().optimize(data, request(data, wyvern, owned));
 		assertFalse(without.isEmpty(), "no breath shield owned never empties the card");
 	}
 

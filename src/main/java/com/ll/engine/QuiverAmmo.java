@@ -50,11 +50,18 @@ static boolean quiverBonusApplies(Kit kit) {
     return weapon != null && ammo != null && usesAmmo(weapon) && strengthApplies(ammo, weapon);
 }
 
+// The quiver's ammunition when it is what fires: not while the ammo slot
+// holds arrows the weapon can use - those fire, and the quiver's count
+// for nothing (field report 2026-11-27: the slot strip's broad arrows
+// were added to the quiver's seeking dragon arrows, max hit 101 for 84
+// at Cerberus, and the set adopted the step).
+static Gear fired(Kit kit) { return strengthApplies(kit.get(AMMO), kit.weapon()) ? null : kit.quiverAmmo; }
+
 // The quiver-carried ammo's ranged strength - added beside
 // BlowpipeDarts.strength in the max-hit chain, so the arrows count
 // from the quiver exactly as they did from the slot.
 static int strength(Kit kit) {
-    Gear carried = kit.quiverAmmo;
+    Gear carried = fired(kit);
     return (carried == null ? 0 : carried.bonuses.rangedStrength) + (quiverBonusApplies(kit) ? 1 : 0);
 }
 
@@ -64,7 +71,7 @@ static int strength(Kit kit) {
 // accuracy, and pricing only the strength made their relocation
 // dps-negative, so the freed-slot blessing never happened).
 static int accuracy(Kit kit) {
-    Gear carried = kit.quiverAmmo;
+    Gear carried = fired(kit);
     return (carried == null ? 0 : carried.offensive.ranged) + (quiverBonusApplies(kit) ? 10 : 0);
 }
 }

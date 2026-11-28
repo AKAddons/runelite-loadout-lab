@@ -46,7 +46,7 @@ class OfferingChoiceTest {
 	private static Map<String, Object> mob(String query, Map<String, String> choices, boolean castable) {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state, (m, p, onDone) -> {
+		Engine engine = new Engine(data, state, (m, p, onDone) -> {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(id -> id == ASH_SANCTIFIER || id == BONECRUSHER || id == SOUL || id == WRATH || id == BLOOD);

@@ -8,7 +8,7 @@ import com.ll.engine.Style;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -54,7 +54,7 @@ public class LightbearerArbitrationTest {
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, monster,
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 1,
+				Profile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new java.util.EnumMap<>(Style.class), -1,
 				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.emptySet(), 0,
@@ -91,7 +91,7 @@ public class LightbearerArbitrationTest {
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, rex,
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 1,
+				Profile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new java.util.EnumMap<>(Style.class), -1,
 				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.singleton(tonalId), 0,
@@ -127,7 +127,7 @@ public class LightbearerArbitrationTest {
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, goblin,
 				Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 1,
+				Profile.MAXED, new Owned(owned, true), 1,
 				false, false, "", new java.util.EnumMap<>(Style.class), -1,
 				com.ll.engine.Req.RISK_GP,
 				false, false, Collections.emptySet(), 0,
@@ -190,8 +190,8 @@ public class LightbearerArbitrationTest {
 		// the DWH prices at damage mode alone (competitor audit
 		// 2026-08-08: without the clamp, drain fishing overvalued drain
 		// specs at floored bosses).
-		com.ll.data.MonsterDefences def =
-			new com.ll.data.MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60);
+		com.ll.data.Defences def =
+			new com.ll.data.Defences(150, 150, 150, 100, 0, 60, 60, 60);
 		com.ll.data.Mob unfloored = new com.ll.data.Mob(
 			-42, "Drain Dummy", "", 500, 800, 3, 350, 200, 0,
 			def, null, java.util.Collections.emptyList(), false, "", 0);
@@ -220,8 +220,8 @@ public class LightbearerArbitrationTest {
 				specWorn.put(com.ll.data.Slot.WEAPON, byName("dragon warhammer"));
 				com.ll.engine.Result specBase = new com.ll.engine.Calc()
 					.calculate(request, new com.ll.engine.Kit(specWorn));
-				com.ll.engine.SpecialAttack dwh =
-					com.ll.engine.SpecialAttack.match(byName("dragon warhammer"));
+				com.ll.engine.Special dwh =
+					com.ll.engine.Special.match(byName("dragon warhammer"));
 				double expected = dwh.expectedDamage(specBase, dummies[i], Levels.MAXED);
 				added[i] = service.sda(new com.ll.engine.Calc(),
 					dwh, specBase, expected, request, main, false);
@@ -241,7 +241,7 @@ public class LightbearerArbitrationTest {
 		// ONE attempt, making drain value blind to regen.
 		com.ll.data.Mob dummy = new com.ll.data.Mob(
 			-42, "Drain Dummy", "", 500, 800, 3, 350, 200, 0,
-			new com.ll.data.MonsterDefences(150, 150, 150, 100, 0, 60, 60, 60),
+			new com.ll.data.Defences(150, 150, 150, 100, 0, 60, 60, 60),
 			null, java.util.Collections.emptyList(), false, "", 0);
 		com.ll.engine.Req request =
 			com.ll.engine.TestRequests.of(dummy,
@@ -263,8 +263,8 @@ public class LightbearerArbitrationTest {
 		com.ll.engine.Result specBase = new com.ll.engine.Calc()
 			.calculate(request, new com.ll.engine.Kit(specWorn));
 		Assert.assertNotNull(specBase);
-		com.ll.engine.SpecialAttack dwh =
-			com.ll.engine.SpecialAttack.match(byName("dragon warhammer"));
+		com.ll.engine.Special dwh =
+			com.ll.engine.Special.match(byName("dragon warhammer"));
 		Assert.assertNotNull(dwh);
 		double expected = dwh.expectedDamage(specBase, dummy, Levels.MAXED);
 

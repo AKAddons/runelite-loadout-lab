@@ -41,7 +41,7 @@ class ScrollBookTeleportTest {
 	private static Map<?, ?> teleport(IntPredicate inBook) {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state, (m, p, onDone) -> {
+		Engine engine = new Engine(data, state, (m, p, onDone) -> {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(id -> id == KEY_MASTER);

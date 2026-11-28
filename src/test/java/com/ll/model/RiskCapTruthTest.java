@@ -56,7 +56,7 @@ class RiskCapTruthTest {
 		// guard compared only the gp number, and 75k reads identically
 		// capped or not - so typing 75k was silently swallowed.
 		PageState state = wilderness();
-		CommandEngine engine = new CommandEngine(
+		Engine engine = new Engine(
 			new com.ll.data.DataService().load(), state,
 			(mob, p, onDone) -> {
 			},

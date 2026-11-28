@@ -20,8 +20,8 @@ class SelectionResetTest {
 		data = new DataService().load();
 	}
 
-	private static CommandEngine engine(PageState state, CaptureLink link) {
-		CommandEngine engine = new CommandEngine(data, state,
+	private static Engine engine(PageState state, CaptureLink link) {
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -35,7 +35,7 @@ class SelectionResetTest {
 	void removingTheLastMobClears() {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = engine(state, link);
+		Engine engine = engine(state, link);
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
 		assertNotNull(state.mob(), "a single mob is selected");
 
@@ -52,7 +52,7 @@ class SelectionResetTest {
 	@DisplayName("a fresh search opens on Yours, not BiS")
 	void freshSearchOpensOnYours() {
 		PageState state = new PageState();
-		CommandEngine engine = engine(state, new CaptureLink());
+		Engine engine = engine(state, new CaptureLink());
 		assertTrue(engine.execute("select", Map.of("query", "abyssal demon")));
 		assertTrue(engine.execute("set-param", Map.of("param", "viewingBis", "value", true)));
 		assertEquals(Boolean.TRUE, state.pn().get("viewingBis"));

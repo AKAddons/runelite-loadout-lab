@@ -70,7 +70,7 @@ class AtlatlStrengthGearTest {
 		}
 		return new Req(gorilla, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0, CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 3);
+			new Owned(owned, true), Profile.MAXED, 3);
 	}
 
 	private static boolean holds(List<Gear> pool, String name) {
@@ -80,7 +80,7 @@ class AtlatlStrengthGearTest {
 	@Test
 	@DisplayName("with an eclipse atlatl in the bank the ranged slot pools admit the strength pieces: torture, ferocious gloves, ultor ring, infernal cape, primordial boots")
 	void strengthGearReachesTheRangedPools() {
-		LoadoutOptimizer.CandidatePools pools = new LoadoutOptimizer().preparePools(data, request());
+		Optimizer.CandidatePools pools = new Optimizer().preparePools(data, request());
 		assertTrue(holds(pools.slotCandidates.get(Slot.NECK), "amulet of torture"), "torture");
 		assertTrue(holds(pools.slotCandidates.get(Slot.HANDS), "ferocious gloves"), "ferocious gloves");
 		assertTrue(holds(pools.slotCandidates.get(Slot.RING), "ultor ring"), "ultor ring");
@@ -106,7 +106,7 @@ class AtlatlStrengthGearTest {
 		g.put(Slot.FEET, item("primordial boots"));
 		Result handBuilt = new Calc().calculate(request, new Kit(g));
 
-		List<Result> best = new LoadoutOptimizer().optimize(data, request);
+		List<Result> best = new Optimizer().optimize(data, request);
 		assertFalse(best.isEmpty());
 		Result winner = best.get(0);
 		assertEquals(ECLIPSE_ATLATL, winner.getKit().weapon().getId(),

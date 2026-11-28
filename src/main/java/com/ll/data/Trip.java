@@ -19,7 +19,7 @@ public static final String PRAYER_RESTORE = "prayerRestore";
 public static final String SURGE = "surge";
 static final String SPELLBOOK_CAPE = "spellbookCape";
 public static final String ANTIVENOM = "antivenom";
-public static final String SHIP_REPAIR_KIT = "shipRepairKit";
+public static final String REPAIR = "shipRepairKit";
 public static final String ANTIPOISON = "antipoison";
 // The dwarf multicannon as a five-cell kit (miko 2026-10-17): no dps, no placement rules, never auto-detected.
 public static final String CANNON = "cannon";
@@ -28,7 +28,7 @@ public static final String CANNON = "cannon";
 static final String TELEPORT_CAPE = "teleportCape";
 // A boss's own teleport, carried in the inventory (ISS-01M5RMNK62507Q42KKCJ9A7AEE).
 public static final String BOSS_TELEPORT = "bossTeleport";
-public static final String[] CATEGORY_KEYS = {FOOD, FAST_FOOD, PRAYER_RESTORE, SURGE, SPELLBOOK_CAPE, TELEPORT_CAPE, BOSS_TELEPORT, ANTIVENOM, ANTIPOISON, SHIP_REPAIR_KIT, CANNON};
+public static final String[] CATEGORY_KEYS = {FOOD, FAST_FOOD, PRAYER_RESTORE, SURGE, SPELLBOOK_CAPE, TELEPORT_CAPE, BOSS_TELEPORT, ANTIVENOM, ANTIPOISON, REPAIR, CANNON};
 
 // One supply choice: ids best-first, ids[0] the display/cell id and the
 // full list the bank-filter membership (every dose matches).

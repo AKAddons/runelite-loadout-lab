@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * card's sunfire plate, passed to every compute, re-seeded by Detect.
  */
 class SunfireAssumptionTest {
-	private static final int SUNFIRE_RUNE = 28929;
+	private static final int SUNFIRE = 28929;
 	private static final int FIRE_RUNE = 554;
 	private static Tables data;
 
@@ -29,12 +29,12 @@ class SunfireAssumptionTest {
 		data = new DataService().load();
 	}
 
-	private static CommandEngine engine(AtomicReference<Boolean> seen, boolean ownsSunfire) {
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+	private static Engine engine(AtomicReference<Boolean> seen, boolean ownsSunfire) {
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> seen.set(p.sunfireRunes),
 			new CompanionLink());
 		engine.setStoreOps(new TestStoreOps());
-		engine.setOwnedCheck(id -> ownsSunfire && id == SUNFIRE_RUNE);
+		engine.setOwnedCheck(id -> ownsSunfire && id == SUNFIRE);
 		return engine;
 	}
 
@@ -42,7 +42,7 @@ class SunfireAssumptionTest {
 	@DisplayName("selection seeds the sunfire assumption from ownership and passes it to the compute")
 	void seededFromOwnership() {
 		AtomicReference<Boolean> seen = new AtomicReference<>();
-		CommandEngine engine = engine(seen, true);
+		Engine engine = engine(seen, true);
 		Mob araxxor = data.searchMonsters("araxxor", 1).get(0);
 		engine.execute("select", Map.of("id", araxxor.getId()));
 		assertEquals(Boolean.TRUE, seen.get(), "owned sunfire runes are assumed");
@@ -56,9 +56,9 @@ class SunfireAssumptionTest {
 	@DisplayName("a simmed sunfire rune counts as owned for the seed (Andrew, client test 2026-10-19)")
 	void simmedRuneSeeds() {
 		AtomicReference<Boolean> seen = new AtomicReference<>();
-		CommandEngine engine = engine(seen, false);
+		Engine engine = engine(seen, false);
 		engine.setCounts(() -> Map.of("simmedItems",
-			List.of(Map.of("id", SUNFIRE_RUNE, "name", "Sunfire rune"))));
+			List.of(Map.of("id", SUNFIRE, "name", "Sunfire rune"))));
 		Mob araxxor = data.searchMonsters("araxxor", 1).get(0);
 		engine.execute("select", Map.of("id", araxxor.getId()));
 		assertEquals(Boolean.TRUE, seen.get(), "a sim is 'count this as owned'");
@@ -71,7 +71,7 @@ class SunfireAssumptionTest {
 	@DisplayName("the plate's toggle sticks and Detect re-seeds it")
 	void toggleAndDetect() {
 		AtomicReference<Boolean> seen = new AtomicReference<>();
-		CommandEngine engine = engine(seen, true);
+		Engine engine = engine(seen, true);
 		Mob araxxor = data.searchMonsters("araxxor", 1).get(0);
 		engine.execute("select", Map.of("id", araxxor.getId()));
 		engine.execute("set-param", Map.of("param", "sunfireRunes", "value", false));
@@ -87,9 +87,9 @@ class SunfireAssumptionTest {
 		assertTrue(ids(runes).contains(FIRE_RUNE), "fixture: a bare Fire Surge costs fire runes");
 		List<Map> swapped = SpellRunes.withSunfire(runes);
 		assertFalse(ids(swapped).contains(FIRE_RUNE));
-		assertTrue(ids(swapped).contains(SUNFIRE_RUNE));
+		assertTrue(ids(swapped).contains(SUNFIRE));
 		Map<String, Object> sunfire = swapped.stream()
-			.filter(r -> ((Number) r.get("id")).intValue() == SUNFIRE_RUNE).findFirst().orElseThrow();
+			.filter(r -> ((Number) r.get("id")).intValue() == SUNFIRE).findFirst().orElseThrow();
 		assertEquals("Sunfire rune", sunfire.get("name"));
 		assertEquals(runes.stream().filter(r -> ((Number) r.get("id")).intValue() == FIRE_RUNE)
 			.findFirst().orElseThrow().get("qty"), sunfire.get("qty"), "same count per cast");

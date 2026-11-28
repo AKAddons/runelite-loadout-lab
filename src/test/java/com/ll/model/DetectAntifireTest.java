@@ -29,7 +29,7 @@ class DetectAntifireTest {
 	@DisplayName("Detect best on the dragonfire plate re-runs the owned-tier detection for the selection")
 	void detectAntifireReseeds() {
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CompanionLink());
@@ -50,7 +50,7 @@ class DetectAntifireTest {
 	void assumedPotionIsASupply() {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -67,7 +67,7 @@ class DetectAntifireTest {
 		assertNull(antifireSupply(engine, link, vorkath), "shield mode brings no potion");
 	}
 
-	private static Map<?, ?> antifireSupply(CommandEngine engine, CaptureLink link, Mob mob) {
+	private static Map<?, ?> antifireSupply(Engine engine, CaptureLink link, Mob mob) {
 		engine.onResults(mob, Map.of());
 		try {
 			javax.swing.SwingUtilities.invokeAndWait(() -> {

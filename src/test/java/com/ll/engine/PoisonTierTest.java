@@ -47,9 +47,9 @@ class PoisonTierTest {
 		Req request = new Req(
 			data.searchMonsters("goblin", 1).get(0), Style.MELEE,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
-			CandidateMode.OWNED_ONLY, true, false, owned, RequirementProfile.MAXED, 1);
+			CandidateMode.OWNED_ONLY, true, false, owned, Profile.MAXED, 1);
 
-		List<Result> results = new LoadoutOptimizer().optimize(data, request);
+		List<Result> results = new Optimizer().optimize(data, request);
 		assertFalse(results.isEmpty());
 		Gear weapon = results.get(0).getKit().get(Slot.WEAPON);
 		assertEquals("dragon dagger", weapon.getNorm());

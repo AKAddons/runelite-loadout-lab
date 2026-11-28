@@ -57,7 +57,7 @@ class WeaponPinStyleTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			service.bestPerStyle(warden, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, owned, 1, new ComputeParams(), Collections.emptyMap(), Collections.emptySet(),
+				Profile.MAXED, owned, 1, new ComputeParams(), Collections.emptyMap(), Collections.emptySet(),
 				pins, null, 0, Collections.<Integer>emptySet(), result -> {
 					out.set(result);
 					done.countDown();

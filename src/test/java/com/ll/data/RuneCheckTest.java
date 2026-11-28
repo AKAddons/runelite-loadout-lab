@@ -16,7 +16,7 @@ class RuneCheckTest {
 	void runes() {
 		assertTrue(SpellRunes.isRune(554), "fire rune");
 		assertTrue(SpellRunes.isRune(566), "soul rune");
-		assertTrue(SpellRunes.isRune(SpellRunes.SUNFIRE_RUNE), "sunfire rune");
+		assertTrue(SpellRunes.isRune(SpellRunes.SUNFIRE), "sunfire rune");
 		assertTrue(SpellRunes.isRune(SpellRunes.comboRuneIds()[0]), "a combination rune");
 	}
 

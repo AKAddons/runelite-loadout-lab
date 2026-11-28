@@ -34,7 +34,7 @@ class HealRuleTest {
 		Map<Slot, Gear> gear = new EnumMap<>(Slot.class);
 		for (String name : names) {
 			for (Slot slot : Slot.values()) {
-				for (Gear g : data.getGearItems(slot)) {
+				for (Gear g : data.items(slot)) {
 					if (g.norm.equals(name)) gear.put(g.slot, g);
 				}
 			}
@@ -63,11 +63,11 @@ class HealRuleTest {
 			double p = landChance(set);
 			double expected = (2 * p + 8 * p * p + thirdHeal() * p * p * p) / 3.6;
 			Incoming.Taken r = Incoming.calculate(moon, set, 123, 99, 0);
-			assertEquals(expected, r.healDps, 1e-9, "heal/s at p=" + p);
+			assertEquals(expected, r.healing, 1e-9, "heal/s at p=" + p);
 			assertEquals(Incoming.CURATED, r.coverage, "the curated three-hit stack prices her");
 		}
-		assertTrue(Incoming.calculate(moon, bandos, 123, 99, 0).healDps
-			< Incoming.calculate(moon, naked, 123, 99, 0).healDps);
+		assertTrue(Incoming.calculate(moon, bandos, 123, 99, 0).healing
+			< Incoming.calculate(moon, naked, 123, 99, 0).healing);
 	}
 
 	@Test
@@ -89,7 +89,7 @@ class HealRuleTest {
 	void noHealRule() {
 		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
 		Incoming.Taken r = Incoming.calculate(graardor, wearing("bandos chestplate"), 99, 99, 0);
-		assertEquals(0, r.healDps, 0);
+		assertEquals(0, r.healing, 0);
 		assertTrue(r.tot > 0);
 	}
 }

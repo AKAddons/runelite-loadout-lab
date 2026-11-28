@@ -18,7 +18,7 @@ public class BoostProfileSweepTest {
 	}
 
 	/** Verbatim copy of the pre-refactor apply() body. */
-	private static Levels oldApply(BoostProfile profile, Levels base, Levels current) {
+	private static Levels oldApply(Boost profile, Levels base, Levels current) {
 		Levels source = base == null ? Levels.MAXED : base;
 		switch (profile) {
 			case LIVE_CURRENT:
@@ -92,7 +92,7 @@ public class BoostProfileSweepTest {
 
 	@Test
 	public void tableDrivenBoostsMatchTheOldPerConstantSwitchAtEveryLevel() {
-		for (BoostProfile profile : BoostProfile.values()) {
+		for (Boost profile : Boost.values()) {
 			for (int level = 1; level <= 126; level++) {
 				// Asymmetric levels so a mis-wired skill letter cannot hide.
 				Levels base = new Levels(level, level + 1, level + 2,
@@ -109,10 +109,10 @@ public class BoostProfileSweepTest {
 		}
 		// NONE must hand back the SAME instance, not an equal copy.
 		Levels base = new Levels(70, 70, 70, 70, 70, 70, 70);
-		Assert.assertSame(base, BoostProfile.NONE.apply(base, null));
+		Assert.assertSame(base, Boost.NONE.apply(base, null));
 		// LIVE_CURRENT still prefers the live levels, and falls back to base.
 		Levels live = new Levels(80, 80, 80, 80, 80, 80, 80);
-		Assert.assertSame(live, BoostProfile.LIVE_CURRENT.apply(base, live));
-		Assert.assertSame(base, BoostProfile.LIVE_CURRENT.apply(base, null));
+		Assert.assertSame(live, Boost.LIVE_CURRENT.apply(base, live));
+		Assert.assertSame(base, Boost.LIVE_CURRENT.apply(base, null));
 	}
 }

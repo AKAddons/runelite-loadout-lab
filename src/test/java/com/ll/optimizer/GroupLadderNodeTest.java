@@ -30,7 +30,7 @@ class GroupLadderNodeTest {
 	@SuppressWarnings("unchecked")
 	void ownNumbersGroupRanking() {
 		Tables data = new DataService().load();
-		List<Gear> weapons = data.getGearItems(Slot.WEAPON);
+		List<Gear> weapons = data.items(Slot.WEAPON);
 		Gear worn = weapons.get(0);
 		Gear step = weapons.get(1);
 		Gear far = weapons.get(2);
@@ -69,7 +69,7 @@ class GroupLadderNodeTest {
 	@SuppressWarnings("unchecked")
 	void furtherStepsRideSeparately() {
 		Tables data = new DataService().load();
-		List<Gear> weapons = data.getGearItems(Slot.WEAPON);
+		List<Gear> weapons = data.items(Slot.WEAPON);
 		Service.Step near = new Service.Step(weapons.get(1), 5.2, 0, false, null);
 		Service.Step far = new Service.Step(weapons.get(2), 6.0, 0, false, null);
 		Service.Step farther = new Service.Step(weapons.get(3), 7.5, 0, true, null);
@@ -95,7 +95,7 @@ class GroupLadderNodeTest {
 	@SuppressWarnings("unchecked")
 	void magicWeaponLadderHasTwoKinds() {
 		Tables data = new DataService().load();
-		List<Gear> weapons = data.getGearItems(Slot.WEAPON);
+		List<Gear> weapons = data.items(Slot.WEAPON);
 		Service.Step staff = new Service.Step(weapons.get(1), 5.5, 0, true, null);
 		Service.Step trident = new Service.Step(weapons.get(2), 4.8, 0, true, null);
 		Service.Ladder ladder = new Service.Ladder(Service.OptimizeMode.MAX_DPS, 5.0, 0,

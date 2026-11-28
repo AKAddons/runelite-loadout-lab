@@ -91,7 +91,20 @@ GEAR = [
     # The Writing's on the Wall (released 2026-11-03): a +10 ranged attack neck with no
     # requirements (Andrew 2026-11-03: "make sure we are ingesting it").
     ("Amulet of sight", "neck", "", False, {"": (34762, True)}, {}),  # ItemID.AMULET_OF_SIGHT
+    # The rest of Quest Month, November 2026 (Andrew 2026-11-25: "any new items including
+    # teleports could be helpful to add"); ids from runelite-api 1.13.8 gameval ItemID.
+    ("Pink snelm", "head", "", False, {"": (34801, True)}, {}),  # SNAILQUEST_SNELM (A Shell of a Friend)
+    ("Heavy bonesack", "cape", "", False, {"": (34840, True)}, {}),  # HEAVY_BONESACK (Rag and Bone Man III); the open one rides ALIASES
+    ("Painted shortsword", "weapon", "Stab Sword", False, {"": (34766, True)}, {}),  # PAINTED_SHORTSWORD (Diango, free-to-play)
+    ("Painted kiteshield", "shield", "", False, {"": (34769, True)}, {}),  # PAINTED_KITESHIELD
+    ("Painted shortbow", "weapon", "Bow", True, {"": (34772, True)}, {}),  # PAINTED_SHORTBOW
 ]
+
+# Variant id -> the row it counts as (equipment_aliases.json.gz): a twin with the same
+# stats that the wiki lists on the base item's page.
+ALIASES = {
+    34842: 34840,  # HEAVY_BONESACK_OPEN -> HEAVY_BONESACK
+}
 
 
 LATEST = {}
@@ -265,7 +278,7 @@ def gear_rows(page, slot, category, two_handed, ids, requirements):
             "bonuses": {"str": b("str"), "ranged_str": b("rstr"), "magic_str": b("mdmg") * 10, "prayer": b("prayer")},
             "offensive": {"stab": b("astab"), "slash": b("aslash"), "crush": b("acrush"), "magic": b("amagic"), "ranged": b("arange")},
             "defensive": {"stab": b("dstab"), "slash": b("dslash"), "crush": b("dcrush"), "magic": b("dmagic"), "ranged": b("drange")},
-            "tradeable": tradeable, "members": True,
+            "tradeable": tradeable, "members": (item.get("members") or "Yes").lower() != "no",
             "examine": item.get("examine"), "buyLimit": None, "wikiValue": None, "wikiIcon": None,
             "highAlch": None, "lowAlch": None, "high": high, "low": low, "highTime": high_t, "lowTime": low_t,
             "estimatedPrice": estimated, "priceSource": source, "isStandardGear": standard,
@@ -342,6 +355,12 @@ def main():
     write_gz("monsters.json.gz", m)
     write_gz("gear_prices.json.gz", g)
     write_gz("equipment_requirements.json.gz", q)
+    ids = {r["id"] for r in gear}
+    twins = {str(k): v for k, v in ALIASES.items() if v in ids}
+    if twins:
+        a = read_gz("equipment_aliases.json.gz")
+        a.update(twins)
+        write_gz("equipment_aliases.json.gz", a)
     print("replaced: %d monsters, %d gear, %d requirements" % (rm, rg, rq))
     return 0
 

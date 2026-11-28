@@ -2,7 +2,7 @@ package com.ll.data;
 
 import com.ll.engine.CandidateMode;
 import com.ll.engine.Style;
-import com.ll.engine.LoadoutOptimizer;
+import com.ll.engine.Optimizer;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -67,7 +67,7 @@ class TfaIntakeTest {
 			Req request = TestRequests.of(guardian(), style, Levels.MAXED,
 				PrayerBonuses.bestAvailable(Levels.MAXED), null, 0, CandidateMode.ALL_STANDARD,
 				true, false, Owned.EMPTY, 1);
-			assertFalse(new LoadoutOptimizer().optimize(data, request).isEmpty(), style.name());
+			assertFalse(new Optimizer().optimize(data, request).isEmpty(), style.name());
 		}
 	}
 
@@ -77,13 +77,13 @@ class TfaIntakeTest {
 		for (int id : new int[]{34681, 34719, 34717, 34727, 34684, 34702}) {
 			Gear item = data.getGear(id);
 			assertTrue(item.isTradeable(), item.getName());
-			assertNotNull(item.getEstimatedPrice(), item.getName() + " needs a price for ALL_STANDARD");
+			assertNotNull(item.getEstimate(), item.getName() + " needs a price for ALL_STANDARD");
 		}
 		// Charged versions only (ISS-01M5QQV2TGQ5X730T0JJ75S1RD): the uncharged
 		// twin is a variant, and the charged one carries its price and trades.
 		assertTrue(data.isVariant(34717), "Obligator (uncharged) stands behind the charged one");
 		assertTrue(data.getGear(34715).isTradeable(), "Obligator (charged) is bought as the uncharged one");
-		assertEquals(data.getGear(34717).getEstimatedPrice(), data.getGear(34715).getEstimatedPrice(), "at its price");
+		assertEquals(data.getGear(34717).getEstimate(), data.getGear(34715).getEstimate(), "at its price");
 		assertTrue(data.getGear(34725).isTradeable(), "Zorya's tome (charged) the same way");
 		Gear xbow = data.getGear(34681);
 		Req request = TestRequests.of(guardian(), Style.RANGED, Levels.MAXED,
@@ -91,7 +91,7 @@ class TfaIntakeTest {
 			true, false, Owned.EMPTY, 1);
 		java.util.Map<Slot, Integer> pin = new java.util.EnumMap<>(Slot.class);
 		pin.put(Slot.WEAPON, xbow.getId());
-		assertFalse(new LoadoutOptimizer().optimize(data, request.withPinnedItems(pin)).isEmpty(),
+		assertFalse(new Optimizer().optimize(data, request.withPinnedItems(pin)).isEmpty(),
 			"the crossbows find their bolts without a pinned ammo slot");
 	}
 

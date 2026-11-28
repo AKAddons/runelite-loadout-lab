@@ -10,7 +10,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -70,7 +70,7 @@ class PinnedPoweredStaffTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyle(service, zulrah, Levels.MAXED, Levels.MAXED,
-				Prayers.ALL, RequirementProfile.MAXED, new Owned(owned, true), 1, false, false, "",
+				Prayers.ALL, Profile.MAXED, new Owned(owned, true), 1, false, false, "",
 				Collections.emptySet(), -1, Req.RISK_GP, false, Collections.emptySet(), 0,
 				byStyle, pinnedSpell, results -> {
 					out.set(results);

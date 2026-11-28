@@ -5,7 +5,7 @@ import com.ll.data.Tables;
 import com.ll.data.MonsterGroups;
 import com.ll.data.Mob;
 import com.ll.engine.*;
-import com.ll.model.CommandEngine;
+import com.ll.model.Engine;
 import com.ll.model.CompanionLink;
 import com.ll.model.PageState;
 import java.util.HashMap;
@@ -76,7 +76,7 @@ class RaidArceuusTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Service.RosterResult> out = new AtomicReference<>();
 		service.bestPerStyleAcross(pair, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, new Owned(owned, true), owned.hashCode() + (raid ? 1 : 0), p, Map.of(), Set.of(),
+			Profile.MAXED, new Owned(owned, true), owned.hashCode() + (raid ? 1 : 0), p, Map.of(), Set.of(),
 			Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Set.of(), roster -> {
 				out.set(roster);
 				done.countDown();
@@ -99,7 +99,7 @@ class RaidArceuusTest {
 	void engineMarksRaids() {
 		AtomicReference<ComputeParams> roster = new AtomicReference<>();
 		AtomicReference<ComputeParams> single = new AtomicReference<>();
-		CommandEngine engine = new CommandEngine(data, new PageState(), (m, p, onDone) -> single.set(p), new CompanionLink());
+		Engine engine = new Engine(data, new PageState(), (m, p, onDone) -> single.set(p), new CompanionLink());
 		engine.setRosterCompute((mobs, p, onDone) -> roster.set(p));
 		engine.execute("select", Map.of("query", "Tombs of Amascut"));
 		assertNotNull(roster.get(), "the raid computed as a roster");

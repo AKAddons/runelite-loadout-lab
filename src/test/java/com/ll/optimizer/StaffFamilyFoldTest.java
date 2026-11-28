@@ -32,7 +32,7 @@ class StaffFamilyFoldTest {
 	}
 
 	private static Gear item(String name) {
-		return data.getGearItems(Slot.WEAPON).stream()
+		return data.items(Slot.WEAPON).stream()
 			.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}

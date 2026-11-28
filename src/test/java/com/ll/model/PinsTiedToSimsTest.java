@@ -32,7 +32,7 @@ class PinsTiedToSimsTest {
 	private MonsterProfileStore store;
 	private final Set<Integer> owned = new HashSet<>();
 	private final Set<Integer> globalSims = new HashSet<>();
-	private CommandEngine engine;
+	private Engine engine;
 	private int babaId;
 
 	@BeforeAll
@@ -50,7 +50,7 @@ class PinsTiedToSimsTest {
 	void setUp() {
 		store = new MonsterProfileStore(InMemoryConfigManager.create(), new Gson());
 		store.loadScope("std.1");
-		engine = new CommandEngine(data, new PageState(), (mob, p, onDone) -> {
+		engine = new Engine(data, new PageState(), (mob, p, onDone) -> {
 		}, new CompanionLink());
 		engine.setStoreOps(new TestStoreOps() {
 			@Override

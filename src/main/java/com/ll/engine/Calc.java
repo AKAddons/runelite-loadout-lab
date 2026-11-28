@@ -244,7 +244,7 @@ private Map<Req, Incoming.Prepared> heal = new IdentityHashMap<>();
 Result healed(Req request, Kit kit, Result result) {
     if (request.monster != healMob) {
         healMob = request.monster;
-        heals = BossIncomingOverrides.heals(healMob);
+        heals = BossOverrides.heals(healMob);
     }
     if (!heals) return result;
     if (heal.size() > 64) heal.clear();
@@ -386,7 +386,7 @@ Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, i
     if (melee.contains("obligator")) {
         // Lunge (5t): best of 2-4 damage rolls by crush's rank among the
         // melee defences, +20/40% by size. Smash (3t): one plain roll.
-        MonsterDefences d = request.monster.defensive;
+        Defences d = request.monster.defensive;
         int crush = d.get("crush");
         int size = request.monster.size;
         int lm = rm * (size >= 3 ? 7 : size == 2 ? 6 : 5) / 5;
@@ -467,7 +467,8 @@ Result rangedVariant(Req request, Kit kit, int sb, boolean rapid) {
     double accuracy = normalAccuracy(ar, dr);
     double expected = flatArmourHit(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
     double[] dist = roll(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
-    Gear arrows = kit.get(AMMO) != null ? kit.get(AMMO) : kit.quiverAmmo;
+    // What fires: the quiver's arrows under a blessing, else the slot's.
+    Gear arrows = QuiverAmmo.fired(kit) != null ? kit.quiverAmmo : kit.get(AMMO);
     if (arrows != null && name(arrows).startsWith("seeking") && rrm >= 3
         && RangedAmmo.strengthApplies(arrows, kit.weapon()) && request.monster.defensive.getFlatArmour() == 0) {
         // Seeking arrows (The Blood Moon Rises; wiki): a landed arrow
@@ -859,7 +860,7 @@ int applyMagicDamageBonuses(Req request, Kit kit, int mh) {
     boolean undead = request.monster.is("undead");
     Gear head = isSlayerTaskEligible(request) ? slayerHead(kit, true) : null;
     boolean shb = false;
-    if (isRevenant(request) && wearing(kit, M_AMULET_OF_AVARICE)) {
+    if (isRevenant(request) && wearing(kit, M_AVARICE)) {
         counted("amulet of avarice", "+20% damage");
         md += 200;
     } else if (undead && wearing(kit, M_SALVE_AMULET_EI)) {
@@ -907,12 +908,12 @@ static int[] bits(List<String> markers) {
     return out;
 }
 
-static final int M_AMULET_OF_AVARICE = bit("amulet of avarice"), M_BLACK_MASK = bit("black mask"), M_CHAOS_GAUNTLETS = bit("chaos gauntlets"), M_CONFLICTION_GAUNTLETS = bit("confliction gauntlets"), M_DUAL_MACUAHUITL = bit("dual macuahuitl"), M_ECLIPSE_ATLATL = bit("eclipse atlatl"), M_ELEMENTAL_AMULET = bit("elemental amulet"), M_KERIS = bit("keris"), M_KERIS_PARTISAN_OF_AMASCUT = bit(text("keris.partisan")), M_KERIS_PARTISAN_OF_THE_SUN = bit("keris partisan of the sun"), M_OSMUMTEN_S_FANG = bit("osmumten's fang"), M_PURGING_STAFF = bit("purging staff"), M_SALVE_AMULET = bit("salve amulet"), M_SALVE_AMULET_E = bit("salve amulet (e)"), M_SALVE_AMULET_EI = bit("salve amulet(ei)"), M_SALVE_AMULET_I = bit("salve amulet(i)"), M_SANGUINESTI = bit("sanguinesti"), M_SCYTHE_OF_VITUR = bit("scythe of vitur"), M_SLAYER_S_STAFF_E = bit("slayer's staff (e)"), M_SOULREAPER_AXE = bit("soulreaper axe"), M_TUMEKEN = bit("tumeken"), M_TWINFLAME = bit("twinflame"), M_TWISTED_BOW = bit("twisted bow"), M_VOID_KNIGHT_GLOVES = bit("void knight gloves"), M_VOID_MAGE_HELM = bit("void mage helm"), M_VOID_MELEE_HELM = bit("void melee helm"), M_VOID_RANGER_HELM = bit("void ranger helm");
+static final int M_AVARICE = bit("amulet of avarice"), M_BLACK_MASK = bit("black mask"), M_CHAOS_GAUNTLETS = bit("chaos gauntlets"), M_CONFLICTION_GAUNTLETS = bit("confliction gauntlets"), M_DUAL_MACUAHUITL = bit("dual macuahuitl"), M_ECLIPSE_ATLATL = bit("eclipse atlatl"), M_ELEMENTAL_AMULET = bit("elemental amulet"), M_KERIS = bit("keris"), M_KERIS_PARTISAN_OF_AMASCUT = bit(text("keris.partisan")), M_KERIS_PARTISAN_OF_THE_SUN = bit("keris partisan of the sun"), M_OSMUMTEN_S_FANG = bit("osmumten's fang"), M_PURGING_STAFF = bit("purging staff"), M_SALVE_AMULET = bit("salve amulet"), M_SALVE_AMULET_E = bit("salve amulet (e)"), M_SALVE_AMULET_EI = bit("salve amulet(ei)"), M_SALVE_AMULET_I = bit("salve amulet(i)"), M_SANGUINESTI = bit("sanguinesti"), M_SCYTHE_OF_VITUR = bit("scythe of vitur"), M_SLAYER_S_STAFF_E = bit("slayer's staff (e)"), M_SOULREAPER_AXE = bit("soulreaper axe"), M_TUMEKEN = bit("tumeken"), M_TWINFLAME = bit("twinflame"), M_TWISTED_BOW = bit("twisted bow"), M_VOID_KNIGHT_GLOVES = bit("void knight gloves"), M_VOID_MAGE_HELM = bit("void mage helm"), M_VOID_MELEE_HELM = bit("void melee helm"), M_VOID_RANGER_HELM = bit("void ranger helm");
 
 // Revenants: the avarice and wilderness-weapon conditionals key off
 // them (wiki calc: monster name starts with "Revenant").
 // Package-private: RevenantConditionalsTest exercises the gate.
-static boolean isRevenant(Req request) { return request.monster.isRevenantMonster(); }
+static boolean isRevenant(Req request) { return request.monster.isRevenant(); }
 
 // Wilderness weapon passive: +50% accuracy AND damage against monsters
 // in the Wilderness, CHARGED version only (wiki calc BaseCalc
@@ -1140,7 +1141,7 @@ long step(long value, String source, String what, Factor factor) {
 // bare black mask at the melee 7/6 - an imbued head keeps 23/20.
 long salveOrSlayer(Req request, Kit kit, long value, String what, Style style, boolean atl) {
     boolean melee = style == MELEE;
-    if (isRevenant(request) && wearing(kit, M_AMULET_OF_AVARICE)) return step(value, "amulet of avarice", what, Factor.PLUS_20);
+    if (isRevenant(request) && wearing(kit, M_AVARICE)) return step(value, "amulet of avarice", what, Factor.PLUS_20);
     if (request.monster.is("undead")) {
         if (wearing(kit, M_SALVE_AMULET_EI)) {
             // Named WITHOUT a space, unlike "salve amulet (e)" - a contains

@@ -55,7 +55,7 @@ class AmmoSwapTest {
 	private static Req request() {
 		return new Req(spectre, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0, CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 3);
+			Owned.EMPTY, Profile.MAXED, 3);
 	}
 
 	@Test
@@ -63,7 +63,7 @@ class AmmoSwapTest {
 	void ammoSwapsWearTheCandidate() {
 		Result shown = rangedKit(true);
 		int worn = shown.getKit().get(Slot.AMMO).getId();
-		List<Result> swaps = new LoadoutOptimizer().slotSwaps(data, request(), shown, Slot.AMMO);
+		List<Result> swaps = new Optimizer().slotSwaps(data, request(), shown, Slot.AMMO);
 		assertFalse(swaps.isEmpty(), "arrows other than the dragon arrow are swaps");
 		for (Result swap : swaps) {
 			Gear ammo = swap.getKit().get(Slot.AMMO);
@@ -80,7 +80,7 @@ class AmmoSwapTest {
 	void emptyAmmoSlotStillSwaps() {
 		Result shown = rangedKit(false);
 		assertNull(shown.getKit().get(Slot.AMMO), "the set wears no ammo");
-		List<Result> swaps = new LoadoutOptimizer().slotSwaps(data, request(), shown, Slot.AMMO);
+		List<Result> swaps = new Optimizer().slotSwaps(data, request(), shown, Slot.AMMO);
 		assertFalse(swaps.isEmpty(), "the arrows are swaps for an empty quiver");
 		for (Result swap : swaps) assertNotNull(swap.getKit().get(Slot.AMMO), "no swap leaves the slot empty");
 	}

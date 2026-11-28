@@ -63,7 +63,7 @@ class QuiverAmmoTest {
 		Result base = new Calc().calculate(request, start);
 		assertNotNull(base);
 
-		Result filled = new LoadoutOptimizer().fillDpsNeutralSlots(data, request, base);
+		Result filled = new Optimizer().fillDpsNeutralSlots(data, request, base);
 		Gear carried = filled.getKit().getQuiverAmmo();
 		assertNotNull(carried, "the arrows must ride the quiver");
 		assertEquals("Amethyst arrow", carried.getName());
@@ -90,7 +90,7 @@ class QuiverAmmoTest {
 		Result base = new Calc().calculate(request, start);
 		assertNotNull(base);
 
-		Result moved = new LoadoutOptimizer().relocateQuiverAmmo(data, request, base);
+		Result moved = new Optimizer().relocateQuiverAmmo(data, request, base);
 		assertEquals("Amethyst arrow", moved.getKit().getQuiverAmmo().getName(),
 			"the arrows must ride the quiver");
 		Gear slot = moved.getKit().get(Slot.AMMO);
@@ -107,9 +107,9 @@ class QuiverAmmoTest {
 		Req request = req();
 		Kit plain = worn("twisted bow", "dragon arrow", "ava's assembler");
 		Result base = new Calc().calculate(request, plain);
-		Result moved = new LoadoutOptimizer().relocateQuiverAmmo(data, request, base);
+		Result moved = new Optimizer().relocateQuiverAmmo(data, request, base);
 		assertSame(base, moved, "no quiver, no change - same object back");
-		assertNull(new LoadoutOptimizer().relocateQuiverAmmo(data, request, null));
+		assertNull(new Optimizer().relocateQuiverAmmo(data, request, null));
 	}
 
 	@Test
@@ -149,6 +149,38 @@ class QuiverAmmoTest {
 		assertEquals(base.getDps(), reShown.getDps(), 1e-9,
 			"the +20 accuracy must survive the relocation");
 		assertEquals(base.getAccuracy(), reShown.getAccuracy(), 1e-9);
+	}
+
+	@Test
+	@DisplayName("arrows in the ammo slot fire in place of the quiver's: the two are never added together")
+	void slotArrowsFireAlone() {
+		// Field report 2026-11-27 (Cerberus, a twisted bow: "the ranged setup
+		// shows 12.17 instead of the 14.61"): the slot strip tried broad arrows
+		// in the ammo slot beside a quiver of seeking dragon arrows, both
+		// counted - max hit 101 where one stack of arrows gives 84 - and the
+		// set adopted the step. Arrows the bow can fire in the ammo slot are
+		// the ones that fire; the quiver's stay in the quiver.
+		Req request = req();
+		Kit quiver = worn("twisted bow", null, "blessed dizana's quiver").withQuiverAmmo(byName("seeking dragon arrow"));
+		Result carried = new Calc().calculate(request, quiver);
+		Result both = new Calc().calculate(request, quiver.with(Slot.AMMO, byName("broad arrows")));
+		Result broad = new Calc().calculate(request, worn("twisted bow", "broad arrows", "blessed dizana's quiver"));
+		assertEquals(broad.getMaxHit(), both.getMaxHit(), "the slot's broad arrows fire alone");
+		assertEquals(broad.getDps(), both.getDps(), 1e-9);
+		assertTrue(both.getMaxHit() < carried.getMaxHit(), "weaker arrows in the slot are a step down, never up: "
+			+ both.getMaxHit() + " vs " + carried.getMaxHit());
+	}
+
+	@Test
+	@DisplayName("a blessing in the ammo slot costs the quiver's seeking arrows nothing: their minimum hit still counts")
+	void blessingKeepsSeekingMinimumHit() {
+		Req request = req();
+		Kit quiver = worn("twisted bow", null, "blessed dizana's quiver").withQuiverAmmo(byName("seeking dragon arrow"));
+		Result bare = new Calc().calculate(request, quiver);
+		Result blessed = new Calc().calculate(request, quiver.with(Slot.AMMO, byName("rada's blessing 4")));
+		assertEquals(bare.getDps(), blessed.getDps(), 1e-9, "the blessing is not what fires");
+		assertTrue(blessed.countedBonuses.stream().anyMatch(line -> line.startsWith("seeking arrows")),
+			"counted: " + blessed.countedBonuses);
 	}
 
 	@Test

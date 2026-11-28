@@ -27,7 +27,7 @@ class FreeBisTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Service.RosterResult> out = new AtomicReference<>();
 			ServiceCalls.bestPerStyleAcross(service, mobs, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, Owned.EMPTY, 0, false, false, "", Collections.emptyMap(), -1,
+				Profile.MAXED, Owned.EMPTY, 0, false, false, "", Collections.emptyMap(), -1,
 				Req.RISK_GP, false, false, Collections.emptySet(), 0, bench,
 				Collections.emptyMap(), null, Collections.emptySet(), r -> {
 					out.set(r);
@@ -55,8 +55,8 @@ class FreeBisTest {
 			Map<String, Double> bis = new TreeMap<>();
 			for (int i = 0; i < r.mobs.size(); i++) {
 				for (var e : r.pm.get(i).entrySet()) {
-					if (e.getValue().overallBest != null) {
-						bis.put(r.mobs.get(i).label() + " " + e.getKey(), Math.round(e.getValue().overallBest.dps * 1000) / 1000.0);
+					if (e.getValue().overall != null) {
+						bis.put(r.mobs.get(i).label() + " " + e.getKey(), Math.round(e.getValue().overall.dps * 1000) / 1000.0);
 					}
 				}
 			}

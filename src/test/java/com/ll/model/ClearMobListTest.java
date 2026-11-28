@@ -46,7 +46,7 @@ class ClearMobListTest {
 	@DisplayName("clear-mob-list empties the mob's exclusions in one recompute and undo restores every entry")
 	void clearAndUndo() {
 		java.util.concurrent.atomic.AtomicInteger computes = new java.util.concurrent.atomic.AtomicInteger();
-		CommandEngine engine = new CommandEngine(data, new PageState(),
+		Engine engine = new Engine(data, new PageState(),
 			(mob, p, onDone) -> computes.incrementAndGet(), new CompanionLink());
 		ListOps ops = new ListOps();
 		ops.exclusions.add(Map.of("id", 4151, "name", "Abyssal whip", "scope", "ALL"));

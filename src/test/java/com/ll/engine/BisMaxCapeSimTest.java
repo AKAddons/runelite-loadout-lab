@@ -34,7 +34,7 @@ class BisMaxCapeSimTest {
 	}
 
 	private static String capeName(Service.Pick result) {
-		Gear cape = result.overallBest.getKit().get(Slot.CAPE);
+		Gear cape = result.overall.getKit().get(Slot.CAPE);
 		return cape == null ? "none" : cape.getNorm();
 	}
 
@@ -48,20 +48,20 @@ class BisMaxCapeSimTest {
 			levels.put(skill, 99);
 		}
 		Owned owned = new Owned(Map.of(4151, 1), true);
-		assertCeilingCapes(new RequirementProfile(levels, RequirementProfile.MAXED.getCq())
+		assertCeilingCapes(new Profile(levels, Profile.MAXED.getCq())
 			.waiving(MaxCapeSims.ids(data, owned::owns)), owned, true);
 	}
 
 	@Test
 	@DisplayName("a maxed account owning nothing, no sim: Best in game wears the combo max capes too")
 	void maxedCeilingWearsComboCapes() throws Exception {
-		assertCeilingCapes(RequirementProfile.MAXED, new Owned(Map.of(4151, 1), true), false);
+		assertCeilingCapes(Profile.MAXED, new Owned(Map.of(4151, 1), true), false);
 	}
 
-	private static void assertCeilingCapes(RequirementProfile profile, Owned owned, boolean simMaxCape)
+	private static void assertCeilingCapes(Profile profile, Owned owned, boolean simMaxCape)
 		throws Exception {
 		Mob elf = data.searchMonsters("elf warrior", 1).get(0);
-		RequirementProfile simmed = profile;
+		Profile sim = profile;
 		ComputeParams p = new ComputeParams();
 		p.simMaxCape = simMaxCape;
 		Service service = new Service(data);
@@ -69,7 +69,7 @@ class BisMaxCapeSimTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			service.bestPerStyle(elf, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				simmed, owned, 1, p, Collections.emptyMap(), Collections.emptySet(),
+				sim, owned, 1, p, Collections.emptyMap(), Collections.emptySet(),
 				Collections.emptyMap(), null, 0, Collections.<Integer>emptySet(), result -> {
 					out.set(result);
 					done.countDown();

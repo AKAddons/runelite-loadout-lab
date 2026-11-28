@@ -7,7 +7,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.PrayerBonuses;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -59,7 +59,7 @@ public class DeathChargeTest {
 		Req base = new Req(dummy, Style.MELEE,
 			Levels.MAXED, PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		Assert.assertEquals(0, base.getDeathCharge());
 		Req on = base.withDeathCharge(2);
 		Assert.assertEquals(2, on.getDeathCharge());

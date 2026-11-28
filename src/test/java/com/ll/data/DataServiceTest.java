@@ -23,7 +23,7 @@ public class DataServiceTest {
 	public void monsterOffensiveSheetIsParsed() {
 		Tables data = new DataService().load();
 		Mob graardor = data.searchMonsters("general graardor", 1).get(0);
-		MonsterOffence off = graardor.getOffence();
+		Offence off = graardor.getOffence();
 		Assert.assertEquals(280, off.getAttackLevel());
 		Assert.assertEquals(350, off.getStrengthLevel());
 		Assert.assertEquals(120, off.getAttackBonus());

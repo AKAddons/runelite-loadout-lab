@@ -40,7 +40,7 @@ class WildyPouchTest {
 		// land case uses Graardor - a Callisto trip cannot be a land trip.
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			link);
@@ -84,16 +84,16 @@ class WildyPouchTest {
 	@Test
 	@DisplayName("the carried kit joins the lost/kept lists by fate")
 	void carriedKitFates() {
-		Map<String, List<String>> fates = CommandEngine.wildyCarriedFates(
+		Map<String, List<String>> fates = Engine.wildyCarriedFates(
 			27509, true, List.of("Anglerfish", "Super restore"), true);
 		assertEquals(List.of("Divine rune pouch (locked - kept)", "Magic cape (kept)"),
 			fates.get("kept"));
 		assertEquals(List.of("Trip runes (lost)", "Anglerfish (lost)", "Super restore (lost)"),
 			fates.get("lost"));
 		assertEquals(List.of("Rune pouch (locked - kept)"),
-			CommandEngine.wildyCarriedFates(24416, false, List.of(), false).get("kept"));
+			Engine.wildyCarriedFates(24416, false, List.of(), false).get("kept"));
 		// No pouch, no cape, no casts, no supplies: nothing to say.
-		Map<String, List<String>> none = CommandEngine.wildyCarriedFates(-1, false, List.of(), false);
+		Map<String, List<String>> none = Engine.wildyCarriedFates(-1, false, List.of(), false);
 		assertTrue(none.get("kept").isEmpty() && none.get("lost").isEmpty());
 	}
 }

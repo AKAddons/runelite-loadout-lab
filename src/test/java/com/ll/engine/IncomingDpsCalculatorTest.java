@@ -2,8 +2,8 @@ package com.ll.engine;
 
 import com.ll.data.Gear;
 import com.ll.data.Slot;
-import com.ll.data.MonsterDefences;
-import com.ll.data.MonsterOffence;
+import com.ll.data.Defences;
+import com.ll.data.Offence;
 import com.ll.data.Mob;
 import com.ll.data.Stats;
 import java.util.Arrays;
@@ -14,14 +14,14 @@ import org.junit.Test;
 
 public class IncomingDpsCalculatorTest {
 	/** Graardor-shaped melee stats: atk 280 (+120), str 350 (+43), 6t. */
-	private static MonsterOffence offence(List<String> styles) {
-		return new MonsterOffence(280, 350, 350, 80,
+	private static Offence offence(List<String> styles) {
+		return new Offence(280, 350, 350, 80,
 			120, 43, 100, 40, 0, 0, 6, styles);
 	}
 
 	private static Mob monster(List<String> styles) {
 		return new Mob(1, "Test Boss", "", 600, 255, 4, 250, 80, 0,
-			MonsterDefences.ZERO, offence(styles),
+			Defences.ZERO, offence(styles),
 			java.util.Collections.emptyList(), false, "", 0);
 	}
 
@@ -98,7 +98,7 @@ public class IncomingDpsCalculatorTest {
 			armour(200, 180, 210, 40, 150),
 			armour(-20, 300, 5, 120, 60),
 		};
-		Incoming.Prepared prepared = new Incoming.Prepared(sheet, BossIncomingOverrides.overridesFor(sheet), 82, 91, 0);
+		Incoming.Prepared prepared = new Incoming.Prepared(sheet, BossOverrides.overridesFor(sheet), 82, 91, 0);
 		for (Kit kit : armours) {
 			Incoming.Taken full = Incoming.calculate(sheet, kit, 82, 91, 0);
 			Assert.assertEquals(full.tot, prepared.tot(kit), 0.0);
@@ -110,7 +110,7 @@ public class IncomingDpsCalculatorTest {
 		com.ll.data.Tables data = new com.ll.data.DataService().load();
 		for (String name : new String[]{"Callisto", "Zulrah", "Corporeal Beast"}) {
 			Mob boss = data.searchMonsters(name, 1).get(0);
-			Incoming.Prepared prepared = new Incoming.Prepared(boss, BossIncomingOverrides.overridesFor(boss), 85, 89, 0);
+			Incoming.Prepared prepared = new Incoming.Prepared(boss, BossOverrides.overridesFor(boss), 85, 89, 0);
 			for (Kit kit : new Kit[]{
 				armour(0, 0, 0, 0, 0), armour(220, 240, 230, 80, 200)}) {
 				Incoming.Taken full = Incoming.calculate(boss, kit, 85, 89, 0);
@@ -127,7 +127,7 @@ public class IncomingDpsCalculatorTest {
 		com.ll.data.Tables data = new com.ll.data.DataService().load();
 		Kit[] armours = {armour(0, 0, 0, 0, 0), armour(220, 240, 230, 80, 200)};
 		for (Mob mob : data.getMonsters()) {
-			Incoming.Prepared prepared = new Incoming.Prepared(mob, BossIncomingOverrides.overridesFor(mob), 85, 89, 0);
+			Incoming.Prepared prepared = new Incoming.Prepared(mob, BossOverrides.overridesFor(mob), 85, 89, 0);
 			for (Kit kit : armours) {
 				Incoming.Taken full = Incoming.calculate(mob, kit, 85, 89, 0);
 				Assert.assertEquals(mob.getName() + " " + mob.getVersion(),

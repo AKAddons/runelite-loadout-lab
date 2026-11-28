@@ -13,7 +13,7 @@ import com.ll.engine.Owned;
 public class SpellRunes {
 static final Map<String, Integer> RUNE_ITEMS = new LinkedHashMap<>();
 // Sunfire rune (gameval ItemID.SUNFIRERUNE).
-public static final int SUNFIRE_RUNE = 28929;
+public static final int SUNFIRE = 28929;
 static final Map<String, Map<String, Integer>> BY_SPELL = new LinkedHashMap<>();
 
 static class Root {
@@ -90,7 +90,7 @@ public static List<Map> withSunfire(List<Map> runes) {
     for (Map rune : runes) {
         if (fire != null && fire.equals(rune.get("id"))) {
             Map swap = new LinkedHashMap<>(rune);
-            swap.put("id", SUNFIRE_RUNE);
+            swap.put("id", SUNFIRE);
             swap.put("name", "Sunfire rune");
             out.add(swap);
         } else out.add(rune);
@@ -120,7 +120,7 @@ static {
 // A rune the pouch holds - a basic, combination or sunfire rune; never a
 // seed box or a slayer item riding the utility list (ISS-01M5VH8H5MBRK0BFA6B8E68Z7T).
 public static boolean isRune(int id) {
-    return RUNE_ITEMS.containsValue(id) || id == SUNFIRE_RUNE || Arrays.stream(comboRuneIds()).anyMatch(c -> c == id);
+    return RUNE_ITEMS.containsValue(id) || id == SUNFIRE || Arrays.stream(comboRuneIds()).anyMatch(c -> c == id);
 }
 
 public static int[] comboRuneIds() {

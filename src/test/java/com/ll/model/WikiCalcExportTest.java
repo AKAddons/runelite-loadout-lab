@@ -34,7 +34,7 @@ class WikiCalcExportTest {
 
 	private static Mob exported(String query, int invocation) throws Exception {
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state,
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CaptureLink());

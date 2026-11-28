@@ -50,7 +50,7 @@ class RevenantConditionalsTest {
 		return new Req(monster, style, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	@Test
@@ -117,9 +117,9 @@ class RevenantConditionalsTest {
 			861, 1, 21326, 100, 7462, 1, 21816, 1), true);
 		Req base = new Req(revDemon, Style.RANGED,
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null, 0,
-			CandidateMode.OWNED_ONLY, true, false, owned, RequirementProfile.MAXED, 1);
+			CandidateMode.OWNED_ONLY, true, false, owned, Profile.MAXED, 1);
 
-		Gear dpsHands = new LoadoutOptimizer()
+		Gear dpsHands = new Optimizer()
 			.optimize(data, base)
 			.get(0).getKit().get(Slot.HANDS);
 		assertNotNull(dpsHands);

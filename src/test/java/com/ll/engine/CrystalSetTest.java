@@ -83,7 +83,7 @@ public class CrystalSetTest {
 			graardor, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, false,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 		Result bare = calc(data, request, "Blade of saeldor", null, null);
 		Result withSet = calc(data, request, "Blade of saeldor", null,
 			new String[]{"Crystal helm", "Crystal body", "Crystal legs"});
@@ -122,7 +122,7 @@ public class CrystalSetTest {
 			graardor, Style.RANGED, Levels.MAXED,
 			PrayerBonuses.NONE, null, 0,
 			CandidateMode.ALL_STANDARD, true, onTask,
-			Owned.EMPTY, RequirementProfile.MAXED, 1);
+			Owned.EMPTY, Profile.MAXED, 1);
 	}
 
 	private static Result calc(Tables data, Req request,

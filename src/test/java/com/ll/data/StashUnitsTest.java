@@ -10,7 +10,7 @@ class StashUnitsTest {
 	@Test
 	@DisplayName("the vendored STASH table loads with every unit and positive item ids")
 	void tableLoads() {
-		StashUnits units = StashUnits.load();
+		Stash units = Stash.load();
 		assertTrue(units.size() >= 100, "expected 100+ STASH units, got " + units.size());
 
 		int[] warriors = units.itemsFor("Warriors' Guild bank");
@@ -24,7 +24,7 @@ class StashUnitsTest {
 	@Test
 	@DisplayName("the two Warriors' Guild bank units stay distinct across tiers")
 	void warriorsGuildTiersAreDistinct() {
-		StashUnits units = StashUnits.load();
+		Stash units = Stash.load();
 		assertNotNull(units.itemsFor("Warriors' Guild bank"));
 		assertNotNull(units.itemsFor("Warriors' Guild bank (master)"));
 		assertNotEquals(
@@ -36,42 +36,42 @@ class StashUnitsTest {
 	@Test
 	@DisplayName("a unit is filled only when its text cell is followed by two sprites")
 	void chartStateMachine() {
-		List<StashUnits.Cell> cells = List.of(
-			new StashUnits.Cell(StashUnits.TEXT_CELL, "Filled unit"),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""),
-			new StashUnits.Cell(StashUnits.TEXT_CELL, "Built only"),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""),
-			new StashUnits.Cell(StashUnits.TEXT_CELL, "Unbuilt"),
-			new StashUnits.Cell(StashUnits.TEXT_CELL, "Trailing filled"),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""));
+		List<Stash.Cell> cells = List.of(
+			new Stash.Cell(Stash.TEXT_CELL, "Filled unit"),
+			new Stash.Cell(Stash.SPRITE_CELL, ""),
+			new Stash.Cell(Stash.SPRITE_CELL, ""),
+			new Stash.Cell(Stash.TEXT_CELL, "Built only"),
+			new Stash.Cell(Stash.SPRITE_CELL, ""),
+			new Stash.Cell(Stash.TEXT_CELL, "Unbuilt"),
+			new Stash.Cell(Stash.TEXT_CELL, "Trailing filled"),
+			new Stash.Cell(Stash.SPRITE_CELL, ""),
+			new Stash.Cell(Stash.SPRITE_CELL, ""));
 
 		assertEquals(List.of("Filled unit", "Trailing filled"),
-			StashUnits.filledNames(cells, false));
+			Stash.filledNames(cells, false));
 	}
 
 	@Test
 	@DisplayName("a leading sprite with no unit yet is ignored")
 	void leadingSpriteIsIgnored() {
-		List<StashUnits.Cell> cells = List.of(
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""),
-			new StashUnits.Cell(StashUnits.TEXT_CELL, "Unit"),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""));
-		assertTrue(StashUnits.filledNames(cells, false).isEmpty());
+		List<Stash.Cell> cells = List.of(
+			new Stash.Cell(Stash.SPRITE_CELL, ""),
+			new Stash.Cell(Stash.TEXT_CELL, "Unit"),
+			new Stash.Cell(Stash.SPRITE_CELL, ""));
+		assertTrue(Stash.filledNames(cells, false).isEmpty());
 	}
 
 	@Test
 	@DisplayName("the master tier renames the Warriors' Guild bank chart text")
 	void masterTierRename() {
-		List<StashUnits.Cell> cells = List.of(
-			new StashUnits.Cell(StashUnits.TEXT_CELL, "Warriors' Guild bank"),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""),
-			new StashUnits.Cell(StashUnits.SPRITE_CELL, ""));
+		List<Stash.Cell> cells = List.of(
+			new Stash.Cell(Stash.TEXT_CELL, "Warriors' Guild bank"),
+			new Stash.Cell(Stash.SPRITE_CELL, ""),
+			new Stash.Cell(Stash.SPRITE_CELL, ""));
 
 		assertEquals(List.of("Warriors' Guild bank (master)"),
-			StashUnits.filledNames(cells, true));
+			Stash.filledNames(cells, true));
 		assertEquals(List.of("Warriors' Guild bank"),
-			StashUnits.filledNames(cells, false));
+			Stash.filledNames(cells, false));
 	}
 }

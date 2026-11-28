@@ -352,7 +352,11 @@ single set that needs nothing carried - more room for food and loot on a
 long trip. The special-attack weapon occupies a swap slot whenever it
 differs from the worn weapon, so the spec is never free bag space. When
 the main weapon is two-handed and the spec weapon is not, a second slot
-brings the best offhand (a defender, say) for the switch.
+brings the best offhand (a defender, say) for the switch. When the
+budget is full and a set's own piece adds nothing to it (boots with no
+stats, say), the piece another set needs is worn there by every set: a
+mage with no magic boots wears the melee set's dragon boots, and the
+switch that frees goes to the next best swap.
 
 ![Inventory budget](img/inventory-budget.png)
 
@@ -607,10 +611,10 @@ once and the contents count as owned from then on:
   Watson's house) once. Every filled unit across all tiers counts its
   stored items as owned in that single read - no visiting each unit.
 - **POH costume room**: open a costume storage (armour case, wardrobe,
-  treasure chest, cape rack) in your house once. Ultimate Ironmen: turn
-  on **Full costume sets only** (settings, Defaults section) and a
-  stored piece counts only when you own every piece of its set - you
-  cannot take one out before the whole set has been deposited. Pieces
+  treasure chest, cape rack) in your house once. On an Ultimate Ironman
+  a stored piece counts only when you own every piece of its set - you
+  cannot take one out before the whole set has been deposited. There is
+  no setting: the plugin sees the account type when you log in. Pieces
   that fill the same slot stand in for each other (platelegs or
   plateskirt, a trimmed or untrimmed cape), and items stored on their
   own (blessed d'hide boots, a void helm) always count.

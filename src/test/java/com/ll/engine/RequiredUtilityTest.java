@@ -25,7 +25,7 @@ public class RequiredUtilityTest {
 	}
 
 	private static Result best(Req request) {
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		Result result = optimizer.optimize(data, request).get(0);
 		result = optimizer.fillDpsNeutralSlots(data, request, result);
 		return optimizer.ensureRequiredUtility(data, request, result);

@@ -44,7 +44,7 @@ class ShortestPathLinkTest {
 	private static boolean[] card(String query, boolean available, List<String> walked) {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state, (m, p, onDone) -> {
+		Engine engine = new Engine(data, state, (m, p, onDone) -> {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setPathLink(() -> available, walked::add);

@@ -11,7 +11,7 @@ import com.ll.engine.Result;
 import com.ll.engine.Req;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import com.ll.optimizer.Service;
 import java.util.Collections;
 import java.util.List;
@@ -143,8 +143,8 @@ public final class RosterGolden {
 					sb.append(' ').append(carried.label()).append(',');
 				}
 				sb.append('\n');
-				if (result.overallBest != null) {
-					sb.append(String.format("      game best: %.4f%n", result.overallBest.getDps()));
+				if (result.overall != null) {
+					sb.append(String.format("      game best: %.4f%n", result.overall.getDps()));
 				}
 			}
 		}

@@ -7,7 +7,7 @@ import com.ll.engine.Style;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -62,12 +62,12 @@ public class OptimizerServiceTest {
 			java.util.concurrent.atomic.AtomicInteger staleDelivered = new java.util.concurrent.atomic.AtomicInteger();
 			// Stale request (off-task), immediately superseded by the toggle.
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, graardor, Levels.MAXED, Levels.MAXED,
-				com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
+				com.ll.engine.Prayers.ALL, Profile.MAXED,
 				new Owned(owned, true), owned.hashCode(), false, false, "",
 				java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> staleDelivered.incrementAndGet());
 			// The toggle: same monster, on-task, fired before the stale run ends.
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, graardor, Levels.MAXED, Levels.MAXED,
-				com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
+				com.ll.engine.Prayers.ALL, Profile.MAXED,
 				new Owned(owned, true), owned.hashCode(), false, true, "",
 				java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> fresh.countDown());
 			Assert.assertTrue(fresh.await(120, TimeUnit.SECONDS));
@@ -81,7 +81,7 @@ public class OptimizerServiceTest {
 		Map<Integer, Integer> owned) throws Exception {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
-		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED, com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
+		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED, com.ll.engine.Prayers.ALL, Profile.MAXED,
 			new Owned(owned, true), owned.hashCode(), false, false, "", java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> {
 				out.set(results);
 				done.countDown();
@@ -131,7 +131,7 @@ public class OptimizerServiceTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
-			com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
+			com.ll.engine.Prayers.ALL, Profile.MAXED,
 			new Owned(owned, true), 1, false, false, "",
 			java.util.Collections.emptySet(), -1, Req.RISK_GP,
 			false, java.util.Collections.emptySet(), 0, 			pins, null, results -> {
@@ -188,7 +188,7 @@ public class OptimizerServiceTest {
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 		com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
-			com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
+			com.ll.engine.Prayers.ALL, Profile.MAXED,
 			new Owned(owned, true), 1, false, false, "",
 			excludedByStyle, -1, Req.RISK_GP,
 			false, false, java.util.Collections.emptySet(), 0, 			java.util.Collections.emptyMap(), null, java.util.Collections.emptySet(), results -> {
@@ -216,7 +216,7 @@ public class OptimizerServiceTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED,
-				com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
+				com.ll.engine.Prayers.ALL, Profile.MAXED,
 				new Owned(owned, true), 1, false, false, "",
 				java.util.Collections.emptySet(), -1,
 				Req.RISK_GP,
@@ -250,7 +250,7 @@ public class OptimizerServiceTest {
 		try {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
-			com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED, com.ll.engine.Prayers.ALL, RequirementProfile.MAXED,
+			com.ll.optimizer.ServiceCalls.bestPerStyle(service, monster, Levels.MAXED, Levels.MAXED, com.ll.engine.Prayers.ALL, Profile.MAXED,
 				new Owned(owned, true), 1, false, false, "", java.util.Collections.emptySet(), -1, Req.RISK_GP, false, java.util.Collections.emptySet(), 0, results -> {
 					out.set(results);
 					done.countDown();

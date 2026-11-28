@@ -24,8 +24,8 @@ class OnTaskSeedTest {
 		data = new DataService().load();
 	}
 
-	private static CommandEngine engine(PageState state) {
-		CommandEngine engine = new CommandEngine(data, state,
+	private static Engine engine(PageState state) {
+		Engine engine = new Engine(data, state,
 			(mob, p, onDone) -> {
 			},
 			new CompanionLink());
@@ -43,7 +43,7 @@ class OnTaskSeedTest {
 	@DisplayName("a slayer monster seeds On task on; a non-slayer mob after it seeds it off")
 	void slayerMonsterSeedsOn() {
 		PageState state = new PageState();
-		CommandEngine engine = engine(state);
+		Engine engine = engine(state);
 		Mob demon = mob("abyssal demon", "Abyssal demon");
 		Mob orca = mob("orca", "Orca");
 		assertTrue(demon.isSlayerMonster(), "fixture: the demon is a slayer monster");
@@ -58,7 +58,7 @@ class OnTaskSeedTest {
 	@DisplayName("a task-only boss is on task and a raid is never on task")
 	void taskOnlyAndRaid() {
 		PageState state = new PageState();
-		CommandEngine engine = engine(state);
+		Engine engine = engine(state);
 		Mob sire = mob("abyssal sire", "Abyssal Sire");
 		engine.execute("select", Map.of("id", sire.getId()));
 		assertEquals(true, state.pn().get("onTask"));

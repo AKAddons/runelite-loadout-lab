@@ -37,7 +37,7 @@ class StatSimTest {
 			.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 	}
 
-	private static RequirementProfile profile(int attack) {
+	private static Profile profile(int attack) {
 		Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
 		levels.put(Skill.ATTACK, attack);
 		levels.put(Skill.STRENGTH, 70);
@@ -46,17 +46,17 @@ class StatSimTest {
 		levels.put(Skill.MAGIC, 85);
 		levels.put(Skill.PRAYER, 60);
 		levels.put(Skill.HITPOINTS, 80);
-		return new RequirementProfile(levels, Set.of());
+		return new Profile(levels, Set.of());
 	}
 
 	@Test
 	@DisplayName("a sim of 99 Attack over 70/70/70/80/85/60/80 keeps the other six; zero means your own")
 	void aSimReplacesOnlyTheLevelsItNames() {
 		Levels mine = new Levels(70, 70, 70, 80, 85, 60, 80);
-		Levels simmed = mine.overridden(new int[]{99, 0, 0, 0, 0, 0, 0});
-		assertEquals(99, simmed.getAttack());
-		assertEquals(70, simmed.getStrength());
-		assertEquals(80, simmed.getHitpoints());
+		Levels sim = mine.overridden(new int[]{99, 0, 0, 0, 0, 0, 0});
+		assertEquals(99, sim.getAttack());
+		assertEquals(70, sim.getStrength());
+		assertEquals(80, sim.getHitpoints());
 		assertEquals(mine.toString(), mine.overridden(null).toString(), "no sim: your own levels");
 		assertEquals(50, mine.overridden(new int[]{0, 0, 0, 0, 0, 0, 50}).getHitpoints(), "lower works too");
 	}
@@ -65,7 +65,7 @@ class StatSimTest {
 	@DisplayName("the requirement profile follows the sim: 60 Attack cannot wear the fang, simmed to 99 it can, back to 60 it cannot")
 	void gearFollowsTheSim() {
 		Gear fang = item("osmumten's fang");
-		RequirementProfile sixty = profile(60);
+		Profile sixty = profile(60);
 		assertFalse(sixty.canEquip(fang.getRequirements()));
 		Levels ninetyNine = Levels.from(sixty).overridden(new int[]{99, 0, 0, 0, 0, 0, 0});
 		assertTrue(sixty.withLevels(ninetyNine).canEquip(fang.getRequirements()), "99 Attack admits the fang");

@@ -54,7 +54,7 @@ class UnpinRoundTripTest {
 		ConfigManager cfg = InMemoryConfigManager.create();
 		MonsterProfileStore store = new MonsterProfileStore(cfg, new Gson());
 		store.loadScope("std.1");
-		CommandEngine engine = new CommandEngine(data, new PageState(), (mob, p, onDone) -> {
+		Engine engine = new Engine(data, new PageState(), (mob, p, onDone) -> {
 		}, new CompanionLink());
 		engine.setStoreOps(wired(store));
 		Mob araxxor = data.searchMonsters("araxxor", 1).get(0);
@@ -93,7 +93,7 @@ class UnpinRoundTripTest {
 	void unpinRemovesThePin() {
 		MonsterProfileStore store = new MonsterProfileStore(InMemoryConfigManager.create(), new Gson());
 		store.loadScope("std.1");
-		CommandEngine engine = new CommandEngine(data, new PageState(), (mob, p, onDone) -> {
+		Engine engine = new Engine(data, new PageState(), (mob, p, onDone) -> {
 		}, new CompanionLink());
 		engine.setStoreOps(wired(store));
 		engine.setOwnedCheck(id -> true);
@@ -114,7 +114,7 @@ class UnpinRoundTripTest {
 		MonsterProfileStore store = new MonsterProfileStore(InMemoryConfigManager.create(), new Gson());
 		store.loadScope("std.1");
 		PageState state = new PageState();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, new CompanionLink());
 		engine.setStoreOps(wired(store));
 		engine.setOwnedCheck(id -> true);

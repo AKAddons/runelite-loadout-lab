@@ -60,7 +60,7 @@ class CaChipsTest {
         AtomicReference<ComputeParams> last = new AtomicReference<>();
         PageState state = new PageState();
         Link link = new Link();
-        CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+        Engine engine = new Engine(data, state, (mob, p, onDone) -> {
             computes.incrementAndGet();
             last.set(p);
         }, link);
@@ -98,9 +98,9 @@ class CaChipsTest {
     private static List<Result> best(String monster, Style style, Rules rules) {
         Req request = new Req(mob(monster), style, Levels.MAXED,
             PrayerBonuses.bestAvailable(Levels.MAXED, new Prayers(true, true, true, true, true)),
-            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, RequirementProfile.MAXED, 3)
+            null, 0, CandidateMode.ALL_STANDARD, true, false, Owned.EMPTY, Profile.MAXED, 3)
             .withSetRules(rules);
-        return new LoadoutOptimizer().optimize(data, request);
+        return new Optimizer().optimize(data, request);
     }
 
     @Test

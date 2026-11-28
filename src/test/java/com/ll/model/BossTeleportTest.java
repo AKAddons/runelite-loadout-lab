@@ -31,6 +31,8 @@ class BossTeleportTest {
 	private static final int ARDEAGLAIS = 34033;
 	private static final int PASSAGE_5 = 21146;
 	private static final int DRAKANS_MEDALLION = 22400;
+	private static final int SKILLS_NECKLACE_6 = 11968;
+	private static final int SEED_OF_GROWTH = 34813;   // gameval ItemID.ANL_SEED_OF_GROWTH
 	private static Tables data;
 
 	@BeforeAll
@@ -52,7 +54,7 @@ class BossTeleportTest {
 		Map<String, String> defaults, IntPredicate unlocked) {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state, (m, p, onDone) -> {
+		Engine engine = new Engine(data, state, (m, p, onDone) -> {
 		}, link);
 		engine.setStoreOps(new TestStoreOps());
 		engine.setOwnedCheck(owns);
@@ -113,6 +115,16 @@ class BossTeleportTest {
 			Map.of(CATEGORY, "DETECT_BEST"), v -> false);
 		assertEquals(1, nodes.size(), "one amulet for the pair");
 		assertEquals(GIANTSOUL, itemId(nodes.get(0)));
+	}
+
+	@Test
+	@DisplayName("Hespori packs the skills necklace, else a seed of growth (A New Leaf, 2026-11-18); its menu lists both, the reusable necklace first")
+	void hesporiTeleports() {
+		assertEquals(SKILLS_NECKLACE_6, itemId(teleports("hespori", id -> id == SKILLS_NECKLACE_6 || id == SEED_OF_GROWTH).get(0)));
+		assertEquals(SEED_OF_GROWTH, itemId(teleports("hespori", id -> id == SEED_OF_GROWTH).get(0)));
+		List<?> options = (List<?>) teleports("hespori", id -> id == SEED_OF_GROWTH).get(0).get("options");
+		assertEquals(List.of("SKILLS_NECKLACE", "SEED_OF_GROWTH"),
+			options.stream().map(o -> ((Map<?, ?>) o).get("key")).collect(Collectors.toList()));
 	}
 
 	@Test

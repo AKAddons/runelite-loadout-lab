@@ -8,7 +8,7 @@ import com.ll.engine.Mechanics;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -33,7 +33,7 @@ public class InvocationCacheKeyTest {
 			new AtomicReference<>();
 		ServiceCalls.bestPerStyle(service, monster,
 			Levels.MAXED, Levels.MAXED, Prayers.ALL,
-			RequirementProfile.MAXED, Owned.EMPTY, 1,
+			Profile.MAXED, Owned.EMPTY, 1,
 			false, false, "", new EnumMap<>(Style.class), -1,
 			com.ll.engine.Req.RISK_GP,
 			false, false, Collections.emptySet(), 0,
@@ -52,9 +52,9 @@ public class InvocationCacheKeyTest {
 		Service service = new Service(data);
 		try {
 			double atZero = best(service, Mechanics.atToaInvocation(warden, 0))
-				.get(Style.RANGED).overallBest.getDps();
+				.get(Style.RANGED).overall.getDps();
 			double at300 = best(service, Mechanics.atToaInvocation(warden, 300))
-				.get(Style.RANGED).overallBest.getDps();
+				.get(Style.RANGED).overall.getDps();
 			Assert.assertNotEquals("invocation 300 must not serve the cached"
 					+ " invocation-0 numbers (defence x2.2 has to move the dps)",
 				atZero, at300, 1e-9);

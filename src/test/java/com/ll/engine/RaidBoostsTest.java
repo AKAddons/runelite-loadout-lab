@@ -17,11 +17,11 @@ class RaidBoostsTest {
 	@DisplayName("CoX mobs assume overload (+), ToA mobs smelling salts, outside null")
 	void suppliedBoosts() {
 		Tables data = new DataService().load();
-		assertEquals(BoostProfile.OVERLOAD_PLUS,
+		assertEquals(Boost.OVERLOAD_PLUS,
 			RaidBoosts.suppliedBoost(data.searchMonsters("tekton", 1).get(0)));
-		assertEquals(BoostProfile.OVERLOAD_PLUS,
+		assertEquals(Boost.OVERLOAD_PLUS,
 			RaidBoosts.suppliedBoost(data.searchMonsters("great olm", 1).get(0)));
-		assertEquals(BoostProfile.SMELLING_SALTS,
+		assertEquals(Boost.SMELLING_SALTS,
 			RaidBoosts.suppliedBoost(data.searchMonsters("zebak", 1).get(0)));
 		assertNull(RaidBoosts.suppliedBoost(data.searchMonsters("vorkath", 1).get(0)));
 	}

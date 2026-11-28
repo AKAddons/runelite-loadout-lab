@@ -45,7 +45,7 @@ class OwnedWeaponsSurviveTheCutTest {
 		Map<Integer, Integer> owned = new HashMap<>();
 		List<Gear> staves = new ArrayList<>();
 		for (String name : STAVES) {
-			Gear staff = data.getGearItems(Slot.WEAPON).stream()
+			Gear staff = data.items(Slot.WEAPON).stream()
 				.filter(g -> g.getNorm().equals(name) && g.isStandardGear() && !data.isVariant(g.getId()))
 				.findFirst().orElseThrow(() -> new AssertionError("corpus is missing " + name));
 			owned.put(staff.getId(), 1);
@@ -56,9 +56,9 @@ class OwnedWeaponsSurviveTheCutTest {
 		}
 		Req request = new Req(giant, Style.MAGIC, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0, CandidateMode.OWNED_ONLY, true, false,
-			new Owned(owned, true), RequirementProfile.MAXED, 3);
+			new Owned(owned, true), Profile.MAXED, 3);
 
-		Set<Integer> pool = new LoadoutOptimizer().preparePools(data, request).weapons.stream()
+		Set<Integer> pool = new Optimizer().preparePools(data, request).weapons.stream()
 			.map(Gear::getId).collect(Collectors.toSet());
 		List<String> missing = staves.stream()
 			.filter(s -> !STAT_TWINS.contains(s.getNorm()) && !pool.contains(s.getId()))

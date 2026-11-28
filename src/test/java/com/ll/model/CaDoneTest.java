@@ -38,7 +38,7 @@ class CaDoneTest {
 	void doneFromThePredicate() throws Exception {
 		PageState state = new PageState();
 		CaptureLink link = new CaptureLink();
-		CommandEngine engine = new CommandEngine(data, state, (mob, p, onDone) -> {
+		Engine engine = new Engine(data, state, (mob, p, onDone) -> {
 		}, link);
 		engine.setCaDone(id -> id == 161);
 		Mob kq = data.searchMonsters("kalphite queen", 1).get(0);

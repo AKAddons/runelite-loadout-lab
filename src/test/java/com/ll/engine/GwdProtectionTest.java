@@ -84,7 +84,7 @@ class GwdProtectionTest {
 		Req request = TestRequests.of(graardor, Style.MELEE, Levels.MAXED,
 			PrayerBonuses.bestAvailable(Levels.MAXED, Prayers.ALL), null, 0,
 			CandidateMode.OWNED_ONLY, true, false, owned, 1);
-		LoadoutOptimizer optimizer = new LoadoutOptimizer();
+		Optimizer optimizer = new Optimizer();
 		Result plain = optimizer.fillDpsNeutralSlots(data, request, optimizer.optimize(data, request).get(0));
 		List<String> gods = GwdProtection.godsFor(graardor);
 		Result worn = optimizer.wearGodItems(data, request, plain, gods);
@@ -119,7 +119,7 @@ class GwdProtectionTest {
 			p.maxSwaps = 6;
 			p.gods = List.of("armadyl", "bandos", "saradomin", "zamorak", "zaros");
 			service.bestPerStyle(kree, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, owned, 1, p, Collections.emptyMap(), Collections.emptySet(),
+				Profile.MAXED, owned, 1, p, Collections.emptyMap(), Collections.emptySet(),
 				Collections.emptyMap(), null, 0, Collections.<Integer>emptySet(), result -> {
 					out.set(result);
 					done.countDown();

@@ -48,7 +48,7 @@ class HesporiFastSwapTest {
 			CountDownLatch done = new CountDownLatch(1);
 			AtomicReference<Map<Style, Service.Pick>> out = new AtomicReference<>();
 			service.bestPerStyle(hespori, Levels.MAXED, Levels.MAXED, Prayers.ALL,
-				RequirementProfile.MAXED, new Owned(owned, true), 7, p, Collections.emptyMap(),
+				Profile.MAXED, new Owned(owned, true), 7, p, Collections.emptyMap(),
 				Collections.emptySet(), Collections.emptyMap(), null, 0, Collections.<Integer>emptySet(), r -> {
 					out.set(r);
 					done.countDown();

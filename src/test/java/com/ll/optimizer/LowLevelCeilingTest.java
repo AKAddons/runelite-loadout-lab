@@ -10,7 +10,7 @@ import com.ll.engine.Req;
 import com.ll.engine.Levels;
 import com.ll.engine.Owned;
 import com.ll.engine.Prayers;
-import com.ll.engine.RequirementProfile;
+import com.ll.engine.Profile;
 import net.runelite.api.Skill;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -47,21 +47,21 @@ class LowLevelCeilingTest {
 	}
 
 	/** A fresh account: 10 Attack, nothing trained, every quest unstarted. */
-	private static RequirementProfile freshAccount() {
+	private static Profile freshAccount() {
 		Map<Skill, Integer> levels = new HashMap<>();
 		for (Skill s : Skill.values()) {
 			levels.put(s, 1);
 		}
 		levels.put(Skill.ATTACK, 10);
 		levels.put(Skill.HITPOINTS, 10);
-		return new RequirementProfile(levels, Collections.emptySet());
+		return new Profile(levels, Collections.emptySet());
 	}
 
 	@Test
 	@DisplayName("the BiS ceiling never names gear the player cannot equip")
 	void ceilingRespectsThePlayersRequirements() throws Exception {
 		Mob obor = data.searchMonsters("obor", 1).get(0);
-		RequirementProfile fresh = freshAccount();
+		Profile fresh = freshAccount();
 		Levels levels = new Levels(10, 1, 1, 10, 1, 1, 1);
 
 		Service service = new Service(data);
@@ -84,10 +84,10 @@ class LowLevelCeilingTest {
 
 			Service.Pick melee = out.get().get(Style.MELEE);
 			assertNotNull(melee, "no melee result for Obor");
-			assertNotNull(melee.overallBest, "no game-best set for Obor");
+			assertNotNull(melee.overall, "no game-best set for Obor");
 
 			for (Slot slot : Slot.values()) {
-				Gear worn = melee.overallBest.getKit().get(slot);
+				Gear worn = melee.overall.getKit().get(slot);
 				if (worn == null) {
 					continue;
 				}

@@ -5,7 +5,7 @@ import com.ll.data.Tables;
 import com.ll.data.Mob;
 import com.ll.engine.Style;
 import com.ll.engine.Result;
-import com.ll.engine.LoadoutOptimizer;
+import com.ll.engine.Optimizer;
 import com.ll.engine.Req;
 import com.ll.engine.Owned;
 import com.ll.engine.Levels;
@@ -43,7 +43,7 @@ class WikiCalcLinkTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new Optimizer().optimize(data, request).get(0);
 
 		Map<String, Object> payload = WikiCalcLink.payload(monster, best, -1,
 			"Piety + Divine super combat", Levels.MAXED, Levels.MAXED,
@@ -101,7 +101,7 @@ class WikiCalcLinkTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new Optimizer().optimize(data, request).get(0);
 
 		int dragonDart = 11230;
 		Map<String, Object> payload = WikiCalcLink.payload(monster, best, dragonDart,
@@ -133,7 +133,7 @@ class WikiCalcLinkTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new Optimizer().optimize(data, request).get(0);
 		assertTrue(best.getSpellName() == null || best.getSpellName().isEmpty(),
 			"the magic best vs a cow is a powered staff (no spell)");
 
@@ -159,7 +159,7 @@ class WikiCalcLinkTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new Optimizer().optimize(data, request).get(0);
 		Map<String, Object> payload = WikiCalcLink.payload(duke, best, -1,
 			"Piety + Divine super combat", Levels.MAXED, Levels.MAXED,
 			false, false);
@@ -195,7 +195,7 @@ class WikiCalcLinkTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED),
 			null, 0, com.ll.engine.CandidateMode.ALL_STANDARD, true, false,
 			Owned.EMPTY, 1);
-		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new Optimizer().optimize(data, request).get(0);
 
 		Map<String, Object> payload = WikiCalcLink.payload(at300, best, -1,
 			"Rigour + Divine ranging potion", Levels.MAXED, Levels.MAXED,
@@ -231,7 +231,7 @@ class WikiCalcLinkTest {
 			Levels.MAXED, PrayerBonuses.bestAvailable(Levels.MAXED), null,
 			0, com.ll.engine.CandidateMode.ALL_STANDARD, false, false,
 			Owned.EMPTY, 1);
-		Result best = new LoadoutOptimizer().optimize(data, request).get(0);
+		Result best = new Optimizer().optimize(data, request).get(0);
 
 		Map<String, Object> payload = WikiCalcLink.payload(drained, best, -1,
 			"Piety", Levels.MAXED, Levels.MAXED, false, false);

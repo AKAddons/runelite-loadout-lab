@@ -198,7 +198,7 @@ public Gear getGear(int id) { return gearById.get(id); }
 
 
 // The corpus items for one equip slot, in getGearItems() order.
-public List<Gear> getGearItems(Slot slot) { return gearBySlot.get(slot); }
+public List<Gear> items(Slot slot) { return gearBySlot.get(slot); }
 
 
 }
