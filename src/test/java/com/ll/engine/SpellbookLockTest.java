@@ -47,11 +47,13 @@ public class SpellbookLockTest {
 	}
 
 	@Test
-	public void purgingStaffAutocastsAncientsAndNoSpellMeansNoResult() {
+	public void anAncientLockGivesARealBarrageOrNoResult() {
 		Mob graardor = data().searchMonsters("general graardor", 1).get(0);
 		java.util.Map<Integer, Integer> owned = new java.util.HashMap<>();
-		data().getGearItems().stream().filter(g -> g.getName().equalsIgnoreCase("Purging staff"))
-			.findFirst().ifPresent(g -> owned.put(g.getId(), 1));
+		// The Purging staff cannot autocast Ancients (wiki, 2026-11-29; the
+		// July fix said it could), the Kodai wand can.
+		data().getGearItems().stream().filter(g -> g.getName().equalsIgnoreCase("Purging staff") || g.getName().equalsIgnoreCase("Kodai wand"))
+			.forEach(g -> owned.put(g.getId(), 1));
 		// Premium runes: the rune-ownership gate (0.4.1) would otherwise
 		// drop the blood/death spells and shift the arithmetic this test
 		// pins - rune poverty has its own net (SpellRuneWiringTest).
@@ -66,11 +68,14 @@ public class SpellbookLockTest {
 			new Owned(owned, true), Profile.MAXED, 1)
 			.withSpellbookLock("ancient");
 		List<Result> results = new Optimizer().optimize(data(), ancientLock);
-		// The purging staff CAN autocast ancients - a real barrage result,
-		// never a spell-less max-0 garbage row (the field 0.04-dps report).
+		// A real barrage result off the wand, never a spell-less max-0
+		// garbage row on the Purging staff (the field 0.04-dps report).
 		Assert.assertFalse(results.isEmpty());
-		Assert.assertNotNull(results.get(0).getSpellName());
-		Assert.assertTrue(results.get(0).getMaxHit() > 0);
+		for (Result result : results) {
+			Assert.assertNotNull(result.getSpellName());
+			Assert.assertTrue(result.getMaxHit() > 0);
+			Assert.assertNotEquals("Purging staff", result.getKit().weapon().getName());
+		}
 	}
 
 	private static String bookOf(String spellName) {

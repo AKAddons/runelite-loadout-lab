@@ -1,5 +1,15 @@
 {
- "_comment": "Which weapons can cast these spells (LoadoutOptimizer.spellAllowed), by weapon-name substring. 'ancient' is every Ancient Magicks spell (autocast staves only); the harmonised nightmare staff casts the standard book only and is excluded in code.",
+ "_comment": "Which weapons can cast these spells (Optimizer.spellAllowed), by weapon-name substring. A lowercase spellbook key ('ancient', 'arceuus') covers every spell of that book and is read before a spell's own key; the harmonised nightmare staff casts the standard book only and is excluded in code. 'arceuus' is the wiki Autocast page's list (field report 2026-11-29: a dragon hunter wand was told to autocast a demonbane spell); 'staff of the dead' covers the toxic one, 'slayer's staff' the (e). 'ancient' is the same page's list, read 2026-11-29: the Purging staff is not on it (its own page: Ancient Magicks, No); 'nightmare staff' covers the eldritch and volatile ones. The two (a) sceptres are still classed as powered staves (gear_words.json), so their entries are not reached yet.",
+ "arceuus": [
+  "skull sceptre (i)",
+  "slayer's staff",
+  "ahrim's staff",
+  "blue moon spear",
+  "staff of the dead",
+  "purging staff",
+  "master wand",
+  "kodai wand"
+ ],
  "Iban Blast": [
   "iban's staff"
  ],
@@ -29,11 +39,13 @@
  "ancient": [
   "ancient staff",
   "ancient sceptre",
-  "kodai wand",
-  "master wand",
+  "thammaron's sceptre (a)",
+  "accursed sceptre (a)",
+  "ahrim's staff",
   "blue moon spear",
-  "accursed sceptre",
-  "purging staff",
+  "master wand",
+  "dragon hunter wand",
+  "kodai wand",
   "nightmare staff"
  ]
 }

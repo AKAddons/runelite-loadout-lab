@@ -1273,7 +1273,8 @@ static boolean spellAllowed(Req request, Kit kit, Spell spell) {
     if (powered(kit.weapon())) return false;
     if (sn.contains("Demonbane") && (request.monster == null || !request.monster.is("demon"))) return false;
     if ("Crumble Undead".equals(sn) && (request.monster == null || !request.monster.is("undead"))) return false;
-    List<String> staves = SPELL_STAVES.get("ancient".equalsIgnoreCase(spell.spellbook) ? "ancient" : sn);
+    // A book's own list (ancient, arceuus) before a spell's.
+    List<String> staves = SPELL_STAVES.getOrDefault(spell.spellbook, SPELL_STAVES.get(sn));
     return staves == null || !weapon.contains("harmonised") && staves.stream().anyMatch(weapon::contains);
 }
 
