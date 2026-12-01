@@ -1,0 +1,13 @@
+{
+ "_comment": "Items with two forms that a free in-game Swap toggles (Tables.canonicalizeOwned): owning the key is also owning the value, and both stay suggestable (unlike equipment_aliases, whose variants are never suggested). Thammaron's sceptre and the accursed sceptre: the plain form is a powered staff, the (a) form autocasts the standard book and the Ancient Magicks (wiki, read 2026-11-29). All four ids of a family are keys (charged and uncharged of each form) and each names the CHARGED twin of the other form, because the loop reads the bank's own ids only.",
+ "swap": {
+  "22552": 27788,
+  "22555": 27788,
+  "27785": 22555,
+  "27788": 22555,
+  "27662": 27679,
+  "27665": 27679,
+  "27676": 27665,
+  "27679": 27665
+ }
+}

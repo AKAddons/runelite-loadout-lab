@@ -14,6 +14,11 @@ Search any monster by name, right-click one in the world, or pull in a
 whole group or raid - then grow or trim the lineup until it matches the
 trip you are planning.
 
+Nicknames work in the search box - sara, zammy, arma, bandos, kq, kbd,
+thermy. The monster a nickname stands for is listed first, and everything
+the letters match stays under it: "sara" lists Commander Zilyana, then
+Sarachnis and the Saradomin monsters.
+
 ### Search in Loadout Lab (cross-plugin)
 
 Right-click a monster in the world and choose "Search in Loadout Lab":
@@ -590,6 +595,13 @@ pinned on one member binds that member's own set, with the shared set
 and the carried swaps working around it. The pinned spec weapon is
 the trip's one shared spec, taken from the first member.
 
+
+Thammaron's sceptre and the accursed sceptre each have two forms, and a
+free Swap on the item turns one into the other: the plain form is a
+powered staff with its own spell, the (a) form autocasts the standard
+book and the Ancient Magicks. Owning either form counts as owning both,
+so a card may name the form you are not holding - Swap it before the
+trip. The bank highlight finds the sceptre in either form.
 
 Gear kept where no plugin can see it - an Ultimate Ironman's cold or
 nest storage, a friend's holding, anything untracked - counts as owned

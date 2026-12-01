@@ -19,6 +19,10 @@ what lets a reward into the game-best pool (ALL_STANDARD needs one).
 Usage: python3 scripts/wiki_intake.py [--dry-run] [--only PAGE]...
   --only intakes the named page(s) alone - a release-day item without
   re-fetching every earlier row (the amulet of sight, 2026-11-03).
+  --twins-only fetches nothing: it gives every gear row with no skill
+  requirements those of its same-name rows (see fill_twins). Run it after
+  refresh_data.py brings in new Broken or Locked rows; TwinRequirementsTest
+  fails until it has run.
 """
 import argparse
 import gzip
@@ -311,15 +315,57 @@ def merge(existing, rows):
     return out, replaced
 
 
+def fill_twins(gear, reqs):
+    """A gear row with no skill requirements takes those of its same-name rows.
+
+    Field report 2026-11-30: a low Defence account was shown broken void. The
+    curated table has no row for most Broken, Inactive, Uncharged and Locked
+    versions, so they passed the level gate their repaired twins failed. Where
+    the twins disagree (decorative armour: Locked 30, Normal 5) the row takes
+    the highest level per skill - never less than a twin asks. A row with
+    levels of its own is left alone. Returns the number of rows filled.
+    """
+    def levels(row):
+        return {k: v for k, v in (row.get("skills") or {}).items() if v is not None}
+
+    by_id = {r["id"]: r for r in reqs}
+    asked = {}
+    for g in gear:
+        family = asked.setdefault(g["name"].lower(), {})
+        for skill, level in levels(by_id.get(g["id"], {})).items():
+            family[skill] = max(level, family.get(skill, 0))
+    filled = 0
+    for g in gear:
+        family = asked[g["name"].lower()]
+        if not family or levels(by_id.get(g["id"], {})):
+            continue
+        row = by_id.get(g["id"])
+        if row is None:
+            row = by_id[g["id"]] = {"id": g["id"]}
+            reqs.append(row)
+        row["skills"] = dict(family)
+        filled += 1
+    return filled
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--twins-only", action="store_true",
+                        help="fill requirement-less rows from their same-name rows in the current corpus, fetching nothing")
     parser.add_argument("--patch-only", action="store_true",
                         help="apply PATCHES to the current corpus without fetching anything")
     parser.add_argument("--only", action="append", metavar="PAGE",
                         help="intake this page alone (repeatable); the other table rows are left as they are")
     args = parser.parse_args()
     only = set(args.only or [])
+    if args.twins_only:
+        q = read_gz("equipment_requirements.json.gz")
+        filled = fill_twins(read_gz("gear_prices.json.gz"), q)
+        if filled and not args.dry_run:
+            write_gz("equipment_requirements.json.gz", q)
+        print("twins: %d requirement row(s) filled" % filled)
+        return 0
     if args.patch_only:
         m = read_gz("monsters.json.gz")
         apply_patches(m)
@@ -352,6 +398,7 @@ def main():
     apply_patches(m)
     g, rg = merge(read_gz("gear_prices.json.gz"), gear)
     q, rq = merge(read_gz("equipment_requirements.json.gz"), reqs)
+    print("twins: %d requirement row(s) filled" % fill_twins(g, q))
     write_gz("monsters.json.gz", m)
     write_gz("gear_prices.json.gz", g)
     write_gz("equipment_requirements.json.gz", q)

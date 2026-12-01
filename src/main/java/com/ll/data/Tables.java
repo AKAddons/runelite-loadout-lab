@@ -41,7 +41,7 @@ Tables( List<Gear> gearItems, List<Mob> monsters, List<Spell> spells,
 // WITHIN the standard book still pass - a finer F2P spell table can
 // tighten that later.
 public Tables freeToPlayView() {
-    List<Gear> free = gearItems.stream().filter(g -> !g.members).collect(Collectors.toList());
+    var free = gearItems.stream().filter(g -> !g.members).collect(Collectors.toList());
     Map<Integer, Gear> byId = new HashMap<>();
     free.forEach(g -> byId.put(g.id, g));
     return new Tables(free, monsters, spells.stream()
@@ -74,10 +74,13 @@ public int chargeFreeFingerprint(Map<Integer, Integer> owned) {
 }
 
 public Map<Integer, Integer> canonicalizeOwned(Map<Integer, Integer> owned) {
-    Map<Integer, Integer> result = new HashMap<>(owned);
+    var result = new HashMap<>(owned);
     for (var entry : owned.entrySet()) {
         Integer base = toBase.get(entry.getKey());
         if (base != null) result.merge(base, entry.getValue(), Integer::sum);
+        // The other form of a Swap sceptre (swap_forms.json).
+        Integer swap = SWAP.get("" + entry.getKey());
+        if (swap != null) result.merge(swap, entry.getValue(), Integer::sum);
     }
     return result;
 }
@@ -90,18 +93,22 @@ static final Map<String, String> SEARCH_ALIASES = new HashMap<>();
 // Extra search words for one version ("name|version" -> words): the
 // Wardens' "p2 phase 2" (ISS-01M5HKWBZNJF0V8ZD58FH9XS5B).
 static final Map<String, String> VERSION_TERMS = new HashMap<>();
+static final Map<String, Integer> SWAP = new HashMap<>();
 
 static {
     JsonObject aliases = Json.obj("search_aliases.json");
     Json.stringMap(aliases, "aliases", SEARCH_ALIASES);
     Json.stringMap(aliases, "version_terms", VERSION_TERMS);
+    Json.intMap(Json.obj("swap_forms.json"), "swap", SWAP);
 }
 
 public List<Mob> searchMonsters(String query, int limit) {
-    String text = query == null ? "" : Mob.normalizeQuery(query.trim());
-    text = SEARCH_ALIASES.getOrDefault(text, text);
-    if (text.isEmpty()) return List.of();
-
+    String typed = query == null ? "" : Mob.normalizeQuery(query.trim());
+    var result = new ArrayList<Mob>(limit);
+    // A nickname's monster first, then what the letters match (field report
+    // 2026-11-30: "sara" listed Commander Zilyana alone, Sarachnis was gone).
+    for (String text : new String[]{SEARCH_ALIASES.get(typed), typed}) {
+    if (text == null || text.isEmpty()) continue;
     var exact = new ArrayList<Mob>();
     var prefix = new ArrayList<Mob>();
     var contains = new ArrayList<Mob>();
@@ -124,14 +131,11 @@ public List<Mob> searchMonsters(String query, int limit) {
     // report 2026-08-16: "whisperer" kept returning the Awakened row -
     // "the whisperer" is not an exact match for it, so the version
     // sort never ran on the bucket it landed in).
-    exact.sort(Comparator.comparingInt(m -> versionTier(m.version)));
-    prefix.sort(Comparator.comparingInt(m -> versionTier(m.version)));
-    contains.sort(Comparator.comparingInt(m -> versionTier(m.version)));
-
-    var result = new ArrayList<Mob>(limit);
-    addLimited(result, exact, limit);
-    addLimited(result, prefix, limit);
-    addLimited(result, contains, limit);
+    for (var bucket : List.of(exact, prefix, contains)) {
+        bucket.sort(Comparator.comparingInt(m -> versionTier(m.version)));
+        addLimited(result, bucket, limit);
+    }
+    }
     return result;
 }
 
@@ -178,18 +182,19 @@ static int versionTier(String version) {
 static <T> void addLimited(List<T> target, List<T> source, int limit) {
     for (T entry : source) {
         if (target.size() >= limit) return;
-        target.add(entry);
+        if (!target.contains(entry)) target.add(entry);
     }
 }
 
 // All ids interchangeable with this one for OWNERSHIP purposes: the
 // base plus every variant that canonicalizes to it - so a bank
-// highlight for "Abyssal whip" also lights the (or) version.
+// highlight for "Abyssal whip" also lights the (or) version, and one
+// for a Swap sceptre lights its other form (swap_forms.json).
 public Set<Integer> equivalentIds(int itemId) {
     Integer base = toBase.getOrDefault(itemId, itemId);
-    Set<Integer> ids = new HashSet<>(List.of(itemId, base));
+    var ids = new HashSet<>(List.of(itemId, base, SWAP.getOrDefault("" + base, base)));
     toBase.forEach((variant, b) -> {
-        if (b.equals(base)) ids.add(variant);
+        if (ids.contains(b)) ids.add(variant);
     });
     return ids;
 }
