@@ -35,6 +35,11 @@ default boolean loadingAnimation() { return true; }
 // --- Controls --------------------------------------------------------
 
 @ConfigItem(
+    keyName = "showWornButton", name = "Worn button",
+    description = "Show the Worn view for the gear you have equipped.", section = controls, position = 1 )
+default boolean showWornButton() { return true; }
+
+@ConfigItem(
     keyName = "defaultSpecWeapon", name = "Spec weapon", description = "Seed new results with the Spec chip on.",
     section = defaults, position = 2 ) default boolean defaultSpecWeapon() { return true; }
 

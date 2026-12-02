@@ -784,6 +784,12 @@ public Result bestSpellFor(Tables data, Req request, Kit kit, Calc calc) {
     return best;
 }
 
+// One given set scored under the request - the Worn card: your
+// equipped gear at the Yours side's own prayers, boosts and mob.
+public Result wear(Tables data, Req request, Kit kit) {
+    return bsr(request, kit, new SpellContext(request, spellsFor(data, request)));
+}
+
 Result bsr(Req request, Kit kit, SpellContext context) {
     if (request.style != MAGIC || !request.isAutoSpell()) {
         // A pinned spell rides only weapons that can autocast it - the

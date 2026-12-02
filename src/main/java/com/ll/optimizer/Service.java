@@ -202,6 +202,19 @@ public static class Pick {
     // The Multi card rows (tool key -> per-target result) when the
     // switch is on and the mob is fought in multi; null otherwise.
     public Map<String, Pick> multiTools;
+    // The Yours side's request, kept so the Worn card scores the equipped
+    // gear under the same assumptions; and that score (null = no worn card).
+    public Req req;
+    public Result worn;
+
+    // The Worn side as a card source: the worn set alone - no swaps,
+    // spec, bench or strips - with the BiS set kept for the gold borders.
+    public Pick wornView() {
+        Pick view = new Pick(List.of(worn), overall, null, null, boostLabel, gbl,
+            null, null, List.of(), List.of(), true, true);
+        view.hd = worn.hd;
+        return view;
+    }
 
     Pick(List<Result> owned, Result overall,
         Spec spec, Spec gameSpec, String boostLabel, String gbl,
@@ -232,8 +245,16 @@ static final double EPS = 1e-9;
 final Tables data;
 final Optimizer optimizer = new Optimizer();
 
+// The equipped set under a card's Yours request; null when the card has
+// none or the gear cannot attack in that style.
+public Result wornResult(Pick pick, Kit kit) {
+    if (pick == null || pick.req == null || kit == null) return null;
+    return new Optimizer().wear(data, pick.req, kit);
+}
+
 // Stamp the Yours set's beaten slots on a fresh result.
 Pick verified(Pick result, Tables dataset, Req own, Req game) {
+    result.req = own;
     if (own != null && game != null && !emptyBest(result.owned)) result.beaten = optimizer.beatenSlots(dataset, own, game, result.owned.get(0));
     if (own != null && !emptyBest(result.owned)) result.hd = hd(dataset, own, result.owned.get(0));
     if (game != null && result.overall != null) result.gameHitDist = hd(dataset, game, result.overall);

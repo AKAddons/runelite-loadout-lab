@@ -241,11 +241,14 @@ static Map styleNode(Style style, Pick result,
     Result os = shown(result, false);
     // Tab facts after the sides: the sprite and each side's SHOWN dps
     // (set + spec) so a renderer can label the strip without re-deriving.
-    return map("yours", card(result, false, rks, owned, sim), "bis", card(result, true, rks, owned, sim),
+    Map node = map("yours", card(result, false, rks, owned, sim), "bis", card(result, true, rks, owned, sim),
         "boostLabel", result.boostLabel, "bisBoostLabel", result.gbl,
         "assume", assumeNode(result.boostLabel), "bisAssume", assumeNode(result.gbl), "styleSprite", styleSprite(style),
         "tabDps", os == null ? 0 : os.dps + result.sda,
         "bisTabDps", result.overall == null ? 0 : result.overall.dps + result.gsda);
+    // The Worn side: what your equipped gear does here, no spec carried.
+    if (result.worn != null) node.putAll(map("worn", card(result.wornView(), false, rks, owned, sim), "wornTabDps", result.worn.dps));
+    return node;
 }
 
 // A slot ladder for the card (ISS-01M5GE9EJSX6YWCKMSYEWKZ132): each rung

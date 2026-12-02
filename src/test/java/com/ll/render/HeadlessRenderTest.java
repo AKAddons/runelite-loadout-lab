@@ -8,11 +8,14 @@ import java.util.Map;
 import javax.swing.JPanel;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
+import net.runelite.client.util.AsyncBufferedImage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Band-2 coverage (F-01M0RD6XPMMXF04J0NEKE8QTTB): paint every result panel
@@ -92,13 +95,15 @@ class HeadlessRenderTest {
 		return out;
 	}
 
-	/** Deep stubs because the render path dereferences the image
-	 * ItemManager hands back without a null guard - safe in the live
-	 * client, which always yields one, but a plain mock returns null
-	 * and NPEs at ResultCards.mobCard. */
+	/** Real blank images let the paint test exercise Swing's image path;
+	 * mocked BufferedImages have no valid image surface. */
 	private static ResultCards cards() {
+		ItemManager items = mock(ItemManager.class);
+		AsyncBufferedImage image = new AsyncBufferedImage(null, 36, 32, BufferedImage.TYPE_INT_ARGB);
+		when(items.getImage(anyInt())).thenReturn(image);
+		when(items.getImage(anyInt(), anyInt(), anyBoolean())).thenReturn(image);
 		return new ResultCards(
-			mock(ItemManager.class, org.mockito.Mockito.RETURNS_DEEP_STUBS),
+			items,
 			mock(SpriteManager.class, org.mockito.Mockito.RETURNS_DEEP_STUBS),
 			mock(CommandSink.class), mock(ItemPicker.class));
 	}

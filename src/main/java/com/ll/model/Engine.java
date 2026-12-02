@@ -1259,7 +1259,7 @@ static void pinMagicCards(List<?> mobNodes, String book, String reason) {
         Object styles = ((Map<?, ?>) m).get("styles");
         Object magic = styles instanceof Map ? ((Map<?, ?>) styles).get("magic") : null;
         if (!(magic instanceof Map)) continue;
-        for (String side : new String[]{"yours", "bis"}) {
+        for (String side : new String[]{"yours", "bis", "worn"}) {
             Object card = ((Map<?, ?>) magic).get(side);
             if (!(card instanceof Map)) continue;
             ((Map) card).put("groupBook", book);
@@ -1312,7 +1312,7 @@ static void eachCard(List<?> mobNodes, BiConsumer<String, Map> fn) {
         Object styles = ((Map<?, ?>) m).get("styles");
         if (!(styles instanceof Map)) continue;
         for (Object s : ((Map<?, ?>) styles).values()) {
-            for (String side : new String[]{"yours", "bis"}) {
+            for (String side : new String[]{"yours", "bis", "worn"}) {
                 Object card = s instanceof Map ? ((Map<?, ?>) s).get(side) : null;
                 if (card instanceof Map) fn.accept(side, (Map) card);
             }
@@ -1656,6 +1656,7 @@ boolean selectResolved(Mob mp, MonsterGroup groupPick) {
         // on now; BiS is the aspirational view you opt into
         // (field ask 2026-08-22).
         state.setParam("viewingBis", false);
+        state.setParam("viewingWorn", false);
         // ...with no swaps strip open and its page back at the start
         // (Andrew 2026-10-24: "whenver a new search is done the ladder
         // view should be reset ... wait until an item slot is clicked").

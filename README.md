@@ -23,6 +23,8 @@ Rune Nexus Group's short shows the plugin in use:
 - **Game-best comparison**: see the true ceiling set and how close your
   gear is, with gold borders on slots where you already own best-in-slot
   (stat-identical analogs count) and the gp cost of the pieces you lack.
+- **Worn view**: compare the gear you have equipped with your best owned
+  set. Hide its button in the plugin's Controls settings if you prefer.
 - **What to bring**: the prayer and boost the numbers assume (icons), the
   spell to autocast, the special-attack weapon to weave, and what to PRAY
   against the boss - including bosses whose attacks partially pierce

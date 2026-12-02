@@ -431,6 +431,7 @@ protected void startUp() {
                 });
             internalSurface.setSpriteManager(spriteManager);
             cards.setDegradableChip(() -> config.showDegradableChip());
+            cards.setWornButton(() -> config.showWornButton());
             cards.setBreakdown(() -> config.showTripBreakdown(),
                 shown -> cfg.setConfiguration("loadoutlab", "showTripBreakdown", shown));
             cards.setSailingIcon(() -> skillIconManager.getSkillImage(Skill.SAILING, true));
@@ -625,7 +626,7 @@ public void onConfigChanged(ConfigChanged event) {
 // old PANEL_CONFIG_KEYS listed 42 keys for a panel that no longer
 // exists and nothing ever read it (audit 2026-08-22).
 static final Set<String> RENDER_KEYS =
-    Set.of("loadingAnimation", "showWildyRisk", "fetchMonsterIcons", "showTripBreakdown", "showDegradableChip", "showPvpWorldChip", "hideCompletedCa");
+    Set.of("loadingAnimation", "showWildyRisk", "fetchMonsterIcons", "showTripBreakdown", "showDegradableChip", "showWornButton", "showPvpWorldChip", "hideCompletedCa");
 
 // Client-thread staging push: the castability state the panel's
 // chips read - BOOSTED magic (field call 2026-07-21: castability
@@ -1341,6 +1342,8 @@ class Staging {
     public Owned owned;
     int fingerprint;
     Prayers unl;
+    // What you have on right now, for the Worn card.
+    Kit worn;
 
     Staging(ComputeParams p) {
         if (client.getGameState() == GameState.LOGGED_IN) snapshotProfileIfNeeded();
@@ -1368,6 +1371,28 @@ class Staging {
         owned = new Owned(mergedOwned, ledger.bankKnown(), ah);
         fingerprint = data.chargeFreeFingerprint(mergedOwned);
         unl = prayerUnlocks != null ? prayerUnlocks : Prayers.ALL;
+        Map<Slot, Gear> on = new EnumMap<>(Slot.class);
+        for (int id : ledger.snapshot(EQUIPMENT).keySet()) {
+            Gear item = data.getGear(id);
+            if (item != null) on.put(item.slot, item);
+        }
+        worn = on.isEmpty() ? null : new Kit(on);
+    }
+}
+
+// Score the equipped set on every card (cheap: one calc per style, off
+// the optimizer cache, so an equipment swap never re-runs the search -
+// the ledger's debounced refresh re-delivers cached picks to here).
+void wear(Collection<Map<Style, Service.Pick>> perMob, Kit worn) {
+    for (Map<Style, Service.Pick> picks : perMob) {
+        for (Service.Pick pick : picks.values()) {
+            try {
+                pick.worn = optimizerService.wornResult(pick, worn);
+            } catch (RuntimeException ex) {
+                pick.worn = null;
+                log.warn("worn card failed", ex);
+            }
+        }
     }
 }
 
@@ -1385,7 +1410,7 @@ void computeRoster(List<Mob> mobs, ComputeParams p, Runnable od) {
         }
         optimizerService.bestPerStyleAcross(mobs, s.real, s.live, s.unl, s.profile, s.owned, s.fingerprint, p,
             excludedByStyle(-1), withMaxCape(p, dreams.snapshot()), perMobExclusions(mobs),
-            perMobSims(mobs), pbm, spellOf, sbm, protectOnly.snapshot(), roster -> invokeLater(() -> {
+            perMobSims(mobs), pbm, spellOf, sbm, protectOnly.snapshot(), roster -> { wear(roster.pm, s.worn); invokeLater(() -> {
                 // EDT-only page assembly: it reads the ledger, profile
                 // and config stores the client thread writes (deadlock
                 // report 2026-08-12 - the callback thread had been
@@ -1396,7 +1421,7 @@ void computeRoster(List<Mob> mobs, ComputeParams p, Runnable od) {
                     refreshHostedView();
                 }
                 od.run();
-            }));
+            }); });
     });
 }
 
@@ -1410,14 +1435,14 @@ void compute(Mob monster, ComputeParams p, Runnable od) {
         optimizerService.bestPerStyle(monster, s.real, s.live, s.unl, s.profile, s.owned, s.fingerprint, p,
             excludedByStyle(monster.id), withMaxCape(p, dreamsWithMobSims(monster)),
             pinnedByStyle(monster, monster.id, p.onTask), resolvedPinnedSpell(monster.id),
-            mp.pinnedSpec(monster.id), protectOnly.snapshot(), results -> invokeLater(() -> {
+            mp.pinnedSpec(monster.id), protectOnly.snapshot(), results -> { wear(List.of(results), s.worn); invokeLater(() -> {
                 Engine engine = cmd;
                 if (engine != null) {
                     engine.onResults(monster, results);
                     refreshHostedView();
                 }
                 od.run();
-            }));
+            }); });
     });
 }
 
