@@ -882,10 +882,6 @@ synchronized JComponent root() {
 // reconciles our shown dps with what the calculator will display
 // (the bare set). Mirrors the engine's view derivation.
 static String wikiCalcTip(Map page) {
-    return wikiCalcTip(page, true);
-}
-
-static String wikiCalcTip(Map page, boolean showWorn) {
     String head = text("wiki.head");
     String base = tip(head);
     Map params = firstParams(page);
@@ -893,21 +889,20 @@ static String wikiCalcTip(Map page, boolean showWorn) {
     Map styles = map(mob, "styles");
     if (params == null || styles == null) return base;
     boolean bis = flag(params, "viewingBis");
-    boolean worn = showWorn && !bis && flag(params, "viewingWorn");
     String tab = str(params, "selectedTab");
     Map node = tab == null || tab.isEmpty() ? null : map(styles, tab);
     if (node == null) {
         double best = -1;
         for (String style : new String[]{"melee", "ranged", "magic"}) {
             Map candidate = map(styles, style);
-            double d = candidate == null ? -1 : num(candidate, bis ? "bisTabDps" : worn ? "wornTabDps" : "tabDps");
+            double d = candidate == null ? -1 : num(candidate, bis ? "bisTabDps" : "tabDps");
             if (candidate != null && d > best) {
                 best = d;
                 node = candidate;
             }
         }
     }
-    Map card = map(node, bis ? "bis" : worn ? "worn" : "yours");
+    Map card = map(node, bis ? "bis" : "yours");
     if (card == null) return base;
     double set = num(card, "dps");
     double sd = num(map(card, "spec"), "dpsAdded");
@@ -1236,7 +1231,7 @@ synchronized void repaint() {
         // rule, so it could open a style the card was not showing.
         String wikiTab = effectiveTab(page);
         boolean wikiBis = flag(params, "viewingBis");
-        footerRow.add(chip("Wiki calc", wikiCalcTip(page, cards.wornButton.getAsBoolean()), () -> commands.send("wiki-calc", Map.of("style", wikiTab, "bis", wikiBis))));
+        footerRow.add(chip("Wiki calc", wikiCalcTip(page), () -> commands.send("wiki-calc", Map.of("style", wikiTab, "bis", wikiBis))));
     }
     footerRow.add(chip("Discord", text("footer.discord.tip"),
         () -> LinkBrowser.browse("https://discord.gg/6GuS6J8em3")));

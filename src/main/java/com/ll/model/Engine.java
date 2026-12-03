@@ -484,6 +484,15 @@ public boolean execute(String name, Map args) {
             return record(of("Stats " + statsLabel(next, nc),
                 () -> applyStats(next, nc), () -> applyStats(prev, pc)));
         }
+        case "view": {
+            // The three view buttons: both flags in ONE undo step.
+            boolean worn = Boolean.TRUE.equals(arg(args, "worn")), bis = Boolean.TRUE.equals(arg(args, "bis"));
+            boolean pw = flag("viewingWorn"), pb = flag("viewingBis");
+            if (worn == pw && bis == pb) return true;
+            touched.addAll(List.of("viewingWorn", "viewingBis"));
+            return record(of(bis ? "BiS view" : worn ? "Worn view" : "Yours view",
+                () -> setView(worn, bis), () -> setView(pw, pb)));
+        }
         case "set-param": {
             String key = str(args, "param", null);
             if (key == null) return false;
@@ -547,7 +556,7 @@ public boolean execute(String name, Map args) {
         case "wiki-calc": {
             WikiCalcOpener opener = wikiCalcOpener;
             List<Mob> mobs = lmobs;
-            List<Map<Style, Pick>> pm = lastPerMob;
+            List<Map<Style, Pick>> pm = shownPicks();
             if (opener == null || mobs == null || pm == null) return false;
             Mob mob = shownMob();
             int at = -1;
@@ -1259,7 +1268,7 @@ static void pinMagicCards(List<?> mobNodes, String book, String reason) {
         Object styles = ((Map<?, ?>) m).get("styles");
         Object magic = styles instanceof Map ? ((Map<?, ?>) styles).get("magic") : null;
         if (!(magic instanceof Map)) continue;
-        for (String side : new String[]{"yours", "bis", "worn"}) {
+        for (String side : new String[]{"yours", "bis"}) {
             Object card = ((Map<?, ?>) magic).get(side);
             if (!(card instanceof Map)) continue;
             ((Map) card).put("groupBook", book);
@@ -1312,7 +1321,7 @@ static void eachCard(List<?> mobNodes, BiConsumer<String, Map> fn) {
         Object styles = ((Map<?, ?>) m).get("styles");
         if (!(styles instanceof Map)) continue;
         for (Object s : ((Map<?, ?>) styles).values()) {
-            for (String side : new String[]{"yours", "bis", "worn"}) {
+            for (String side : new String[]{"yours", "bis"}) {
                 Object card = s instanceof Map ? ((Map<?, ?>) s).get(side) : null;
                 if (card instanceof Map) fn.accept(side, (Map) card);
             }
@@ -1473,6 +1482,22 @@ public void publishIdle() {
     link.publishPage(page);
 }
 
+boolean setView(boolean worn, boolean bis) {
+    state.setParam("viewingWorn", worn);
+    state.setParam("viewingBis", bis);
+    republish();
+    return true;
+}
+
+// The Worn view: your equipped gear in the Yours seat, in only the styles it can attack in.
+List<Map<Style, Pick>> shownPicks() {
+    List<Map<Style, Pick>> pm = lastPerMob;
+    if (pm == null || !flag("viewingWorn") || flag("viewingBis")) return pm;
+    List<Map<Style, Pick>> out = new ArrayList<>();
+    for (var picks : pm) out.add(Pick.wornSeat(picks));
+    return out;
+}
+
 void republish() {
     if (restoringSnapshot) return;
     if (!isEventDispatchThread()) {
@@ -1480,7 +1505,7 @@ void republish() {
         return;
     }
     List<Mob> mobs = lmobs;
-    List<Map<Style, Pick>> pm = lastPerMob;
+    List<Map<Style, Pick>> pm = shownPicks();
     if (mobs == null || pm == null) return;
     Map params = state.pn();
     // The classic wilderness gate: exclusives are ALWAYS in (field

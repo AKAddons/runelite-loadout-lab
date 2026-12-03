@@ -431,7 +431,6 @@ protected void startUp() {
                 });
             internalSurface.setSpriteManager(spriteManager);
             cards.setDegradableChip(() -> config.showDegradableChip());
-            cards.setWornButton(() -> config.showWornButton());
             cards.setBreakdown(() -> config.showTripBreakdown(),
                 shown -> cfg.setConfiguration("loadoutlab", "showTripBreakdown", shown));
             cards.setSailingIcon(() -> skillIconManager.getSkillImage(Skill.SAILING, true));
@@ -602,7 +601,7 @@ public void onConfigChanged(ConfigChanged event) {
     String key = event.getKey();
     Engine engine = cmd;
     if (engine == null) return;
-    if ("useDwmsData".equals(key) || "slayerTaskBracelet".equals(key)) {
+    if ("useDwmsData".equals(key) || "slayerTaskBracelet".equals(key) || "showWornButton".equals(key)) {
         // Ownership or the task bracelet changed -> recompute (not just re-render).
         engine.execute("recompute", Map.of());
     } else if (RENDER_KEYS.contains(key)) {
@@ -626,7 +625,7 @@ public void onConfigChanged(ConfigChanged event) {
 // old PANEL_CONFIG_KEYS listed 42 keys for a panel that no longer
 // exists and nothing ever read it (audit 2026-08-22).
 static final Set<String> RENDER_KEYS =
-    Set.of("loadingAnimation", "showWildyRisk", "fetchMonsterIcons", "showTripBreakdown", "showDegradableChip", "showWornButton", "showPvpWorldChip", "hideCompletedCa");
+    Set.of("loadingAnimation", "showWildyRisk", "fetchMonsterIcons", "showTripBreakdown", "showDegradableChip", "showPvpWorldChip", "hideCompletedCa");
 
 // Client-thread staging push: the castability state the panel's
 // chips read - BOOSTED magic (field call 2026-07-21: castability
@@ -1372,7 +1371,7 @@ class Staging {
         fingerprint = data.chargeFreeFingerprint(mergedOwned);
         unl = prayerUnlocks != null ? prayerUnlocks : Prayers.ALL;
         Map<Slot, Gear> on = new EnumMap<>(Slot.class);
-        for (int id : ledger.snapshot(EQUIPMENT).keySet()) {
+        if (config.showWornButton()) for (int id : ledger.snapshot(EQUIPMENT).keySet()) {
             Gear item = data.getGear(id);
             if (item != null) on.put(item.slot, item);
         }
@@ -1384,14 +1383,12 @@ class Staging {
 // the optimizer cache, so an equipment swap never re-runs the search -
 // the ledger's debounced refresh re-delivers cached picks to here).
 void wear(Collection<Map<Style, Service.Pick>> perMob, Kit worn) {
-    for (Map<Style, Service.Pick> picks : perMob) {
-        for (Service.Pick pick : picks.values()) {
-            try {
-                pick.worn = optimizerService.wornResult(pick, worn);
-            } catch (RuntimeException ex) {
-                pick.worn = null;
-                log.warn("worn card failed", ex);
-            }
+    for (var picks : perMob) for (var pick : picks.values()) {
+        try {
+            pick.worn = optimizerService.wornResult(pick, worn);
+        } catch (RuntimeException ex) {
+            pick.worn = null;
+            log.warn("worn card failed", ex);
         }
     }
 }

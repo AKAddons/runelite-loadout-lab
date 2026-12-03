@@ -787,6 +787,9 @@ public Result bestSpellFor(Tables data, Req request, Kit kit, Calc calc) {
 // One given set scored under the request - the Worn card: your
 // equipped gear at the Yours side's own prayers, boosts and mob.
 public Result wear(Tables data, Req request, Kit kit) {
+    // No card for a style the worn weapon cannot attack in (unarmed is melee).
+    Gear weapon = kit.weapon();
+    if (weapon == null ? request.style != MELEE : !weapon.isWeaponFor(request.style)) return null;
     return bsr(request, kit, new SpellContext(request, spellsFor(data, request)));
 }
 

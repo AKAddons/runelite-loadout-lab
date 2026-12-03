@@ -62,9 +62,6 @@ public void setBreakdown(BooleanSupplier shown, Consumer<Boolean> toggle) {
 @lombok.Setter
 BooleanSupplier degradableChip = () -> true;
 
-@lombok.Setter
-BooleanSupplier wornButton = () -> true;
-
 // The trio's fourth sigil (field report 2026-09-07; Andrew 2026-09-08:
 // the text pill clipped): *N = N degrading items in the shown set,
 // amber when that gear is skipped for this mob.
@@ -257,9 +254,9 @@ JPanel lensRow(Map mob, String tab, boolean bis, int index,
     if (styles != null) {
         for (String style : (Iterable<String>) styles.keySet()) {
             Map styleNode = map(styles, style);
-            Map side = map(styleNode, sideKey(bis));
+            Map side = map(styleNode, bis ? "bis" : "yours");
             if (side == null || !flag(side, "kitBacked")) continue;
-            double value = num(styleNode, tabKey(bis));
+            double value = num(styleNode, bis ? "bisTabDps" : "tabDps");
             if (value > bd) {
                 bd = value;
                 bestStyle = style;
@@ -267,7 +264,7 @@ JPanel lensRow(Map mob, String tab, boolean bis, int index,
             }
         }
     }
-    Map shown = map(map(styles, tab), sideKey(bis));
+    Map shown = map(map(styles, tab), bis ? "bis" : "yours");
     boolean tabOnly = shown != null && !flag(shown, "kitBacked");
     // Rows and tab buttons COUNT THE SAME THINGS (field report
     // 2026-08-15): set + spec (in the tab facts) + thralls, and a
@@ -468,7 +465,7 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         return card;
     }
     // The side this card shows - every row below reads it.
-    Map shown = map(node, sideKey(bis));
+    Map shown = map(node, bis ? "bis" : "yours");
     card.add(Box.createVerticalStrut(6));
     JPanel hr = darker(new FlowLayout(FlowLayout.CENTER, 4, 0));
     hr.add(styleHeader(tab, node));
@@ -552,12 +549,12 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     JPanel ts = styleStrip();
     for (String style : (Iterable<String>) styles.keySet()) {
         Map styleNode = map(styles, style);
-        double td = num(styleNode, tabKey(bis));
+        double td = num(styleNode, bis ? "bisTabDps" : "tabDps");
         if (td > 0) {
             // Thralls fold into the shown number, like spec already
             // does - the tab IS the total (field ask 2026-08-14); a
             // card that stood down folds nothing.
-            td += thrallsFor(map(styleNode, sideKey(bis)), td2) + sd;
+            td += thrallsFor(map(styleNode, bis ? "bis" : "yours"), td2) + sd;
         }
         boolean hs = td > 0;
         boolean isSelected = style.equals(tab);
@@ -613,11 +610,11 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     // pushed to the right.
     JPanel vr = darker(new BorderLayout());
     vr.setBorder(createEmptyBorder(4, 2, 2, 2));
-    vr.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+    // Taller when the percent stacks over "of BiS" beside three buttons.
+    vr.setMaximumSize(new Dimension(Integer.MAX_VALUE, flag(node, "worn") ? 40 : 32));
     JPanel sides = darker(new FlowLayout(FlowLayout.CENTER, 6, 0));
-    boolean worn = viewingWorn(bis);
-    if (wornButton.getAsBoolean() && map(node, "worn") != null)
-        sides.add(viewSide("Worn", worn, "The gear you have on right now", () -> view(true, false)));
+    boolean worn = !bis && flag(pp, "viewingWorn") && flag(node, "worn");
+    if (flag(node, "worn")) sides.add(viewSide("Worn", worn, "The gear you have on right now", () -> view(true, false)));
     sides.add(viewSide("Yours", !bis && !worn, "Your best owned set", () -> view(false, false)));
     sides.add(viewSide("BiS", bis, text("the.game"), () -> view(false, true)));
     vr.add(sides, WEST);
@@ -627,7 +624,10 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         double mine = num(node, "tabDps");
         double ceiling = num(node, "bisTabDps");
         if (ceiling > 0) {
-            JLabel gap = small(format(text("bis"), min(100.0, 100.0 * mine / ceiling)), MID);
+            String pct = format(text("bis"), min(100.0, 100.0 * mine / ceiling));
+            // Three view buttons leave no room on one line: the percent over "of BiS".
+            if (flag(node, "worn")) pct = "<html><center>" + pct.replaceFirst(" ", "<br>") + "</center></html>";
+            JLabel gap = small(pct, MID);
             tt(gap, text("gap.tip"));
             vr.add(gap, EAST);
         }
@@ -943,14 +943,8 @@ Runnable searchItem(String prompt, String command) {
     return () -> picker.search(prompt, (id, name) -> commands.send(command, Map.of("itemId", id, "label", name)));
 }
 
-// The three view sides share two flags: BiS wins, else Worn, else Yours.
-boolean viewingWorn(boolean bis) { return !bis && wornButton.getAsBoolean() && flag(pp, "viewingWorn"); }
-String sideKey(boolean bis) { return bis ? "bis" : viewingWorn(false) ? "worn" : "yours"; }
-String tabKey(boolean bis) { return bis ? "bisTabDps" : viewingWorn(false) ? "wornTabDps" : "tabDps"; }
-
 void view(boolean worn, boolean bis) {
-    commands.set("viewingWorn", worn);
-    commands.set("viewingBis", bis);
+    commands.send("view", Map.of("worn", worn, "bis", bis));
 }
 
 // One side of the classic view swap: the active side wears a bright

@@ -150,7 +150,8 @@ static List<Integer> tripMembers(List<Mob> mobs) {
 // net DPS plus spec, or null when no style answers.
 static Pick bestOf(Map<Style, Pick> results, boolean bis) {
     Pick best = null;
-    double bd = -1;
+    // Any answer counts, even one the boss out-heals: the trip names it as never dying.
+    double bd = Double.NEGATIVE_INFINITY;
     for (Pick r : results.values()) {
         Result shown = r == null ? null : shown(r, bis);
         if (shown == null || !(bis ? r.gkb : r.okb)) continue;
@@ -241,14 +242,11 @@ static Map styleNode(Style style, Pick result,
     Result os = shown(result, false);
     // Tab facts after the sides: the sprite and each side's SHOWN dps
     // (set + spec) so a renderer can label the strip without re-deriving.
-    Map node = map("yours", card(result, false, rks, owned, sim), "bis", card(result, true, rks, owned, sim),
+    return map("yours", card(result, false, rks, owned, sim), "bis", card(result, true, rks, owned, sim),
         "boostLabel", result.boostLabel, "bisBoostLabel", result.gbl,
         "assume", assumeNode(result.boostLabel), "bisAssume", assumeNode(result.gbl), "styleSprite", styleSprite(style),
-        "tabDps", os == null ? 0 : os.dps + result.sda,
+        "tabDps", os == null ? 0 : os.dps + result.sda, "worn", result.worn != null,
         "bisTabDps", result.overall == null ? 0 : result.overall.dps + result.gsda);
-    // The Worn side: what your equipped gear does here, no spec carried.
-    if (result.worn != null) node.putAll(map("worn", card(result.wornView(), false, rks, owned, sim), "wornTabDps", result.worn.dps));
-    return node;
 }
 
 // A slot ladder for the card (ISS-01M5GE9EJSX6YWCKMSYEWKZ132): each rung
