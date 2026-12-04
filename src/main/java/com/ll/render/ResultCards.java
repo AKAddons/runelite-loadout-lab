@@ -610,10 +610,13 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     // pushed to the right.
     JPanel vr = darker(new BorderLayout());
     vr.setBorder(createEmptyBorder(4, 2, 2, 2));
-    vr.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+    // Taller when the percent stacks over "of BiS" beside three buttons.
+    vr.setMaximumSize(new Dimension(Integer.MAX_VALUE, flag(node, "worn") ? 40 : 32));
     JPanel sides = darker(new FlowLayout(FlowLayout.CENTER, 6, 0));
-    sides.add(viewSide("Yours", !bis, "Your best owned set", () -> commands.set("viewingBis", false)));
-    sides.add(viewSide("BiS", bis, text("the.game"), () -> commands.set("viewingBis", true)));
+    boolean worn = !bis && flag(pp, "viewingWorn") && flag(node, "worn");
+    if (flag(node, "worn")) sides.add(viewSide("Worn", worn, "The gear you have on right now", () -> view(true, false)));
+    sides.add(viewSide("Yours", !bis && !worn, "Your best owned set", () -> view(false, false)));
+    sides.add(viewSide("BiS", bis, text("the.game"), () -> view(false, true)));
     vr.add(sides, WEST);
     Map yoursNode = map(node, "yours");
     Map bisNode = map(node, "bis");
@@ -621,7 +624,10 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         double mine = num(node, "tabDps");
         double ceiling = num(node, "bisTabDps");
         if (ceiling > 0) {
-            JLabel gap = small(format(text("bis"), min(100.0, 100.0 * mine / ceiling)), MID);
+            String pct = format(text("bis"), min(100.0, 100.0 * mine / ceiling));
+            // Three view buttons leave no room on one line: the percent over "of BiS".
+            if (flag(node, "worn")) pct = "<html><center>" + pct.replaceFirst(" ", "<br>") + "</center></html>";
+            JLabel gap = small(pct, MID);
             tt(gap, text("gap.tip"));
             vr.add(gap, EAST);
         }
@@ -935,6 +941,10 @@ JButton trioButton(Map mob, String sigil, String lk, Color[] palette,
 // {itemId, label} on the given command.
 Runnable searchItem(String prompt, String command) {
     return () -> picker.search(prompt, (id, name) -> commands.send(command, Map.of("itemId", id, "label", name)));
+}
+
+void view(boolean worn, boolean bis) {
+    commands.send("view", Map.of("worn", worn, "bis", bis));
 }
 
 // One side of the classic view swap: the active side wears a bright

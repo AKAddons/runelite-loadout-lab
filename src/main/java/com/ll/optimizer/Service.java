@@ -165,6 +165,8 @@ public static class Pick {
     public final double specExpectedDamage;
     public final double sda;
     final Special gameSpec;
+    // The BiS spec as passed in, so the Worn view keeps the BiS spec gain.
+    final Spec gs;
     public final Gear gameSpecWeapon;
     public final double gameSpecExpectedDamage;
     public final double gsda;
@@ -202,6 +204,31 @@ public static class Pick {
     // The Multi card rows (tool key -> per-target result) when the
     // switch is on and the mob is fought in multi; null otherwise.
     public Map<String, Pick> multiTools;
+    // The Yours side's request, kept so the Worn card scores the equipped
+    // gear under the same assumptions; and that score (null = no worn card).
+    public Req req;
+    public Result worn;
+    public Function<Kit, Taken> takenBy;
+
+    // The Worn view's styles: only those the worn gear has a result in,
+    // or the picks unchanged when it has none (no Worn button then).
+    public static Map<Style, Pick> wornSeat(Map<Style, Pick> picks) {
+        // The Multi tool rows are optimized sets, not worn gear, so they hide too.
+        Map<Style, Pick> seat = new EnumMap<>(Style.class);
+        picks.forEach((style, pick) -> { if (pick != null && pick.worn != null) seat.put(style, pick.wornView()); });
+        return seat.isEmpty() ? picks : seat;
+    }
+
+    // The Worn side as a card source: the worn set alone - no swaps,
+    // spec, bench or strips - with the BiS set and spec kept, and what
+    // the boss does back to the worn set (its healing feeds the kill time).
+    public Pick wornView() {
+        Pick view = new Pick(List.of(worn), overall, null, gs, boostLabel, gbl,
+            takenBy == null ? null : takenBy.apply(worn.kit), null, null, null, true, true);
+        view.worn = worn;
+        view.hd = worn.hd;
+        return view;
+    }
 
     Pick(List<Result> owned, Result overall,
         Spec spec, Spec gameSpec, String boostLabel, String gbl,
@@ -221,6 +248,7 @@ public static class Pick {
         specWeapon = spec == null ? null : spec.weapon;
         specExpectedDamage = spec == null ? 0 : spec.expectedDamage;
         sda = spec == null ? 0 : spec.gain;
+        gs = gameSpec;
         this.gameSpec = gameSpec == null ? null : gameSpec.spec;
         gameSpecWeapon = gameSpec == null ? null : gameSpec.weapon;
         gameSpecExpectedDamage = gameSpec == null ? 0 : gameSpec.expectedDamage;
@@ -232,8 +260,19 @@ static final double EPS = 1e-9;
 final Tables data;
 final Optimizer optimizer = new Optimizer();
 
+// The equipped set under a card's Yours request; null when the card has
+// none or the gear cannot attack in that style.
+public Result wornResult(Pick pick, Kit kit) {
+    if (pick == null || pick.req == null || kit == null) return null;
+    return new Optimizer().wear(data, pick.req, kit);
+}
+
 // Stamp the Yours set's beaten slots on a fresh result.
-Pick verified(Pick result, Tables dataset, Req own, Req game) {
+Pick verified(Pick result, Context ctx, Req own, Req game) {
+    Tables dataset = ctx.dataset;
+    result.req = own;
+    // What the boss does back to a given set under this card's prayer and levels (the Worn card's).
+    if (own != null) result.takenBy = kit -> inc(own.monster, kit, ctx, own.style);
     if (own != null && game != null && !emptyBest(result.owned)) result.beaten = optimizer.beatenSlots(dataset, own, game, result.owned.get(0));
     if (own != null && !emptyBest(result.owned)) result.hd = hd(dataset, own, result.owned.get(0));
     if (game != null && result.overall != null) result.gameHitDist = hd(dataset, game, result.overall);
@@ -659,7 +698,7 @@ Pick styleResultFor(Mob monster, Context ctx, Style style, ToolPick tool, boolea
         gameBench.addAll(gameProtection);
         gameBench.addAll(gs2);
         Pick result = verified(new Pick( ob, gb.isEmpty() ? null : gb.get(0), spec, gameSpec,
-            boostLabel, gbl, incoming, gameIncoming, bench, gameBench, true, true), ctx.dataset, ownedRequest, gr);
+            boostLabel, gbl, incoming, gameIncoming, bench, gameBench, true, true), ctx, ownedRequest, gr);
         result.modeTrade = modeTrade;
         result.protection = protection;
         result.gameProtection = gameProtection;
@@ -2351,7 +2390,7 @@ List<Map<Style, Pick>> styleAcross(List<Mob> mobs, Context ctx, long ticket,
                 : Arrays.asList(gameSlots[0], gameSlots[2]);
             Pick sr = verified(new Pick(ol, gameShown, spec, gameSpec,
                 w.plan.label, w.plan.gameLabel, incoming, gameIncoming, bench, gameBench, true, true),
-                ctx.dataset, reqs.get(j), greqs.get(j));
+                ctx, reqs.get(j), greqs.get(j));
             pm.get(j).put(style, sr);
         }
     }
@@ -2393,7 +2432,7 @@ List<Map<Style, Pick>> styleAcross(List<Mob> mobs, Context ctx, long ticket,
                 // Yours is kit-backed when the kit just answered this style.
                 pm.get(j).put(s, verified(new Pick(ol, old.overall, oka ? oh.spec : null,
                     w.gameSpecs[j], oka ? w.plan.label : old.boostLabel, old.gbl, oka ? oh.incoming : old.incoming,
-                    old.gameIncoming, oka ? oh.bench : old.bench, old.gameBench, oka, true), ctx.dataset, own, game));
+                    old.gameIncoming, oka ? oh.bench : old.bench, old.gameBench, oka, true), ctx, own, game));
             }
         }
     }
@@ -2434,7 +2473,7 @@ void modeCard(Calc calc, Context ctx, Mob mob, Style s, StyleWork w, int j,
             sr.bench = rebench(sr.bench, shown.kit, worn.kit);
             sr.owned.set(0, worn);
             sr.incoming = inc(mob, worn.kit, ctx, s);
-            verified(sr, ctx.dataset, req, w.greqs.get(j));
+            verified(sr, ctx, req, w.greqs.get(j));
             shown = worn;
         }
     }
