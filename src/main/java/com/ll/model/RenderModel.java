@@ -150,7 +150,8 @@ static List<Integer> tripMembers(List<Mob> mobs) {
 // net DPS plus spec, or null when no style answers.
 static Pick bestOf(Map<Style, Pick> results, boolean bis) {
     Pick best = null;
-    double bd = -1;
+    // Any answer counts, even one the boss out-heals: the trip names it as never dying.
+    double bd = Double.NEGATIVE_INFINITY;
     for (Pick r : results.values()) {
         Result shown = r == null ? null : shown(r, bis);
         if (shown == null || !(bis ? r.gkb : r.okb)) continue;
@@ -244,7 +245,7 @@ static Map styleNode(Style style, Pick result,
     return map("yours", card(result, false, rks, owned, sim), "bis", card(result, true, rks, owned, sim),
         "boostLabel", result.boostLabel, "bisBoostLabel", result.gbl,
         "assume", assumeNode(result.boostLabel), "bisAssume", assumeNode(result.gbl), "styleSprite", styleSprite(style),
-        "tabDps", os == null ? 0 : os.dps + result.sda,
+        "tabDps", os == null ? 0 : os.dps + result.sda, "worn", result.worn != null,
         "bisTabDps", result.overall == null ? 0 : result.overall.dps + result.gsda);
 }
 

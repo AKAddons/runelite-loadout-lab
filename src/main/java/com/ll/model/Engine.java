@@ -484,6 +484,15 @@ public boolean execute(String name, Map args) {
             return record(of("Stats " + statsLabel(next, nc),
                 () -> applyStats(next, nc), () -> applyStats(prev, pc)));
         }
+        case "view": {
+            // The three view buttons: both flags in ONE undo step.
+            boolean worn = Boolean.TRUE.equals(arg(args, "worn")), bis = Boolean.TRUE.equals(arg(args, "bis"));
+            boolean pw = flag("viewingWorn"), pb = flag("viewingBis");
+            if (worn == pw && bis == pb) return true;
+            touched.addAll(List.of("viewingWorn", "viewingBis"));
+            return record(of(bis ? "BiS view" : worn ? "Worn view" : "Yours view",
+                () -> setView(worn, bis), () -> setView(pw, pb)));
+        }
         case "set-param": {
             String key = str(args, "param", null);
             if (key == null) return false;
@@ -547,7 +556,7 @@ public boolean execute(String name, Map args) {
         case "wiki-calc": {
             WikiCalcOpener opener = wikiCalcOpener;
             List<Mob> mobs = lmobs;
-            List<Map<Style, Pick>> pm = lastPerMob;
+            List<Map<Style, Pick>> pm = shownPicks();
             if (opener == null || mobs == null || pm == null) return false;
             Mob mob = shownMob();
             int at = -1;
@@ -1473,6 +1482,22 @@ public void publishIdle() {
     link.publishPage(page);
 }
 
+boolean setView(boolean worn, boolean bis) {
+    state.setParam("viewingWorn", worn);
+    state.setParam("viewingBis", bis);
+    republish();
+    return true;
+}
+
+// The Worn view: your equipped gear in the Yours seat, in only the styles it can attack in.
+List<Map<Style, Pick>> shownPicks() {
+    List<Map<Style, Pick>> pm = lastPerMob;
+    if (pm == null || !flag("viewingWorn") || flag("viewingBis")) return pm;
+    List<Map<Style, Pick>> out = new ArrayList<>();
+    for (var picks : pm) out.add(Pick.wornSeat(picks));
+    return out;
+}
+
 void republish() {
     if (restoringSnapshot) return;
     if (!isEventDispatchThread()) {
@@ -1480,7 +1505,7 @@ void republish() {
         return;
     }
     List<Mob> mobs = lmobs;
-    List<Map<Style, Pick>> pm = lastPerMob;
+    List<Map<Style, Pick>> pm = shownPicks();
     if (mobs == null || pm == null) return;
     Map params = state.pn();
     // The classic wilderness gate: exclusives are ALWAYS in (field
@@ -1656,6 +1681,7 @@ boolean selectResolved(Mob mp, MonsterGroup groupPick) {
         // on now; BiS is the aspirational view you opt into
         // (field ask 2026-08-22).
         state.setParam("viewingBis", false);
+        state.setParam("viewingWorn", false);
         // ...with no swaps strip open and its page back at the start
         // (Andrew 2026-10-24: "whenver a new search is done the ladder
         // view should be reset ... wait until an item slot is clicked").

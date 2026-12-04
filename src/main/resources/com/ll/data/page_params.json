@@ -50,6 +50,7 @@
 		"skulled": false,
 		"carriedGp": 0,
 		"viewingBis": false,
+		"viewingWorn": false,
 		"thralls": false,
 		"lensIndex": 0,
 		"selectedTab": ""
@@ -72,6 +73,7 @@
 		"antifireMode",
 		"selectedTab",
 		"viewingBis",
+		"viewingWorn",
 		"onTask",
 		"inWilderness",
 		"maxSwaps",
@@ -86,6 +88,7 @@
 	],
 	"viewParams": [
 		"viewingBis",
+		"viewingWorn",
 		"selectedTab",
 		"thralls",
 		"lensIndex",
