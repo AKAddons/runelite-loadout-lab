@@ -118,6 +118,23 @@ class OptimizeModeTest {
 		assertEquals(Service.OptimizeMode.TANKY, tanky.modeTrade.mode);
 	}
 
+	/** Field report 2026-11-25: "On Sarachnis, Tanky gives me the exact same
+	 * set as Max DPS ... with zero magic defence". With the spawns in her
+	 * sheet the magic spawns are what lands, so Tanky has a trade to make. */
+	@Test
+	@DisplayName("at Sarachnis, Tanky is no longer the Max DPS set: it wears more magic defence and takes less damage")
+	void sarachnisTankyWearsMagicDefence() throws Exception {
+		String mob = "sarachnis";
+		Service.Pick max = run(mob, Style.MELEE, Service.OptimizeMode.MAX_DPS);
+		Service.Pick tanky = run(mob, Style.MELEE, Service.OptimizeMode.TANKY);
+		assertNotNull(tanky.modeTrade);
+		assertNull(tanky.modeTrade.reason, "a real trade, not a kept Max DPS set");
+		int maxMagic = max.owned.get(0).getKit().defensive.magic;
+		int tankyMagic = tanky.owned.get(0).getKit().defensive.magic;
+		assertTrue(tankyMagic > maxMagic, maxMagic + " -> " + tankyMagic);
+		assertTrue(dtps(mob, tanky) < dtps(mob, max) - 1e-6, dtps(mob, max) + " -> " + dtps(mob, tanky));
+	}
+
 	@Test
 	@DisplayName("a partly modeled monster keeps Max DPS and says why")
 	void partialCoverageKeepsMaxDps() throws Exception {

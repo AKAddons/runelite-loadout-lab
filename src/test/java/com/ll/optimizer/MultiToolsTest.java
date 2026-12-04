@@ -11,6 +11,7 @@ import com.ll.engine.Owned;
 import com.ll.engine.Levels;
 import com.ll.engine.Prayers;
 import com.ll.engine.Profile;
+import com.ll.engine.TaskBracelet;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MultiToolsTest {
 	private static final int BLACK_CHIN = 11959;
 	private static final int VENATOR = 27610;
+	private static final int SLAUGHTER = 21183;
 	private static final int ADAMANT_ARROW = 890;
 	private static final int DRAGON_2H = 7158;
 	private static final int DRAGON_CLAWS = 13652;
@@ -52,6 +54,11 @@ class MultiToolsTest {
 	}
 
 	private static Map<Style, Service.Pick> compute(String query, Map<Integer, Integer> owned, boolean multiView, int stack) throws Exception {
+		return compute(query, owned, multiView, stack, Collections.emptyMap());
+	}
+
+	private static Map<Style, Service.Pick> compute(String query, Map<Integer, Integer> owned, boolean multiView, int stack,
+		Map<Style, Map<Slot, Integer>> pins) throws Exception {
 		Mob mob = data.searchMonsters(query, 1).get(0);
 		Service service = new Service(data);
 		CountDownLatch done = new CountDownLatch(1);
@@ -61,7 +68,7 @@ class MultiToolsTest {
 		p.multiStack = stack;
 		service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
 			Profile.MAXED, new Owned(owned, true), 1, p,
-			Collections.emptyMap(), Collections.emptySet(), Collections.emptyMap(), null, 0,
+			Collections.emptyMap(), Collections.emptySet(), pins, null, 0,
 			Collections.<Integer>emptySet(), result -> {
 				out.set(result);
 				done.countDown();
@@ -147,5 +154,28 @@ class MultiToolsTest {
 	void offOrNotMultiAble() throws Exception {
 		assertNull(tools(compute("greater nechryael", kit(true, true, true), false)), "switch off");
 		assertNull(tools(compute("vorkath", kit(true, true, true), true)), "Vorkath is single-way");
+	}
+
+	@Test
+	@DisplayName("the mob's pins stay under a multi tool: the task bracelet is worn on every row you own, and the tool keeps its own weapon (field report 2026-12-03)")
+	void mobPinsRideTheTools() throws Exception {
+		Mob nechryael = data.searchMonsters("greater nechryael", 1).get(0);
+		Map<Integer, Integer> owned = kit(true, true, true);
+		owned.put(SLAUGHTER, 1);
+		Map<Style, Map<Slot, Integer>> pins =
+			TaskBracelet.overlay(Collections.emptyMap(), nechryael, true, TaskBracelet.BRACELET_OF_SLAUGHTER);
+		// The player's own weapon pin on the ranged card: the chins row is
+		// still a chins row.
+		int shortbow = data.getGearItems().stream().filter(g -> g.getNorm().equals("magic shortbow") && g.isStandardGear())
+			.findFirst().orElseThrow(AssertionError::new).getId();
+		pins.get(Style.RANGED).put(Slot.WEAPON, shortbow);
+		Map<String, Service.Pick> tools = tools(compute("greater nechryael", owned, true, 3, pins));
+		assertNotNull(tools);
+		for (MultiTool tool : new MultiTool[]{MultiTool.BARRAGE, MultiTool.CHINS, MultiTool.VENATOR}) {
+			assertFalse(tools.get(tool.key).owned.isEmpty(), tool.key + " has a Yours row");
+			assertEquals(SLAUGHTER, tools.get(tool.key).owned.get(0).getKit().get(Slot.HANDS).getId(), tool.key + " wears the bracelet");
+		}
+		assertEquals(BLACK_CHIN, tools.get(MultiTool.CHINS.key).owned.get(0).getKit().get(Slot.WEAPON).getId(), "the tool's weapon wins the weapon slot");
+		assertEquals(VENATOR, tools.get(MultiTool.VENATOR.key).owned.get(0).getKit().get(Slot.WEAPON).getId());
 	}
 }

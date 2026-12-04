@@ -18,6 +18,9 @@ static final String RESOURCE = "boss_incoming.json";
 static class Attack {
     String style;
     int maxHit, speedTicks, hits = 1;
+    // Another attacker's own accuracy level and bonus (a boss's minion:
+    // Sarachnis' spawns, field report 2026-11-25); 0 = the boss's sheet.
+    int level, bonus;
     double share, leak;
     boolean prayable = true, avoidable, flicked, chain;
     // Null in the data = 0 when prayable, 1 when not.

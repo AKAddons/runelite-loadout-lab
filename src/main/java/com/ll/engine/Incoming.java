@@ -251,7 +251,7 @@ static class Prepared {
                 }
                 int kind = "typeless".equals(style) || layered ? KIND_TYPELESS : kindOf(style);
                 kinds[i] = kind;
-                attackRolls[i] = kind == KIND_TYPELESS ? 0 : attackRollFor(kind, off);
+                attackRolls[i] = kind == KIND_TYPELESS ? 0 : attack.level > 0 ? npcRoll(attack.level, attack.bonus) : attackRollFor(kind, off);
                 maxHits[i] = attack.maxHit;
                 // A chained hit rides its stack's share and speed.
                 chain[i] = attack.chain && i > 0;

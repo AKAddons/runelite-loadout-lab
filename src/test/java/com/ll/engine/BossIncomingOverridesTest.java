@@ -221,7 +221,9 @@ public class BossIncomingOverridesTest {
 			"phantom muspah|teleporting", "sol heredit", "the hueycoatl", "the hueycoatl|shielded",
 			"tormented demon", "mysterious figure",
 			// The heal rule (ISS-01M6415DTE84ZZ45C4YD3MZRBJ): a chained stack.
-			"blood moon");
+			"blood moon",
+			// A boss with minions (field report 2026-11-25): the spawns' rows.
+			"sarachnis");
 		for (String name : expected) {
 			BossOverrides.BossOverride override = BossOverrides
 				.overridesFor(named(name, List.of("Melee")));
@@ -252,7 +254,12 @@ public class BossIncomingOverridesTest {
 				if ("typeless".equals(attack.getStyle())) {
 					Assert.assertFalse(name, attack.isPrayable());
 				}
-				shares += attack.getShare();
+				// A row with its own level is another attacker (a minion): it
+				// attacks beside the boss, outside the boss's rotation.
+				Assert.assertTrue(name, attack.getLevel() >= 0 && attack.getBonus() >= -64);
+				if (attack.getLevel() == 0) {
+					shares += attack.getShare();
+				}
 			}
 			Assert.assertTrue(name + " shares " + shares, shares <= 1.0 + 1e-9);
 		}

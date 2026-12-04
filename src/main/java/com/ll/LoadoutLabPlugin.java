@@ -788,11 +788,10 @@ public void onGameTick(GameTick event) {
     // ledger-settled refresh never fired and a card computed before the
     // bank scan kept its empty Detect-best supplies (Andrew, 2026-10-15,
     // live in 0.5.4).
-    Map<Integer, Integer> pouch = scanRunePouch();
-    if (!pouch.equals(ledger.snapshot(RUNE_POUCH))) {
-        pendingScans.put(RUNE_POUCH, pouch);
-        dirtySources.add(RUNE_POUCH);
-    }
+    varScan(RUNE_POUCH, scanRunePouch());
+    // Dizana's quiver, the same way: its ammunition is two varps.
+    varScan(QUIVER, QuiverScan.items(client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO),
+        client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO_AMOUNT)));
     if (bagTicks > 0) {
         bagTicks--;
         dirtySources.add(LOOTING_BAG);
@@ -837,6 +836,14 @@ void tickLedgerDebounce() {
             Engine engine = cmd;
             if (engine != null) engine.execute("refresh", Map.of());
         });
+    }
+}
+
+// A source read from varps or varbits goes dirty only on a change.
+void varScan(Source source, Map<Integer, Integer> items) {
+    if (!items.equals(ledger.snapshot(source))) {
+        pendingScans.put(source, items);
+        dirtySources.add(source);
     }
 }
 

@@ -46,6 +46,8 @@ public enum Source {
     STASH("stash", -1),
     // The rune pouch: varbit-backed (RunePouchScan), never a container.
     RUNE_POUCH("runePouch", -1),
+    // Dizana's quiver: varp-backed (QuiverScan), never a container.
+    QUIVER("quiver", -1),
     // Sailing boat cargo holds, one container per boat slot.
     CARGO_HOLD_1("cargoHold1", InventoryID.SAILING_BOAT_1_CARGOHOLD), CARGO_HOLD_2("cargoHold2", InventoryID.SAILING_BOAT_2_CARGOHOLD),
     CARGO_HOLD_3("cargoHold3", InventoryID.SAILING_BOAT_3_CARGOHOLD), CARGO_HOLD_4("cargoHold4", InventoryID.SAILING_BOAT_4_CARGOHOLD),

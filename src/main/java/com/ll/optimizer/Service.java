@@ -3470,7 +3470,7 @@ static StylePlan stylePlan(Context ctx, Style style, Boost supplied) {
     return new StylePlan(levels, label, gameLevels, gameLabel);
 }
 
-// A multi tool's pins and spell, in place of the mob's own.
+// A multi tool's weapon pin and spell.
 static class ToolPick {
     Map<Slot, Integer> pins = Map.of();
     Map<Slot, Integer> gamePins = Map.of();
@@ -3480,13 +3480,23 @@ static class ToolPick {
 // The best-OWNED request for one mob at one style - shared verbatim by
 // the single-mob and roster paths (they MUST agree). Pins shape YOUR
 // set only; a pinned autocast spell forces the magic search around it;
-// a multi tool (nullable) brings its own pins and spell.
+// a multi tool (nullable) brings its own weapon and spell over the
+// mob's other pins (field report 2026-12-03: the task bracelet left
+// the Multi card).
 Req ownedRequestFor(Context ctx, Mob mob,
     Style style, Levels sl, ToolPick tool) {
+    Map<Slot, Integer> pins = pinsFor(ctx, style, mob);
+    if (tool != null) {
+        var kept = new EnumMap<Slot, Integer>(Slot.class);
+        kept.putAll(pins);
+        kept.remove(WEAPON);
+        kept.putAll(tool.pins);
+        pins = kept;
+    }
     Req r = request(ctx, mob, style, sl, ctx.unl, ctx.requirements,
         ctx.p.upgradeBudgetGp > 0 ? CandidateMode.OWNED_OR_BUDGET : CandidateMode.OWNED_ONLY,
         3, max(0, ctx.p.upgradeBudgetGp)) .withDreamItems(withForcedRequired(ctx, mob, style, dreamsFor(ctx, mob)))
-        .withPinnedItems(tool != null ? tool.pins : pinsFor(ctx, style, mob))
+        .withPinnedItems(pins)
         .withWaivers(ctx.p.kourendElite ? Set.of(KOUREND) : Set.of());
     r = withPrayerPick(r, ctx, style, sl, ctx.unl);
     if (tool != null) r = r.withMultiStack(ctx.p.multiStack);

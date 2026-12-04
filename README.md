@@ -94,8 +94,8 @@ Rune Nexus Group's short shows the plugin in use:
   setting (also on any card's bracelet cell) wears the Expeditious
   bracelet or the Bracelet of slaughter on every on-task set.
 - **UIM storages**: the looting bag, POH costume room, sailing cargo
-  holds, STASH units (one read of the chart) and the runes in your
-  rune pouch are tracked automatically - no extra plugin needed. Anything else (cold storage,
+  holds, STASH units (one read of the chart), the runes in your
+  rune pouch and the ammunition in Dizana's quiver are tracked automatically - no extra plugin needed. Anything else (cold storage,
   nest storage) can be counted as owned by name, or imported from the
   Dude, Where's My Stuff plugin (togglable under the plugin's settings,
   in the Connections section).

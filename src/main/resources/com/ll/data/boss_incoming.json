@@ -1277,6 +1277,46 @@
   ],
   "note": "Standard play + leak model (ISS-01M5PBSZBBBAS9Y46X04MVMHZB), wiki-sourced 2026-10-24; provenance in docs/dtps-research/mysterious_figure.json. No HP phases documented. Her own prayer: 'She will also periodically switch to pray against the attack style you are using; for this reason, you need at least two attack styles to defeat her.' Final fight (Recidivism) is mandatory ('You must now defeat her for"
  },
+ "sarachnis": {
+  "attacks": [
+   {
+    "name": "Melee",
+    "style": "melee",
+    "maxHit": 31,
+    "share": 0.8,
+    "note": "Wiki (main): 'Sarachnis attacks with melee when players are adjacent to her, and ranged when they are out of melee range'; 'Her attacks are accurate and can hit up to 31'; infobox 'Max hit 31', '4 ticks (2.4 seconds)'. No melee type is given ('smashing the player with her legs'), so it rolls your weakest melee side. [estimate: share 0.8 = the four standard attacks of each web cycle ('Every four standard attacks ... shoot out a sticky web'), read as melee for a player fighting next to her]"
+   },
+   {
+    "name": "Ranged",
+    "style": "ranged",
+    "maxHit": 31,
+    "share": 0.2,
+    "flicked": true,
+    "note": "Wiki (Strategies): 'pray Protect from Melee or Protect from Missiles accordingly, as these attacks can hit up to 31 if they aren't protected against'; 'Players should use Protect from Missiles when Sarachnis shoots the web'. The one max hit of 31 is used for both styles. Prayed on cue, nothing assumed to leak. [estimate: share 0.2 = one ranged attack per web cycle while you walk back to her; the wiki gives no frequency. A player who stays at range takes ranged only, prays it, and is then hit by both spawns - not modelled]"
+   },
+   {
+    "name": "Spawn (melee)",
+    "style": "crush",
+    "maxHit": 13,
+    "speedTicks": 3,
+    "share": 0.99,
+    "level": 150,
+    "bonus": 50,
+    "note": "Wiki (Strategies): 'When Sarachnis reaches 66% and 33% health, she summons two Spawn of Sarachnis per player' - 'a level 107 that uses Melee and has a maximum hit of 13'; spawn infobox Crush, '3 ticks (1.8 seconds)'. Rolls the spawn's own sheet (Attack 150, +50), not hers. Share 0.66 + 0.33 = 0.99: left alive (Andrew 2026-12-04), one from 66% health and a second from 33%, health read as time. Strategies: 'not necessary to kill as the player should be praying Protect from Melee'."
+   },
+   {
+    "name": "Spawn (magic)",
+    "style": "magic",
+    "maxHit": 11,
+    "speedTicks": 4,
+    "share": 0.99,
+    "level": 100,
+    "bonus": 0,
+    "note": "Wiki (Strategies): the level 68 spawn uses Magic, 'Max hit 11', 4 ticks; 'Magic defence is prioritised due to two magic-using spawns'; main page: with '100+ magic defence, you can ignore the minions'. Rolls the spawn's own sheet (Magic 100, +0). Share 0.99 as the melee spawn. The main page advises killing this one; left alive here (Andrew 2026-12-04), so a player who kills it takes less than the card says."
+   }
+  ],
+  "note": "Wiki (read 2026-12-04): pray melee beside her and missiles on the web; two spawns at 66% and again at 33% health, left alive until she dies, so the magic spawns are what lands and magic defence is what lowers it. Her hits heal her 5 (melee) or 10 (ranged) when they land ('heal her if they do manage to hit'); both are prayed here, so no heal is counted. Shares are estimates: the wiki gives no attack frequencies."
+ },
  "_unpriced": {
   "ocellus": "No estimate yet: the wiki lists no max hit for Ocellus' attacks (released 20 Oct 2026)",
   "maggot king": "No estimate yet: the wiki gives the Maggot King no attack speed ('varies'), so its 46 spit and 55 slam cannot be timed",

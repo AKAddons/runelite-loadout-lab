@@ -162,6 +162,9 @@ though the ceiling set (a Shadow) wears the occult.
 See how hard the boss hits YOU in the chosen set, from curated per-boss
 attack data, plus which protection prayer to use - including bosses whose
 attacks partially pierce prayer.
+A boss's minions can count too: at Sarachnis the number is her spawns'
+damage, left alive from the moment she summons them, so magic defence
+lowers it and Tanky picks a different set from Max DPS.
 
 ![Incoming damage and protection prayer](img/incoming-damage.png)
 
@@ -636,6 +639,9 @@ once and the contents count as owned from then on:
   count the moment they change, wherever the pouch sits - so moving
   every blood rune into the pouch no longer drops Fire Wave from the
   magic set.
+- **Dizana's quiver**: the arrows or bolts inside the quiver count the
+  same way - so putting every ascension bolt in the quiver, as the card
+  shows the set, keeps the Ascension crossbows on the ranged card.
 
 
 ### Where your gear is (location hints)
