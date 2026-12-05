@@ -679,7 +679,7 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         if (ci > 0 && byCategory(supplies, "spellbookCape") == null && (!runes.isEmpty() || !ur.isEmpty())) supplyRow.add(smallItemCell(ci, text("supply.cape")));
         if (bi > 0) {
             String text = str(assume, "text");
-            int plus = text.indexOf(" + ");
+            int plus = text.lastIndexOf(" + ");
             supplyRow.add(smallItemCell(bi, (plus > 0 ? text.substring(plus + 3) : text) + " " + text("supply.boost")));
         }
         for (Map supply : supplies) {

@@ -38,6 +38,35 @@ class AssumeSentinelTest {
 		assertTrue((int) node.get("boostItem") > 0, "Super combat resolves an item");
 	}
 
+	/** GitHub issue 19 (2026-11-29): "changing the suggested prayer to 'None
+	 * prayerless' ... will also hide the potion from the view and the gear
+	 * loadout in the bank filter. The dps calculation do still seem to factor
+	 * in the potion". With no prayer the label is the boost alone, and the
+	 * node read it as the prayer. */
+	@Test
+	@DisplayName("a prayerless pick keeps its boost: the potion still has its item, and no prayer is drawn")
+	void prayerlessKeepsTheBoost() {
+		Map<String, Object> node = RenderModel.assumeNode("Super combat");
+		assertEquals(RenderModel.assumeNode("Piety + Super combat").get("boostItem"), node.get("boostItem"));
+		assertTrue((int) node.get("boostItem") > 0);
+		assertEquals(-1, node.get("prayerSprite"), "no prayer: the picker's sentinel");
+		assertEquals(true, RenderModel.assumeNode("Overload (+)").get("boostSupplied"), "a raid's boost stays the raid's");
+	}
+
+	/** The same split, the other way: an account below Piety prays two
+	 * prayers, and their label carries " + " itself. */
+	@Test
+	@DisplayName("a compound prayer keeps its boost: the potion is the label's tail, the lead prayer the icon")
+	void compoundPrayerKeepsTheBoost() {
+		Map<String, Object> node = RenderModel.assumeNode("Ultimate Strength + Incredible Reflexes + Super combat");
+		assertEquals(RenderModel.assumeNode("Piety + Super combat").get("boostItem"), node.get("boostItem"));
+		assertEquals(RenderModel.assumeNode("Ultimate Strength").get("prayerSprite"), node.get("prayerSprite"));
+		assertTrue((int) node.get("prayerSprite") > 0);
+		Map<String, Object> unboosted = RenderModel.assumeNode("Ultimate Strength + Incredible Reflexes");
+		assertEquals(-1, unboosted.get("boostItem"), "two prayers and no boost");
+		assertEquals(node.get("prayerSprite"), unboosted.get("prayerSprite"));
+	}
+
 	/** Andrew 2026-09-02: the boost potion is a supply to bring - unless
 	 * the raid hands it out (CoX overloads, ToA salts). */
 	@Test

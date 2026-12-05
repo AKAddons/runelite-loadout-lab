@@ -471,15 +471,19 @@ static Map assumeNode(String boostLabel) {
         // the muted dash, and both stay clickable.
         return map("text", "No prayer or boost", "prayerSprite", -1, "boostItem", -1, "boostSupplied", false);
     }
-    int plus = boostLabel.indexOf(" + ");
-    String pp = plus > 0 ? boostLabel.substring(0, plus) : boostLabel;
-    String bp = plus > 0 ? boostLabel.substring(plus + 3) : null;
+    // The boost is the label's tail when that tail names one; the prayer
+    // is the rest. A prayerless pick leaves the boost alone (GitHub issue
+    // 19: the potion left the supplies), and two prayers carry " + "
+    // between them.
+    int plus = boostLabel.lastIndexOf(" + ");
+    String bp = plus < 0 ? boostLabel : boostLabel.substring(plus + 3);
+    int item = boostItem(bp);
+    String pp = item < 0 ? boostLabel : plus < 0 ? "" : boostLabel.substring(0, plus);
     // boostSupplied: the raid hands these out (CoX overloads, ToA salts) -
     // assumed, never packed (Andrew 2026-09-02: potions are supplies to bring).
     return map("text", boostLabel, "prayerSprite", prayerSprite(pp), "prayerImage", prayerImage(pp),
-        "boostItem", bp == null ? -1 : boostItem(bp), "boostSupplied", bp != null
-            && (bp.equals(Boost.OVERLOAD.toString()) || bp.equals(Boost.OVERLOAD_PLUS.toString())
-            || bp.equals(Boost.SMELLING_SALTS.toString())));
+        "boostItem", item, "boostSupplied", bp.equals(Boost.OVERLOAD.toString())
+            || bp.equals(Boost.OVERLOAD_PLUS.toString()) || bp.equals(Boost.SMELLING_SALTS.toString()));
 }
 
 static Map statBlock(Stats block) {
