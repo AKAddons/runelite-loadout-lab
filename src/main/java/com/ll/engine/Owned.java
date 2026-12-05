@@ -6,7 +6,7 @@ import java.util.*;
 
 @Getter
 public class Owned {
-public static final Owned EMPTY = new Owned(Map.of(), false);
+public static Owned EMPTY = new Owned(Map.of(), false);
 
 public Map<Integer, Integer> quantities;
 public boolean bankScanned;

@@ -12,19 +12,19 @@ import java.util.regex.*;
 public class MaxHits {
 public enum Family { MELEE, RANGED, MAGIC, GENERAL }
 
-static final MaxHits NONE = new MaxHits(new int[]{-1, -1, -1, -1});
+static MaxHits NONE = new MaxHits(new int[]{-1, -1, -1, -1});
 
-static final Pattern ENTRY = Pattern.compile(
+static Pattern ENTRY = Pattern.compile(
     "(\\d+)(?:\\s*([-/+])\\s*(\\d+))?(?:\\s*x\\s*(\\d+))?(?!\\s*%)\\+?\\??\\s*((?:\\([^)]*\\)\\s*)*)"
         + "(melee|ranged|magic)?", Pattern.CASE_INSENSITIVE);
-static final Pattern LABEL = Pattern.compile("\\(([^)]*)\\)");
-static final Pattern TIMES = Pattern.compile("x\\s*(\\d+)");
-static final Pattern MELEE = Pattern.compile("\\b(melee|slash|crush|stab|bite)\\b");
-static final Pattern RANGED = Pattern.compile("\\b(ranged|range|flies|missiles?)\\b");
-static final Pattern MAGIC = Pattern.compile("\\b(magic|magical|fire blast|fire wave|wind strike)\\b");
-static final Pattern SPECIAL = Pattern.compile(
+static Pattern LABEL = Pattern.compile("\\(([^)]*)\\)");
+static Pattern TIMES = Pattern.compile("x\\s*(\\d+)");
+static Pattern MELEE = Pattern.compile("\\b(melee|slash|crush|stab|bite)\\b");
+static Pattern RANGED = Pattern.compile("\\b(ranged|range|flies|missiles?)\\b");
+static Pattern MAGIC = Pattern.compile("\\b(magic|magical|fire blast|fire wave|wind strike)\\b");
+static Pattern SPECIAL = Pattern.compile(
     "special|charge|dragonfire|recoil|stomp|phase|aoe|knockback|whirlwind|cloud|crash|draining|typeless|not defeated|attack\\b(?<!magic attack)");
-static final Pattern GENERAL = Pattern.compile( "normal|standard|default|regular|auto|approx|unconfirmed");
+static Pattern GENERAL = Pattern.compile( "normal|standard|default|regular|auto|approx|unconfirmed");
 
 int[] max;
 

@@ -29,7 +29,7 @@ static class QuestRule {
     String quest;
 }
 
-static final NameRules RULES = read(NAME_RULES_RESOURCE, NameRules.class);
+static NameRules RULES = read(NAME_RULES_RESOURCE, NameRules.class);
 
 static {
     // Fail LOUD, unlike the fail-soft tables elsewhere. An empty table here
@@ -174,7 +174,7 @@ static class Leagues {
     List<String> prefixes = List.of(), contains = List.of(), minigameOnly = List.of();
 }
 
-static final Leagues LEAGUES = read("leagues_items.json", Leagues.class);
+static Leagues LEAGUES = read("leagues_items.json", Leagues.class);
 
 static boolean isLeaguesReward(String name, String examine) {
     String n = name == null ? "" : name.toLowerCase();

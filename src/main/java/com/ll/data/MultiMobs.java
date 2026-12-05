@@ -8,7 +8,7 @@ import java.util.*;
 // pages (docs/data/multi-mobs.md), keyed name + version as the loader
 // sees them. A listed mob gets the Multi switch on its card.
 public class MultiMobs {
-static final Map<String, List<String>> LOCATIONS = new HashMap<>();
+static Map<String, List<String>> LOCATIONS = new HashMap<>();
 
 static class Root {
     List<Row> mobs = List.of();

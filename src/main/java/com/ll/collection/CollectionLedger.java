@@ -23,7 +23,7 @@ import net.runelite.client.config.ConfigManager;
 // happens at query time once the data pipeline vendors the alias table.
 public class CollectionLedger implements ScopedStore {
 static final String CONFIG_GROUP = "loadoutlab";
-static final TypeToken<Map<Integer, Integer>> MAP_TYPE = new TypeToken<Map<Integer, Integer>>() {};
+static TypeToken<Map<Integer, Integer>> MAP_TYPE = new TypeToken<Map<Integer, Integer>>() {};
 
 // Ledger sources, each persisted under its own key.
 @lombok.RequiredArgsConstructor

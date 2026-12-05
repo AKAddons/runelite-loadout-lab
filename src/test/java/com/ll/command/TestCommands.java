@@ -81,118 +81,118 @@ final class TestCommands {
 
 	// ---- per-monster profile mutations --------------------------------
 
-	static Command pin(MonsterProfileStore store, int monsterId, String scope,
+	static Command pin(MonsterProfileStore store, int mid, String scope,
 		Slot slot, int itemId, String label) {
-		Integer prior = priorPin(store, monsterId, scope, slot);
+		Integer prior = priorPin(store, mid, scope, slot);
 		return Commands.of("Pin " + label,
-			() -> { store.pin(monsterId, scope, slot, itemId); return true; },
+			() -> { store.pin(mid, scope, slot, itemId); return true; },
 			() -> {
 				if (prior == null) {
-					store.unpin(monsterId, scope, slot);
+					store.unpin(mid, scope, slot);
 				} else {
-					store.pin(monsterId, scope, slot, prior);
+					store.pin(mid, scope, slot, prior);
 				}
 				return true;
 			});
 	}
 
-	static Command unpin(MonsterProfileStore store, int monsterId, String scope,
+	static Command unpin(MonsterProfileStore store, int mid, String scope,
 		Slot slot, String label) {
-		Integer prior = priorPin(store, monsterId, scope, slot);
+		Integer prior = priorPin(store, mid, scope, slot);
 		return Commands.of("Unpin " + label,
 			() -> {
 				if (prior == null) {
 					return false; // nothing pinned - no-op
 				}
-				store.unpin(monsterId, scope, slot);
+				store.unpin(mid, scope, slot);
 				return true;
 			},
 			() -> {
 				if (prior != null) {
-					store.pin(monsterId, scope, slot, prior);
+					store.pin(mid, scope, slot, prior);
 				}
 				return true;
 			});
 	}
 
-	private static Integer priorPin(MonsterProfileStore store, int monsterId, String scope, Slot slot) {
-		return store.allPins(monsterId).getOrDefault(scope, Map.of()).get(slot);
+	private static Integer priorPin(MonsterProfileStore store, int mid, String scope, Slot slot) {
+		return store.allPins(mid).getOrDefault(scope, Map.of()).get(slot);
 	}
 
-	static Command setNote(MonsterProfileStore store, int monsterId, String note) {
-		String before = store.note(monsterId);
+	static Command setNote(MonsterProfileStore store, int mid, String note) {
+		String before = store.note(mid);
 		String after = note == null ? "" : note;
 		return Commands.of("Edit note",
 			() -> {
 				if (after.equals(before == null ? "" : before)) {
 					return false; // unchanged text - no-op
 				}
-				store.setNote(monsterId, after);
+				store.setNote(mid, after);
 				return true;
 			},
-			() -> { store.setNote(monsterId, before); return true; });
+			() -> { store.setNote(mid, before); return true; });
 	}
 
-	static Command setPinnedSpell(MonsterProfileStore store, int monsterId, String spellName) {
-		String before = store.pinnedSpell(monsterId);
+	static Command setPinnedSpell(MonsterProfileStore store, int mid, String spellName) {
+		String before = store.pinnedSpell(mid);
 		String after = spellName == null ? "" : spellName;
 		return Commands.of(after.isEmpty() ? "Clear pinned spell" : "Pin spell " + after,
 			() -> {
 				if (after.equals(before == null ? "" : before)) {
 					return false;
 				}
-				store.setPinnedSpell(monsterId, after);
+				store.setPinnedSpell(mid, after);
 				return true;
 			},
-			() -> { store.setPinnedSpell(monsterId, before); return true; });
+			() -> { store.setPinnedSpell(mid, before); return true; });
 	}
 
-	static Command setPinnedSpec(MonsterProfileStore store, int monsterId,
+	static Command setPinnedSpec(MonsterProfileStore store, int mid,
 		int itemId, String label) {
-		int before = store.pinnedSpec(monsterId);
+		int before = store.pinnedSpec(mid);
 		return Commands.of(itemId <= 0 ? "Unpin spec weapon" : "Pin spec " + label,
 			() -> {
 				if (itemId == before) {
 					return false;
 				}
-				store.setPinnedSpec(monsterId, itemId);
+				store.setPinnedSpec(mid, itemId);
 				return true;
 			},
-			() -> { store.setPinnedSpec(monsterId, before); return true; });
+			() -> { store.setPinnedSpec(mid, before); return true; });
 	}
 
-	static Command excludeForMob(MonsterProfileStore store, int monsterId, String scope,
+	static Command excludeForMob(MonsterProfileStore store, int mid, String scope,
 		int itemId, String label) {
 		return Commands.of("Exclude here: " + label,
-			() -> { store.exclude(monsterId, scope, itemId); return true; },
-			() -> { store.removeMobExclusion(monsterId, scope, itemId); return true; });
+			() -> { store.exclude(mid, scope, itemId); return true; },
+			() -> { store.removeMobExclusion(mid, scope, itemId); return true; });
 	}
 
-	static Command removeMobExclusion(MonsterProfileStore store, int monsterId, String scope,
+	static Command removeMobExclusion(MonsterProfileStore store, int mid, String scope,
 		int itemId, String label) {
 		return Commands.of("Allow here: " + label,
-			() -> { store.removeMobExclusion(monsterId, scope, itemId); return true; },
-			() -> { store.exclude(monsterId, scope, itemId); return true; });
+			() -> { store.removeMobExclusion(mid, scope, itemId); return true; },
+			() -> { store.exclude(mid, scope, itemId); return true; });
 	}
 
-	static Command simForMob(MonsterProfileStore store, int monsterId,
+	static Command simForMob(MonsterProfileStore store, int mid,
 		int itemId, String label) {
 		return Commands.of("Sim here: " + label,
-			() -> { store.addSim(monsterId, itemId, label); return true; },
-			() -> { store.removeMobSim(monsterId, itemId); return true; });
+			() -> { store.addSim(mid, itemId, label); return true; },
+			() -> { store.removeMobSim(mid, itemId); return true; });
 	}
 
-	static Command removeMobSim(MonsterProfileStore store, int monsterId,
+	static Command removeMobSim(MonsterProfileStore store, int mid,
 		int itemId, String label) {
 		return Commands.of("Unsim here: " + label,
-			() -> { store.removeMobSim(monsterId, itemId); return true; },
-			() -> { store.addSim(monsterId, itemId, label); return true; });
+			() -> { store.removeMobSim(mid, itemId); return true; },
+			() -> { store.addSim(mid, itemId, label); return true; });
 	}
 
-	static Command addFilterItem(MonsterProfileStore store, int monsterId, String scope,
+	static Command addFilterItem(MonsterProfileStore store, int mid, String scope,
 		int itemId, String name) {
 		return Commands.of("Add trip supply " + name,
-			() -> { store.addFilterItem(monsterId, scope, itemId, name); return true; },
-			() -> { store.removeMobFilter(monsterId, scope, itemId); return true; });
+			() -> { store.addFilterItem(mid, scope, itemId, name); return true; },
+			() -> { store.removeMobFilter(mid, scope, itemId); return true; });
 	}
 }

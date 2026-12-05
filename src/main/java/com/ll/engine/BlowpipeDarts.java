@@ -13,8 +13,8 @@ import java.util.*;
 // suggestions - it cannot fire.
 public class BlowpipeDarts {
 // Dart tiers, strongest first: {ranged strength, ids...} (all poison variants).
-static final int[][] TIERS;
-static final String[] TIER_NAMES;
+static int[][] TIERS;
+static String[] TIER_NAMES;
 
 static {
     JsonObject root = Json.obj("blowpipe_darts.json");

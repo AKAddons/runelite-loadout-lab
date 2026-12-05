@@ -10,7 +10,7 @@ import java.util.*;
 // so phase and form suffixes ride along.
 public class MonsterSpellbooks {
 // name-fragment -> [book, reason]
-static final Map<String, String[]> BY_NAME = new LinkedHashMap<>();
+static Map<String, String[]> BY_NAME = new LinkedHashMap<>();
 
 static class Root {
     Map<String, Node> byNameContains = Map.of();

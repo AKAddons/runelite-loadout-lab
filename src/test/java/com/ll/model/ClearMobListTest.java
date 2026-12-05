@@ -27,17 +27,17 @@ class ClearMobListTest {
 		final List<Map> exclusions = new ArrayList<>();
 
 		@Override
-		public List<Map> mobExclusions(int monsterId) {
+		public List<Map> mobExclusions(int mid) {
 			return new ArrayList<>(exclusions);
 		}
 
 		@Override
-		public void removeMobExclusion(int monsterId, String scope, int itemId) {
+		public void removeMobExclusion(int mid, String scope, int itemId) {
 			exclusions.removeIf(e -> ((Number) e.get("id")).intValue() == itemId && scope.equals(e.get("scope")));
 		}
 
 		@Override
-		public void excludeForMob(int monsterId, String scope, int itemId) {
+		public void excludeForMob(int mid, String scope, int itemId) {
 			exclusions.add(Map.of("id", itemId, "name", "item " + itemId, "scope", scope));
 		}
 	}

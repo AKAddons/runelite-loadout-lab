@@ -29,8 +29,8 @@ static final String CALC_URL = "https://tools.runescape.wiki/osrs-dps/?id=";
 // Fail SOFT like AssumeIcons: this class is constructed in startUp, so
 // a static-init throw would kill the whole plugin over a share button;
 // WikiCalcLinkTest pins the exact ordinals loudly instead.
-static final Map<String, Integer> PRAYER_IDS = new LinkedHashMap<>();
-static final Map<String, int[]> POTION_IDS = new LinkedHashMap<>();
+static Map<String, Integer> PRAYER_IDS = new LinkedHashMap<>();
+static Map<String, int[]> POTION_IDS = new LinkedHashMap<>();
 
 static class Ids {
     Map<String, Integer> prayerIds = Map.of();

@@ -15,12 +15,12 @@ public class Gear {
 // The name vocabulary behind poweredStaff, the demonbane class and
 // isWeaponFor lives in gear_words.json (hub token cap); the lists are
 // walked once per item at load, or once per pool build.
-static final List<String> POWERED = new ArrayList<>();
-static final List<String> MELEE_DEMONBANE = new ArrayList<>();
-static final List<String> RANGED_WEAPON = new ArrayList<>();
-static final List<String> MAGIC_WEAPON = new ArrayList<>();
-static final List<String> NOT_MELEE = new ArrayList<>();
-static final List<String> MELEE_STAFF = new ArrayList<>();
+static List<String> POWERED = new ArrayList<>();
+static List<String> MELEE_DEMONBANE = new ArrayList<>();
+static List<String> RANGED_WEAPON = new ArrayList<>();
+static List<String> MAGIC_WEAPON = new ArrayList<>();
+static List<String> NOT_MELEE = new ArrayList<>();
+static List<String> MELEE_STAFF = new ArrayList<>();
 
 static {
     JsonObject words = obj("gear_words.json");
@@ -68,8 +68,8 @@ int componentPrice;
 // Name markers by bit, assigned on first sight. marks = [markers
 // covered, bits...], rebuilt when asked a newer one: a bit test beat the
 // per-set substring scans (29% of a search's CPU).
-static final Map<String, Integer> MARKERS = new ConcurrentHashMap<>();
-static final List<String> MARKER_LIST = new CopyOnWriteArrayList<>();
+static Map<String, Integer> MARKERS = new ConcurrentHashMap<>();
+static List<String> MARKER_LIST = new CopyOnWriteArrayList<>();
 volatile int[] marks = {0};
 
 public static int markerBit(String marker) {

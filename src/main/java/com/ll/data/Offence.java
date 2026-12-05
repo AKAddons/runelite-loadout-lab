@@ -11,7 +11,7 @@ import lombok.*;
 @Getter
 @AllArgsConstructor
 public class Offence {
-static final Offence NONE = new Offence( 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 4, List.of());
+static Offence NONE = new Offence( 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 4, List.of());
 
 public int attackLevel;
 public int strengthLevel;

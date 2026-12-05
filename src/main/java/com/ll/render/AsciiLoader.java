@@ -1,20 +1,14 @@
 package com.ll.render;
 
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.time.*;
 import java.util.*;
-import java.io.BufferedReader;
-import javax.swing.JComponent;
+import java.util.List;
 import javax.swing.Timer;
+import java.io.*;
+import javax.swing.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.nio.charset.StandardCharsets;
-import java.io.InputStreamReader;
-import java.io.InputStream;
 
 // The compute animation: painted frames in render/moods/<key>.txt, one file per
 // pool, a token-free resource read when that boss computes (scripts/art/hires.py).
@@ -28,9 +22,9 @@ static final int COLS = 43, ROWS = 24, CELL_W = 5, CELL_H = 10, CELL_BASE = 8;
 // The bundled face, not Java's logical Monospaced: on Windows that draws ASCII in
 // one font and borrows blocks and shades from another at other widths (Andrew
 // 2026-10-15: the flask's rows slid sideways).
-static final Font CELL_FONT = loadFont("DejaVuSansMono.ttf").deriveFont(9f);
+static Font CELL_FONT = loadFont("DejaVuSansMono.ttf").deriveFont(9f);
 // The last resort when a resource is missing: fail soft, never a crash.
-static final List<String> PLAIN = List.of("Computing...");
+static List<String> PLAIN = List.of("Computing...");
 
 static Font loadFont(String resource) {
     try (InputStream in = AsciiLoader.class.getResourceAsStream(resource)) {

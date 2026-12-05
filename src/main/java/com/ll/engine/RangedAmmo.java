@@ -10,14 +10,14 @@ import static com.ll.data.Json.*;
 // fixed weapon-ammo pairs) live in ranged_ammo.json - hub token cap.
 public class RangedAmmo {
 static final int DORG_BOW = 8880;
-static final Map<Integer, Integer> ARROW_WEAPON = new HashMap<>();
-static final Map<Integer, Integer> BOLT_WEAPON = new HashMap<>();
-static final Map<Integer, Integer> ARROW_AMMO = new HashMap<>();
-static final Map<Integer, Integer> BOLT_AMMO = new HashMap<>();
-static final Set<Integer> JAVELIN_AMMO = new HashSet<>();
-static final Set<Integer> JAVELIN_WEAPONS = new HashSet<>();
-static final Map<Integer, Set<Integer>> PAIRS = new HashMap<>();
-static final Set<Integer> DORG_BOLTS = new HashSet<>();
+static Map<Integer, Integer> ARROW_WEAPON = new HashMap<>();
+static Map<Integer, Integer> BOLT_WEAPON = new HashMap<>();
+static Map<Integer, Integer> ARROW_AMMO = new HashMap<>();
+static Map<Integer, Integer> BOLT_AMMO = new HashMap<>();
+static Set<Integer> JAVELIN_AMMO = new HashSet<>();
+static Set<Integer> JAVELIN_WEAPONS = new HashSet<>();
+static Map<Integer, Set<Integer>> PAIRS = new HashMap<>();
+static Set<Integer> DORG_BOLTS = new HashSet<>();
 
 static class Root {
     Map<Integer, Integer> arrowTierByWeapon = Map.of(), boltTierByWeapon = Map.of(), arrowTierByAmmo = Map.of(), boltTierByAmmo = Map.of();

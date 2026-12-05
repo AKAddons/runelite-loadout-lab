@@ -296,9 +296,9 @@ class MonsterProfileStoreTest {
 	}
 
 	/** ALL plus the style, as the card sees it. */
-	private static Set<Integer> filterItemsFor(MonsterProfileStore store, int monsterId, String style) {
+	private static Set<Integer> filterItemsFor(MonsterProfileStore store, int mid, String style) {
 		Set<Integer> ids = new java.util.LinkedHashSet<>();
-		Map<String, Map<Integer, String>> all = store.allFilterItems(monsterId);
+		Map<String, Map<Integer, String>> all = store.allFilterItems(mid);
 		for (String scope : new String[]{MonsterProfileStore.ALL, style}) {
 			if (all.get(scope) != null) {
 				ids.addAll(all.get(scope).keySet());

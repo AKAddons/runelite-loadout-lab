@@ -27,7 +27,7 @@ public class BoostSelector {
 // profile rather than inventing a duplicate constant.
 
 // Every dose of each boost, by BoostProfile name (boost_items.json).
-static final Map<String, int[]> IDS = new HashMap<>();
+static Map<String, int[]> IDS = new HashMap<>();
 
 static {
     JsonObject root = Json.obj("boost_items.json");
@@ -60,7 +60,7 @@ public static Boost ceilingFor(Style style, boolean f2p) {
 
 // Each style's ladder, best first (the divine and bastion/battlemage
 // families outrank the plain potions; the hearts lead magic).
-static final Map<Style, String[]> LADDERS = new EnumMap<>(Style.class);
+static Map<Style, String[]> LADDERS = new EnumMap<>(Style.class);
 
 static {
     JsonObject lads = Json.obj("boost_items.json").getAsJsonObject("_ladders");

@@ -11,7 +11,7 @@ import static com.ll.engine.Style.*;
 // calculator's constants (game facts, regenerated with the data - see
 // scripts/official-harness/README.md); the weapon rules are wiki-sourced.
 public class Mechanics {
-static final JsonObject ROOT = Json.gz("/com/ll/data/npc_mechanics.json.gz").getAsJsonObject();
+static JsonObject ROOT = Json.gz("/com/ll/data/npc_mechanics.json.gz").getAsJsonObject();
 
 // A file id list as a bitset: a Set<Integer> read boxed per trial.
 static final class Ids {
@@ -26,7 +26,7 @@ static Ids ids(String key) {
     return ids;
 }
 
-static final Ids IMMUNE_MAGIC = ids("immuneMagic"), IMMUNE_RANGED = ids("immuneRanged"),
+static Ids IMMUNE_MAGIC = ids("immuneMagic"), IMMUNE_RANGED = ids("immuneRanged"),
     IMMUNE_MELEE = ids("immuneMelee"), IMMUNE_ANCIENTS = ids("immuneAncients"), SALAMANDER_ONLY_MELEE = ids("immuneNonSalamanderMelee"),
     MAGIC_DEFENCE_BY_DEF_LEVEL = ids("usesDefenceLevelForMagic"), ZULRAH = ids("zulrah"), VESPULA = ids("vespula"),
     GUARDIANS = ids("guardians"), TEKTON = ids("tekton"), ICE_DEMON = ids("iceDemon"),
@@ -37,11 +37,11 @@ static final Ids IMMUNE_MAGIC = ids("immuneMagic"), IMMUNE_RANGED = ids("immuneR
 
 // "immune_melee" and its kin, built once - the per-set checks used to
 // concatenate and lower-case them every trial.
-static final String[] IMMUNE_ATTR = Arrays.stream(Style.values())
+static String[] IMMUNE_ATTR = Arrays.stream(Style.values())
     .map(s -> "immune_" + Names.lower(s.name())).toArray(String[]::new);
 
 // Full immunity check for a concrete loadout (mirrors the official calc).
-static final Set<String> ZOGRES = Set.of("zogre", "skogre", "slash bash");
+static Set<String> ZOGRES = Set.of("zogre", "skogre", "slash bash");
 
 // Gear a monster's own rule needs, kept past the pool's score cut: a
 // pickaxe for Slagilith, the comp ogre bow and brutal arrows for zogres,

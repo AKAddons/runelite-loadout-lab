@@ -7,7 +7,7 @@ import net.runelite.api.*;
 import static net.runelite.api.Skill.*;
 
 public class Profile {
-public static final Profile MAXED = new Profile(maxedLevels(), allQuests());
+public static Profile MAXED = new Profile(maxedLevels(), allQuests());
 
 Map<Skill, Integer> levels;
 Set<String> cq;

@@ -10,13 +10,13 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class Prayers {
 // Everything unlocked - tests, harness, and the game-best ceiling.
-public static final Prayers ALL = new Prayers(true, true, true, true, true, true);
+public static Prayers ALL = new Prayers(true, true, true, true, true, true);
 
 // The free-to-play prayer book: everything through Mystic Might is
 // F2P; the unlock-gated prayers (Piety/Chivalry/Rigour/Deadeye/
 // Augury/Mystic Vigour) are exactly the members-only ones, so denying
 // them all IS the F2P ceiling (wiki-verified 2026-07-15).
-public static final Prayers F2P = new Prayers(false, false, false, false, false, false);
+public static Prayers F2P = new Prayers(false, false, false, false, false, false);
 
 boolean kingsRansom;
 boolean rigour;

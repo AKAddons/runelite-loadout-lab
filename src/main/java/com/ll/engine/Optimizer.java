@@ -39,7 +39,7 @@ static final int RISK_RESERVE = 8;
 // with the bofa) compound before the cut - with them apart, a lone
 // crystal body ranked below raw-stat bodies and was pruned before the
 // legs could complete the set (the slayer-helm-on regression).
-static final Slot[] SLOTS = {
+static Slot[] SLOTS = {
     AMMO, BODY, LEGS, HEAD, NECK, HANDS, SHIELD, CAPE, FEET, RING };
 
 Calc calculator = new Calc();
@@ -913,9 +913,9 @@ static List<Spell> pruneDominatedElementals(List<Spell> spells, Req request) {
     return kept;
 }
 
-static final List<String> ELEMENTS = List.of("air", "water", "earth", "fire");
+static List<String> ELEMENTS = List.of("air", "water", "earth", "fire");
 // Amulet of air, water, earth, fire (gameval ids).
-static final int[] ELEMENT_AMULETS = {34407, 34413, 34419, 34425};
+static int[] ELEMENT_AMULETS = {34407, 34413, 34419, 34425};
 
 static boolean elementAmuletInPool(Req request) {
     return request.candidateMode != OWNED_ONLY || Arrays.stream(ELEMENT_AMULETS).anyMatch(request.oi::owns);
@@ -1274,7 +1274,7 @@ static boolean slayerTaskHeadCandidate(Req request, Gear item) {
 }
 
 // Style -> blocks of name -> shortlist boost (shortlist_boosts.json).
-static final Map<String, List<Map<String, Integer>>> SHORTLIST_BOOSTS = new HashMap<>();
+static Map<String, List<Map<String, Integer>>> SHORTLIST_BOOSTS = new HashMap<>();
 
 static {
     table("shortlist_boosts.json", new TypeToken<List<Map<String, Integer>>>() { }.getType(), SHORTLIST_BOOSTS);
@@ -1289,7 +1289,7 @@ public static <T> void table(String resource, Type type, Map<String, T> into) {
 }
 
 // Spell -> the weapons that cast it (spell_staves.json).
-static final Map<String, List<String>> SPELL_STAVES = new HashMap<>();
+static Map<String, List<String>> SPELL_STAVES = new HashMap<>();
 
 static {
     table("spell_staves.json", new TypeToken<List<String>>() { }.getType(), SPELL_STAVES);

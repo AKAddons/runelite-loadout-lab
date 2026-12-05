@@ -17,7 +17,7 @@ VENATOR("venator", Style.RANGED, "chain"),
 HALLOWFELL("hallowfell", Style.MELEE, "cleave");
 
 // Black, red, grey: the pin takes the best owned, the ceiling black.
-public static final int[] CHIN_IDS = {11959, 10034, 10033};
+public static int[] CHIN_IDS = {11959, 10034, 10033};
 public static final int VENATOR_BOW = 27610;
 public static final int VENATOR_BOW_UNCHARGED = 27612;
 public static final int HALLOWFELL_SWORD = 34027;

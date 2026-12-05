@@ -6,7 +6,7 @@ import lombok.*;
 @AllArgsConstructor
 @Getter
 public class Stats {
-public static final Stats ZERO = new Stats(0, 0, 0, 0, 0, 0, 0, 0, 0);
+public static Stats ZERO = new Stats(0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 public int stab;
 public int slash;

@@ -10,7 +10,7 @@ import static net.runelite.api.Skill.*;
 @ToString
 @Getter
 public class Levels {
-public static final Levels MAXED = new Levels(99, 99, 99, 99, 99, 99, 99);
+public static Levels MAXED = new Levels(99, 99, 99, 99, 99, 99, 99);
 
 public int attack;
 public int strength;

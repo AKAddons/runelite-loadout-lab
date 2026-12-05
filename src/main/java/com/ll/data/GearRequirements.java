@@ -6,7 +6,7 @@ import java.util.*;
 import lombok.Getter;
 
 public class GearRequirements {
-static final GearRequirements NONE = new GearRequirements(Map.of(), Set.of());
+static GearRequirements NONE = new GearRequirements(Map.of(), Set.of());
 
 Map<String, Integer> skills;
 @Getter

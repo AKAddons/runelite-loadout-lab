@@ -22,8 +22,7 @@ import static java.lang.Math.*;
 import static javax.swing.BorderFactory.*;
 import static net.runelite.client.ui.ColorScheme.*;
 import javax.swing.plaf.basic.BasicLabelUI;
-import java.util.regex.Pattern;
-import java.util.regex.Matcher;
+import java.util.regex.*;
 import static java.awt.BorderLayout.*;
 import static java.lang.String.*;
 
@@ -35,7 +34,7 @@ import static java.lang.String.*;
 // gains fields as this code asks for them.
 @lombok.RequiredArgsConstructor
 public class ResultCards {
-static final Color CARD = DARKER_GRAY_COLOR;
+static Color CARD = DARKER_GRAY_COLOR;
 final ItemManager im;
 final SpriteManager spriteManager;
 final CommandSink commands;
@@ -385,18 +384,18 @@ JPanel lensRow(Map mob, String tab, boolean bis, int index,
 }
 
 // The brand accent (the mascot-era green lives on as a plain constant).
-static final Color ACCENT = new Color(0x8CC88C);
+static Color ACCENT = new Color(0x8CC88C);
 // The card's greys, lightest to dimmest, and the sea-blue of ship rows.
-static final Color TEXT = new Color(0xC8C8C8);
-static final Color LIGHT = new Color(0xBEBEBE);
-static final Color MID = new Color(0xA0A0A0);
-static final Color DIM = new Color(0x8C8C8C);
-static final Color SEA = new Color(0x78AFD7);
+static Color TEXT = new Color(0xC8C8C8);
+static Color LIGHT = new Color(0xBEBEBE);
+static Color MID = new Color(0xA0A0A0);
+static Color DIM = new Color(0x8C8C8C);
+static Color SEA = new Color(0x78AFD7);
 // The trio's sigil colours - {active, muted, active border} - shared
 // with the page-wide count pills: sims green, exclusions red, filters grey.
-static final Color[] SIM_PALETTE = {new Color(0x82C882), new Color(0x6E8C6E), new Color(0x5FA05F)};
-static final Color[] EXCLUDE_PALETTE = {new Color(0xDC7878), new Color(0x8C6E6E), new Color(0xAA5A5A)};
-static final Color[] FILTER_PALETTE = {new Color(0xBEBEBE), new Color(0x828282), new Color(0x969696)};
+static Color[] SIM_PALETTE = {new Color(0x82C882), new Color(0x6E8C6E), new Color(0x5FA05F)};
+static Color[] EXCLUDE_PALETTE = {new Color(0xDC7878), new Color(0x8C6E6E), new Color(0xAA5A5A)};
+static Color[] FILTER_PALETTE = {new Color(0xBEBEBE), new Color(0x828282), new Color(0x969696)};
 
 // Async wiki thumbnails for the roster rows (null = text-only).
 MonsterIcons monsterIcons;
@@ -408,7 +407,7 @@ public void setMonsterIcons(MonsterIcons icons, BooleanSupplier enabled) {
 }
 
 boolean rosterView;
-static final Color PIN_BADGE = new Color(0xD2B464);
+static Color PIN_BADGE = new Color(0xD2B464);
 
 // Whether the mob's pins (slot + id) hold this item in this slot.
 static boolean pinnedOn(List<Map> pins, String slot, int id) {
@@ -1082,7 +1081,7 @@ static BufferedImage toBuffered(Image image) {
 }
 
 // The book tab sprites (SpriteID); -1 for a book that has none.
-static final Map<String, Integer> BOOK_SPRITES = Map.of(
+static Map<String, Integer> BOOK_SPRITES = Map.of(
     "ancient", SpriteID.TAB_MAGIC_SPELLBOOK_ANCIENT_MAGICKS, "lunar", SpriteID.TAB_MAGIC_SPELLBOOK_LUNAR,
     "arceuus", SpriteID.TAB_MAGIC_SPELLBOOK_ARCEUUS, "standard", SpriteID.TAB_MAGIC);
 
@@ -1382,13 +1381,13 @@ static JPanel centered(JComponent inner) {
     return row;
 }
 
-static final Color LADDER_INSET = new Color(0x232323);
-static final Color LADDER_WORN_BG = new Color(0x343434);
-static final Color LADDER_BASELINE = new Color(0x505050);
-static final Color LADDER_DOWN = new Color(0x8A8A8A);
-static final Color LADDER_WORN = new Color(0xD2D2D2);
-static final Color LADDER_UP = new Color(0x78C878);
-static final Color LADDER_TAKEN = new Color(0xB4A078);
+static Color LADDER_INSET = new Color(0x232323);
+static Color LADDER_WORN_BG = new Color(0x343434);
+static Color LADDER_BASELINE = new Color(0x505050);
+static Color LADDER_DOWN = new Color(0x8A8A8A);
+static Color LADDER_WORN = new Color(0xD2D2D2);
+static Color LADDER_UP = new Color(0x78C878);
+static Color LADDER_TAKEN = new Color(0xB4A078);
 static final int BAR_MID = 24;
 // Five columns + padding stay under 180 px: the card body is about
 // 190 px inside RuneLite's 225 px side panel.
@@ -2086,7 +2085,7 @@ static Map wornColumn(Map node, Map ladder) {
 // spec weapon in the empty cell left of the legs, quiver ammo in
 // the corner right of the legs - the classic panel's iconic grid
 // (BankLayout lays the bank out from the same rows).
-static final String[] CROSS = {
+static String[] CROSS = {
     null, "head", null, "cape", "neck", "ammo", "weapon", "body", "shield", "#spec", "legs", "#quiver", "hands", "feet", "ring", };
 
 JPanel gearGrid(Map card, boolean bis, Map mob, double td2) {
@@ -2115,7 +2114,7 @@ JPanel gearGrid(Map card, boolean bis, Map mob, double td2) {
 
 // The classic storage palette - only FETCH-TRIP sources have an
 // entry, so at-hand gear can never draw a dot.
-static final Map<String, Color> SOURCE_COLORS = new LinkedHashMap<>();
+static Map<String, Color> SOURCE_COLORS = new LinkedHashMap<>();
 
 static {
     Map<String, String> colours = Json.read("source_colours.json", new TypeToken<Map<String, String>>() { }.getType());
@@ -2131,11 +2130,11 @@ static Color sourceColor(String source) {
 }
 
 // The classic palette (relocated with the border language).
-static final Color CELL_BG = new Color(0x323232);
-static final Color BORDER_BIS = new Color(0xA89458);
-static final Color BORDER_SPEC = new Color(0x78BEF0);
-static final Color BORDER_PLAIN = new Color(0x464646);
-static final Color BORDER_UNOWNED = new Color(0x649164);
+static Color CELL_BG = new Color(0x323232);
+static Color BORDER_BIS = new Color(0xA89458);
+static Color BORDER_SPEC = new Color(0x78BEF0);
+static Color BORDER_PLAIN = new Color(0x464646);
+static Color BORDER_UNOWNED = new Color(0x649164);
 
 // card and mob feed the spec cell's reconciliation ledger and pin menu,
 // and every cell's pin badge and "needed" note.

@@ -48,8 +48,8 @@ public static class BossOverride {
     transient boolean heals;
 }
 
-static final Map<String, BossOverride> OVERRIDES = new HashMap<>();
-static final Map<String, String> UNPRICED = new HashMap<>();
+static Map<String, BossOverride> OVERRIDES = new HashMap<>();
+static Map<String, String> UNPRICED = new HashMap<>();
 
 static {
     Map<String, JsonElement> root = Json.read(RESOURCE, new TypeToken<Map<String, JsonElement>>() { }.getType());
@@ -81,7 +81,7 @@ static boolean heals(Mob monster) {
 
 static String unpricedReason(Mob monster) { return lookup(UNPRICED, monster); }
 
-static final BossOverride NONE = new BossOverride();
+static BossOverride NONE = new BossOverride();
 
 // The boss's override, or the no-op one: its uptime, downtime and note.
 public static BossOverride of(Mob monster) {

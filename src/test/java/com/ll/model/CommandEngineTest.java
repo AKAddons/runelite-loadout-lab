@@ -171,59 +171,59 @@ class CommandEngineTest {
 			public void filterBank(java.util.Set<Integer> itemIds, int[] layout) {
 			}
 
-			public String pinnedSpell(int monsterId) {
+			public String pinnedSpell(int mid) {
 				return null;
 			}
 
-			public int pinnedSpec(int monsterId) {
+			public int pinnedSpec(int mid) {
 				return -1;
 			}
 
-			public List<Map> mobExclusions(int monsterId) {
+			public List<Map> mobExclusions(int mid) {
 				return java.util.Collections.emptyList();
 			}
 
-			public List<Map> mobSims(int monsterId) {
+			public List<Map> mobSims(int mid) {
 				return java.util.Collections.emptyList();
 			}
 
-			public List<Map> mobFilters(int monsterId) {
+			public List<Map> mobFilters(int mid) {
 				return java.util.Collections.emptyList();
 			}
 
-			public void setPinnedSpell(int monsterId, String spellName) {
+			public void setPinnedSpell(int mid, String spellName) {
 			}
 
-			public void setPinnedSpec(int monsterId, int itemId) {
+			public void setPinnedSpec(int mid, int itemId) {
 			}
 
-			public String note(int monsterId) {
+			public String note(int mid) {
 				return null;
 			}
 
-			public void setNote(int monsterId, String note) {
+			public void setNote(int mid, String note) {
 			}
 
-			public void excludeForMob(int monsterId, String scope, int itemId) {
-				captured.add("exclude:" + monsterId + ":" + itemId);
+			public void excludeForMob(int mid, String scope, int itemId) {
+				captured.add("exclude:" + mid + ":" + itemId);
 			}
 
-			public void simForMob(int monsterId, int itemId) {
-				captured.add("sim:" + monsterId + ":" + itemId);
+			public void simForMob(int mid, int itemId) {
+				captured.add("sim:" + mid + ":" + itemId);
 			}
 
-			public void removeMobExclusion(int monsterId, String scope, int itemId) {
-				captured.add("removeExclude:" + monsterId + ":" + itemId);
+			public void removeMobExclusion(int mid, String scope, int itemId) {
+				captured.add("removeExclude:" + mid + ":" + itemId);
 			}
 
-			public void removeMobSim(int monsterId, int itemId) {
-				captured.add("removeSim:" + monsterId + ":" + itemId);
+			public void removeMobSim(int mid, int itemId) {
+				captured.add("removeSim:" + mid + ":" + itemId);
 			}
 
-			public void addMobFilter(int monsterId, int itemId) {
+			public void addMobFilter(int mid, int itemId) {
 			}
 
-			public void removeMobFilter(int monsterId, String scope, int itemId) {
+			public void removeMobFilter(int mid, String scope, int itemId) {
 			}
 
 			public void setSupplyOverride(int profileId, String category, String choice) {
@@ -234,12 +234,12 @@ class CommandEngineTest {
 			}
 
 			@Override
-			public boolean skipDegradable(int monsterId) {
+			public boolean skipDegradable(int mid) {
 				return false;
 			}
 
 			
-			public void setSkipDegradable(int monsterId, boolean skip) {
+			public void setSkipDegradable(int mid, boolean skip) {
 			}
 		});
 		assertTrue(engine.execute("select", Map.of("query", "dagannoth kings")),

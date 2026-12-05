@@ -30,13 +30,13 @@ static final String RESOURCE = "untradeable_death.json";
 // Conservative fallback for combat untradeables we have not curated.
 static final long UNKNOWN_COMBAT_UNTRADEABLE_GP = 500_000L;
 
-static final Map<String, Long> COST_BY_NAME = new HashMap<>();
-static final Map<String, Integer> CATEGORY_BY_NAME = new HashMap<>();
+static Map<String, Long> COST_BY_NAME = new HashMap<>();
+static Map<String, Integer> CATEGORY_BY_NAME = new HashMap<>();
 // Curated rebuild-errand proxies (re-obtain/re-enchant/re-imbue time,
 // NOT gp - imbue points refund since April 2024). Counted into the
 // risk total and the risk cap so "free but a 25-minute errand" items
 // never read as safe (field request).
-static final Map<String, Long> FRICTION_BY_NAME = new HashMap<>();
+static Map<String, Long> FRICTION_BY_NAME = new HashMap<>();
 
 static {
     JsonObject root = Json.object(RESOURCE);

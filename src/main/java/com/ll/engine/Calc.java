@@ -1,7 +1,7 @@
 // Derived from guccifurs/best-dps (BSD-2-Clause, Copyright (c) 2026, Noid) - see licenses/best-dps-LICENSE.
 package com.ll.engine;
 
-import com.google.gson.JsonObject;
+import com.google.gson.*;
 import com.ll.data.*;
 import java.util.*;
 import com.ll.engine.WeaponStyles.MeleeStyle;
@@ -11,7 +11,6 @@ import static com.ll.engine.Style.*;
 import static com.ll.engine.Mechanics.*;
 import static com.ll.engine.RollMath.*;
 import static java.lang.Math.*;
-import com.google.gson.JsonElement;
 
 public class Calc {
 // Conditional bonuses counted during the CURRENT calculate() call -
@@ -72,8 +71,8 @@ List<String> countedLines() {
 }
 
 // Powered staves (powered_staves.json): an offset on magic/3 or a flat base.
-static final Map<String, Integer> STAFF_OFFSET = new LinkedHashMap<>();
-static final Map<String, Integer> STAFF_FIXED = new LinkedHashMap<>();
+static Map<String, Integer> STAFF_OFFSET = new LinkedHashMap<>();
+static Map<String, Integer> STAFF_FIXED = new LinkedHashMap<>();
 
 static class Staves {
     Map<String, Integer> offset = Map.of(), fixed = Map.of();
@@ -664,8 +663,8 @@ static int elementalSpellMax(Spell spell, int ml) {
 
 // The elemental classes and, per class: {max hit at the first tier,
 // the step per tier, the Magic levels of the three higher tiers}.
-static final List<String> TIER_WORDS = List.of("Strike", "Bolt", "Blast", "Wave", "Surge");
-static final int[][] TIERS = {
+static List<String> TIER_WORDS = List.of("Strike", "Bolt", "Blast", "Wave", "Surge");
+static int[][] TIERS = {
     {2, 2, 5, 9, 13}, {9, 1, 23, 29, 35}, {13, 1, 47, 53, 59}, {17, 1, 65, 70, 75}, {21, 1, 85, 90, 95}};
 
 // Flat adds before the magic damage %: chaos gauntlets +3 on bolts,
@@ -890,7 +889,7 @@ int applyMagicDamageBonuses(Req request, Kit kit, int mh) {
     return (int) demonbaneSpell(request, kit, mh, 25, 50, "damage");
 }
 
-static final int[] SMOKE_STAVES = bits(List.of("twinflame", "smoke battlestaff", "mystic smoke staff"));
+static int[] SMOKE_STAVES = bits(List.of("twinflame", "smoke battlestaff", "mystic smoke staff"));
 
 // Any worn item's name holds the marker. Markers are lower-case where
 // they are written (code and data), so no per-call lower-casing.
@@ -934,12 +933,12 @@ static String name(Gear item) { return item == null ? "" : item.norm; }
 // Set membership by name fragment (gear_sets.json): the pieces a set
 // effect needs, the alternatives one role accepts, and the piece
 // weights of the scaling sets.
-static final JsonObject SETS = obj("gear_sets.json");
-static final int[] BLOOD_MOON = set("all", "bloodMoon"), ECLIPSE_MOON = set("all", "eclipseMoon"),
+static JsonObject SETS = obj("gear_sets.json");
+static int[] BLOOD_MOON = set("all", "bloodMoon"), ECLIPSE_MOON = set("all", "eclipseMoon"),
     BLUE_MOON = set("all", "blueMoon"), VERAC = set("all", "verac"), ELITE_VOID = set("all", "eliteVoid"),
     CRYSTAL_BOW = set("any", "crystalBow"), VOID_TOP = set("any", "voidTop"), VOID_ROBE = set("any", "voidRobe");
-static final Map<String, Integer> CRYSTAL = new LinkedHashMap<>();
-static final Map<String, Integer> INQUISITOR = new LinkedHashMap<>();
+static Map<String, Integer> CRYSTAL = new LinkedHashMap<>();
+static Map<String, Integer> INQUISITOR = new LinkedHashMap<>();
 
 static {
     intMap(SETS.getAsJsonObject("weights"), "crystal", CRYSTAL);
@@ -1025,8 +1024,8 @@ static List<Rule> rules(String key) {
 
 // The gated multiplier rules, resolved once (they sit on the beam's
 // path): pre runs before the avarice/salve/slayer chain, post after.
-static final JsonObject BONUSES = obj("conditional_bonuses.json");
-static final List<Rule> MELEE_ACCURACY_PRE = rules("melee.accuracy.pre"),
+static JsonObject BONUSES = obj("conditional_bonuses.json");
+static List<Rule> MELEE_ACCURACY_PRE = rules("melee.accuracy.pre"),
     MELEE_ACCURACY_POST = rules("melee.accuracy.post"), MELEE_DAMAGE_PRE = rules("melee.damage.pre"),
     MELEE_DAMAGE_POST = rules("melee.damage.post"), RANGED_ACCURACY_POST = rules("ranged.accuracy.post"),
     RANGED_DAMAGE_POST = rules("ranged.damage.post"), MAGIC_ACCURACY_POST = rules("magic.accuracy.post"),

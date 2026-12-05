@@ -54,34 +54,34 @@ class PinsTiedToSimsTest {
 		}, new CompanionLink());
 		engine.setStoreOps(new TestStoreOps() {
 			@Override
-			public Map<String, Map<Slot, Integer>> allPins(int monsterId) {
-				return store.allPins(monsterId);
+			public Map<String, Map<Slot, Integer>> allPins(int mid) {
+				return store.allPins(mid);
 			}
 
 			@Override
-			public void pin(int monsterId, String scope, Slot slot, int itemId) {
-				store.pin(monsterId, scope, slot, itemId);
+			public void pin(int mid, String scope, Slot slot, int itemId) {
+				store.pin(mid, scope, slot, itemId);
 			}
 
 			@Override
-			public void unpin(int monsterId, String scope, Slot slot) {
-				store.unpin(monsterId, scope, slot);
+			public void unpin(int mid, String scope, Slot slot) {
+				store.unpin(mid, scope, slot);
 			}
 
 			@Override
-			public void simForMob(int monsterId, int itemId) {
-				store.addSim(monsterId, itemId, String.valueOf(itemId));
+			public void simForMob(int mid, int itemId) {
+				store.addSim(mid, itemId, String.valueOf(itemId));
 			}
 
 			@Override
-			public void removeMobSim(int monsterId, int itemId) {
-				store.removeMobSim(monsterId, itemId);
+			public void removeMobSim(int mid, int itemId) {
+				store.removeMobSim(mid, itemId);
 			}
 
 			@Override
-			public List<Map> mobSims(int monsterId) {
+			public List<Map> mobSims(int mid) {
 				List<Map> out = new ArrayList<>();
-				store.allSims(monsterId).forEach((simId, name) -> {
+				store.allSims(mid).forEach((simId, name) -> {
 					Map<String, Object> row = new LinkedHashMap<>();
 					row.put("id", simId);
 					row.put("name", name);

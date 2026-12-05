@@ -35,17 +35,17 @@ class SimForGroupTest {
 		}, new CompanionLink());
 		engine.setStoreOps(new TestStoreOps() {
 			@Override
-			public void simForMob(int monsterId, int itemId) {
-				calls.add("sim " + monsterId + " " + itemId);
+			public void simForMob(int mid, int itemId) {
+				calls.add("sim " + mid + " " + itemId);
 			}
 
 			@Override
-			public void removeMobSim(int monsterId, int itemId) {
-				calls.add("unsim " + monsterId + " " + itemId);
+			public void removeMobSim(int mid, int itemId) {
+				calls.add("unsim " + mid + " " + itemId);
 			}
 
 			@Override
-			public void pin(int monsterId, String scope, Slot slot, int itemId) {
+			public void pin(int mid, String scope, Slot slot, int itemId) {
 				calls.add("pin");
 			}
 		});

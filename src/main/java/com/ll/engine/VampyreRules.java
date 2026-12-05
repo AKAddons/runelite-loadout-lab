@@ -15,8 +15,8 @@ import static com.ll.engine.Style.*;
 // damage to vampyres"). The names and numbers ride vampyre_weapons.json,
 // whose comment carries every place this follows the wiki over the calc.
 public class VampyreRules {
-static final Map<String, List<String>> NAMES = new HashMap<>();
-static final Map<String, Integer> N = new HashMap<>();
+static Map<String, List<String>> NAMES = new HashMap<>();
+static Map<String, Integer> N = new HashMap<>();
 
 static {
     JsonObject data = obj("vampyre_weapons.json");

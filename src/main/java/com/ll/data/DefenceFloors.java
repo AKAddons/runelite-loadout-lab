@@ -14,9 +14,9 @@ public class DefenceFloors {
 // Sentinel: the floor IS the boss's base defence (undrainable).
 static final int BASE = -1;
 
-static final Map<Integer, Integer> BY_ID = new HashMap<>();
+static Map<Integer, Integer> BY_ID = new HashMap<>();
 // Bosses a Death Charge does nothing on (a row's "deathCharge": false).
-static final Set<Integer> NO_DEATH_CHARGE = new HashSet<>();
+static Set<Integer> NO_DEATH_CHARGE = new HashSet<>();
 
 static {
     JsonObject root = Json.obj( "defence_floors.json");

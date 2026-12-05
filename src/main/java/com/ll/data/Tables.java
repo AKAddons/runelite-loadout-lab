@@ -54,7 +54,7 @@ public boolean isVariant(int itemId) { return toBase.containsKey(itemId); }
 
 // Owned quantities with every variant also credited to its base item,
 // so an owned "Abyssal whip (or)" satisfies an "Abyssal whip" pick.
-static final Pattern CHARGE = Pattern.compile("\\(*i?\\d+\\)*");
+static Pattern CHARGE = Pattern.compile("\\(*i?\\d+\\)*");
 
 // The result cache's ownership key with charge counts folded
 // (ISS-01M5V7W28574DBWHTR5ATE37Q8, Andrew 2026-10-25: "when i teleport it
@@ -89,11 +89,11 @@ public Map<Integer, Integer> canonicalizeOwned(Map<Integer, Integer> owned) {
 // Raids and wave activities map to their final boss - a defensible
 // anchor for "what do I wear there". Keys and values are in
 // normalizeQuery form.
-static final Map<String, String> SEARCH_ALIASES = new HashMap<>();
+static Map<String, String> SEARCH_ALIASES = new HashMap<>();
 // Extra search words for one version ("name|version" -> words): the
 // Wardens' "p2 phase 2" (ISS-01M5HKWBZNJF0V8ZD58FH9XS5B).
-static final Map<String, String> VERSION_TERMS = new HashMap<>();
-static final Map<String, Integer> SWAP = new HashMap<>();
+static Map<String, String> VERSION_TERMS = new HashMap<>();
+static Map<String, Integer> SWAP = new HashMap<>();
 
 static {
     JsonObject aliases = Json.obj("search_aliases.json");

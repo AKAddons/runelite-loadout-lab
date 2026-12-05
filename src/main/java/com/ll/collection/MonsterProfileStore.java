@@ -41,11 +41,11 @@ public static final String ALL = "ALL";
 // Serialized form: scope -> slot-name -> id for pins; scope -> id ->
 // display name for filter items (names captured at add time - id
 // resolution later needs the client thread).
-Stored stored(int monsterId) {
-    return profiles.computeIfAbsent(profileIdOf(monsterId), id -> new Stored());
+Stored stored(int mid) {
+    return profiles.computeIfAbsent(profileIdOf(mid), id -> new Stored());
 }
 
-Stored get(int monsterId) { return profiles.get(profileIdOf(monsterId)); }
+Stored get(int mid) { return profiles.get(profileIdOf(mid)); }
 
 static class Stored {
     Map<String, Map<String, Integer>> pins;
@@ -73,12 +73,12 @@ Set<Integer> degradableIds = Set.of();
 
 public synchronized void setDegradableIds(Set<Integer> ids) { degradableIds = ids; }
 
-public synchronized boolean skipDegradable(int monsterId, boolean fallback) {
-    return read(monsterId, p -> p.skipDegradable, fallback);
+public synchronized boolean skipDegradable(int mid, boolean fallback) {
+    return read(mid, p -> p.skipDegradable, fallback);
 }
 
-public synchronized void setSkipDegradable(int monsterId, boolean skip) {
-    stored(monsterId).skipDegradable = skip;
+public synchronized void setSkipDegradable(int mid, boolean skip) {
+    stored(mid).skipDegradable = skip;
     save();
 }
 
@@ -122,15 +122,15 @@ static <K, V> Map<K, V> copyOf(Map<K, V> m) {
 }
 
 // A profile field, or the fallback when the mob has no profile or the field is unset.
-<T> T read(int monsterId, Function<Stored, T> field, T fallback) {
-    Stored profile = get(monsterId);
+<T> T read(int mid, Function<Stored, T> field, T fallback) {
+    Stored profile = get(mid);
     T value = profile == null ? null : field.apply(profile);
     return value == null ? fallback : value;
 }
 
 // One scope's inner collection of a scoped field, or null.
-<V> V inner(int monsterId, Function<Stored, Map<String, V>> field, String scope) {
-    Map<String, V> scoped = read(monsterId, field, null);
+<V> V inner(int mid, Function<Stored, Map<String, V>> field, String scope) {
+    Map<String, V> scoped = read(mid, field, null);
     return scoped == null ? null : scoped.get(scope);
 }
 
@@ -147,8 +147,8 @@ static <V, W> Map<String, W> byScope(Map<String, V> scoped, Function<V, W> copy)
 }
 
 // Effective pins for one style card: ALL overlaid by the style scope.
-public synchronized Map<Slot, Integer> pinsFor(int monsterId, String style) {
-    Map<String, Map<String, Integer>> scoped = read(monsterId, p -> p.pins, Map.of());
+public synchronized Map<Slot, Integer> pinsFor(int mid, String style) {
+    Map<String, Map<String, Integer>> scoped = read(mid, p -> p.pins, Map.of());
     var pins = new EnumMap<Slot, Integer>(Slot.class);
     copyPins(scoped.get(ALL), pins);
     copyPins(scoped.get(style), pins);
@@ -167,23 +167,23 @@ static void copyPins(Map<String, Integer> from, EnumMap<Slot, Integer> into) {
 }
 
 // Raw pins by scope, for the manage menu: scope -> slot -> id.
-public synchronized Map<String, Map<Slot, Integer>> allPins(int monsterId) {
-    return byScope(read(monsterId, p -> p.pins, null), slots -> {
+public synchronized Map<String, Map<Slot, Integer>> allPins(int mid) {
+    return byScope(read(mid, p -> p.pins, null), slots -> {
         var pins = new EnumMap<Slot, Integer>(Slot.class);
         copyPins(slots, pins);
         return pins.isEmpty() ? null : pins;
     });
 }
 
-public synchronized void pin(int monsterId, String scope, Slot slot, int itemId) {
-    Stored profile = stored(monsterId);
+public synchronized void pin(int mid, String scope, Slot slot, int itemId) {
+    Stored profile = stored(mid);
     if (profile.pins == null) profile.pins = new LinkedHashMap<>();
     profile.pins.computeIfAbsent(scope, s -> new LinkedHashMap<>()) .put(slot.name(), itemId);
     save();
 }
 
-public synchronized void unpin(int monsterId, String scope, Slot slot) {
-    Map<String, Integer> slots = inner(monsterId, p -> p.pins, scope);
+public synchronized void unpin(int mid, String scope, Slot slot) {
+    Map<String, Integer> slots = inner(mid, p -> p.pins, scope);
     if (slots != null) {
         slots.remove(slot.name());
         save();
@@ -191,42 +191,42 @@ public synchronized void unpin(int monsterId, String scope, Slot slot) {
 }
 
 // The user's note for this monster ("" when none).
-public synchronized String note(int monsterId) { return read(monsterId, p -> p.note, ""); }
+public synchronized String note(int mid) { return read(mid, p -> p.note, ""); }
 
-public synchronized void setNote(int monsterId, String note) {
-    Stored profile = stored(monsterId);
+public synchronized void setNote(int mid, String note) {
+    Stored profile = stored(mid);
     profile.note = note == null || note.trim().isEmpty() ? null : note.trim();
     save();
 }
 
 // The pinned autocast spell for this monster ("" = auto-pick).
-public synchronized String pinnedSpell(int monsterId) { return read(monsterId, p -> p.spell, ""); }
+public synchronized String pinnedSpell(int mid) { return read(mid, p -> p.spell, ""); }
 
-public synchronized void setPinnedSpell(int monsterId, String spellName) {
-    Stored profile = stored(monsterId);
+public synchronized void setPinnedSpell(int mid, String spellName) {
+    Stored profile = stored(mid);
     profile.spell = spellName == null || spellName.trim().isEmpty() ? null : spellName.trim();
     save();
 }
 
 // The pinned SPEC weapon id for this monster (0 = auto-pick).
-public synchronized int pinnedSpec(int monsterId) { return read(monsterId, p -> p.spec, 0); }
+public synchronized int pinnedSpec(int mid) { return read(mid, p -> p.spec, 0); }
 
-public synchronized void setPinnedSpec(int monsterId, int itemId) {
-    Stored profile = stored(monsterId);
+public synchronized void setPinnedSpec(int mid, int itemId) {
+    Stored profile = stored(mid);
     profile.spec = itemId <= 0 ? null : itemId;
     save();
 }
 
 
 // Raw filter items by scope: scope -> id -> display name.
-public synchronized Map<String, Map<Integer, String>> allFilterItems(int monsterId) {
-    return byScope(read(monsterId, p -> p.filterItems, null), items -> items.isEmpty() ? null : copyOf(items));
+public synchronized Map<String, Map<Integer, String>> allFilterItems(int mid) {
+    return byScope(read(mid, p -> p.filterItems, null), items -> items.isEmpty() ? null : copyOf(items));
 }
 
 // Effective per-mob exclusions for one style card: ALL plus the style
 // scope. The caller unions in the global exclusion list.
-public synchronized Set<Integer> exclusionsFor(int monsterId, String style) {
-    Stored profile = get(monsterId);
+public synchronized Set<Integer> exclusionsFor(int mid, String style) {
+    Stored profile = get(mid);
     if (profile == null) return Set.of();
     var merged = new LinkedHashSet<Integer>();
     if (Boolean.TRUE.equals(profile.skipDegradable)) merged.addAll(degradableIds);
@@ -238,28 +238,28 @@ public synchronized Set<Integer> exclusionsFor(int monsterId, String style) {
 }
 
 // Raw per-mob exclusions by scope, for the manage menu.
-public synchronized Map<String, Set<Integer>> allExclusions(int monsterId) {
-    return byScope(read(monsterId, p -> p.exclusions, null),
+public synchronized Map<String, Set<Integer>> allExclusions(int mid) {
+    return byScope(read(mid, p -> p.exclusions, null),
         ids -> ids.isEmpty() ? null : new LinkedHashSet<>(ids));
 }
 
 // Per-mob sims: counted as owned for THIS mob only.
-public synchronized Set<Integer> simsFor(int monsterId) { return allSims(monsterId).keySet(); }
+public synchronized Set<Integer> simsFor(int mid) { return allSims(mid).keySet(); }
 
 // Raw per-mob sims (id -> add-time name), for the manage menu.
-public synchronized Map<Integer, String> allSims(int monsterId) {
-    return copyOf(read(monsterId, p -> p.sims, null));
+public synchronized Map<Integer, String> allSims(int mid) {
+    return copyOf(read(mid, p -> p.sims, null));
 }
 
-public synchronized void addSim(int monsterId, int itemId, String name) {
-    Stored profile = stored(monsterId);
+public synchronized void addSim(int mid, int itemId, String name) {
+    Stored profile = stored(mid);
     if (profile.sims == null) profile.sims = new LinkedHashMap<>();
     profile.sims.put(itemId, name == null ? ("item " + itemId) : name);
     save();
 }
 
-public synchronized void removeMobSim(int monsterId, int itemId) {
-    Map<Integer, String> sims = read(monsterId, p -> p.sims, null);
+public synchronized void removeMobSim(int mid, int itemId) {
+    Map<Integer, String> sims = read(mid, p -> p.sims, null);
     if (sims != null) {
         sims.remove(itemId);
         save();
@@ -268,51 +268,51 @@ public synchronized void removeMobSim(int monsterId, int itemId) {
 
 // Per-mob trip-supply overrides (category -> mode/option key);
 // empty when the wrench-panel defaults apply untouched.
-public synchronized Map<String, String> supplyOverrides(int monsterId) {
-    return copyOf(read(monsterId, p -> p.supplies, null));
+public synchronized Map<String, String> supplyOverrides(int mid) {
+    return copyOf(read(mid, p -> p.supplies, null));
 }
 
 // Set one category's override; null/empty choice returns the category
 // to the wrench-panel default.
-public synchronized void setSupplyOverride(int monsterId, String category, String choice) {
+public synchronized void setSupplyOverride(int mid, String category, String choice) {
     if (choice == null || choice.isEmpty()) {
-        Map<String, String> supplies = read(monsterId, p -> p.supplies, null);
+        Map<String, String> supplies = read(mid, p -> p.supplies, null);
         if (supplies != null) {
             supplies.remove(category);
             save();
         }
         return;
     }
-    Stored profile = stored(monsterId);
+    Stored profile = stored(mid);
     if (profile.supplies == null) profile.supplies = new LinkedHashMap<>();
     profile.supplies.put(category, choice);
     save();
 }
 
-public synchronized void exclude(int monsterId, String scope, int itemId) {
-    Stored profile = stored(monsterId);
+public synchronized void exclude(int mid, String scope, int itemId) {
+    Stored profile = stored(mid);
     if (profile.exclusions == null) profile.exclusions = new LinkedHashMap<>();
     profile.exclusions.computeIfAbsent(scope, s -> new LinkedHashSet<>()).add(itemId);
     save();
 }
 
-public synchronized void removeMobExclusion(int monsterId, String scope, int itemId) {
-    Set<Integer> ids = inner(monsterId, p -> p.exclusions, scope);
+public synchronized void removeMobExclusion(int mid, String scope, int itemId) {
+    Set<Integer> ids = inner(mid, p -> p.exclusions, scope);
     if (ids != null) {
         ids.remove(itemId);
         save();
     }
 }
 
-public synchronized void addFilterItem(int monsterId, String scope, int itemId, String name) {
-    Stored profile = stored(monsterId);
+public synchronized void addFilterItem(int mid, String scope, int itemId, String name) {
+    Stored profile = stored(mid);
     if (profile.filterItems == null) profile.filterItems = new LinkedHashMap<>();
     profile.filterItems.computeIfAbsent(scope, s -> new LinkedHashMap<>()) .put(itemId, name == null ? ("item " + itemId) : name);
     save();
 }
 
-public synchronized void removeMobFilter(int monsterId, String scope, int itemId) {
-    Map<Integer, String> items = inner(monsterId, p -> p.filterItems, scope);
+public synchronized void removeMobFilter(int mid, String scope, int itemId) {
+    Map<Integer, String> items = inner(mid, p -> p.filterItems, scope);
     if (items != null) {
         items.remove(itemId);
         save();

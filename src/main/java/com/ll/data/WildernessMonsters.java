@@ -18,7 +18,7 @@ import com.google.gson.JsonObject;
 // toggles default off, so offering them costs nothing outside.
 public class WildernessMonsters {
 // Curated lists live in wilderness_monsters.json (hub token cap).
-static final Set<String> NAMES = new HashSet<>();
+static Set<String> NAMES = new HashSet<>();
 // The subset that exists ONLY in the Wilderness - fighting one of these
 // IS being in the Wilderness, so the wilderness-weapon buff and the risk
 // UI apply unconditionally. Everything else on the list also spawns
@@ -27,7 +27,7 @@ static final Set<String> NAMES = new HashSet<>();
 // KBD note: the lair is reached through level-42 Wilderness; it stays
 // exclusive so the risk UI covers the walk, matching the pre-toggle
 // behaviour.
-static final Set<String> EXCLUSIVE = new HashSet<>();
+static Set<String> EXCLUSIVE = new HashSet<>();
 
 static {
     JsonObject root = Json.object( "wilderness_monsters.json");

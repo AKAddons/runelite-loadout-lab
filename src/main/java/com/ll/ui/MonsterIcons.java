@@ -28,7 +28,7 @@ import okhttp3.*;
 @lombok.RequiredArgsConstructor
 @lombok.extern.slf4j.Slf4j
 public class MonsterIcons {
-static final File DIR = new File(RuneLite.RUNELITE_DIR, "loadout-lab/npc-icons");
+static File DIR = new File(RuneLite.RUNELITE_DIR, "loadout-lab/npc-icons");
 static final String WIKI = "https://oldschool.runescape.wiki/w/Special:FilePath/";
 static final int MAX_WIDTH = 28;
 

@@ -41,7 +41,7 @@ import static com.ll.engine.MaxCapeSims.*;
 // never the EDT or client thread. Callbacks are NOT thread-marshalled here;
 // UI callers wrap in SwingUtilities.invokeLater.
 public class Service {
-static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Service.class);
+static org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Service.class);
 
 // Per-STYLE entries (a monster query stores three).
 static final int CACHE_MAX = 192;
@@ -56,7 +56,7 @@ public enum OptimizeMode {
 
 // Frontier sweep weights, as multiples of maxDps/incoming; the 10.0
 // extreme reaches the genuine minimum-intake end (491b6c0).
-static final double[] SWEEP_ALPHAS = {0.3, 0.7, 1.5, 3.0, 10.0};
+static double[] SWEEP_ALPHAS = {0.3, 0.7, 1.5, 3.0, 10.0};
 
 // What a defensive mode did to the shown set: the DPS it gave up and
 // the damage taken it cut, whole percents vs the max-DPS set - or, when
@@ -1012,8 +1012,8 @@ static Ladder kindOf(Ladder parent, Ladder kind) {
     return kind;
 }
 
-static final Pattern BATTLESTAFF = Pattern.compile("(air|water|earth|fire|lava|mud|mist|steam|dust|smoke) battlestaff");
-static final Pattern MYSTIC = Pattern.compile("mystic (air|water|earth|fire|lava|mud|mist|steam|dust|smoke) staff");
+static Pattern BATTLESTAFF = Pattern.compile("(air|water|earth|fire|lava|mud|mist|steam|dust|smoke) battlestaff");
+static Pattern MYSTIC = Pattern.compile("mystic (air|water|earth|fire|lava|mud|mist|steam|dust|smoke) staff");
 
 // The twin that stands for a base weapon: the mystic staff for an
 // <element> battlestaff, the (e) for a trident (ISS-01M5PTHS4MAVKFB8C1QXF0KTS1,

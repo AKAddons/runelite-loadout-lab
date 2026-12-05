@@ -34,37 +34,37 @@ class LadderTryTest {
 		int spec;
 
 		@Override
-		public int pinnedSpec(int monsterId) {
+		public int pinnedSpec(int mid) {
 			return spec;
 		}
 
 		@Override
-		public void setPinnedSpec(int monsterId, int itemId) {
+		public void setPinnedSpec(int mid, int itemId) {
 			calls.add("spec " + itemId);
 		}
 
 		@Override
-		public Map<String, Map<Slot, Integer>> allPins(int monsterId) {
+		public Map<String, Map<Slot, Integer>> allPins(int mid) {
 			return Map.of("ALL", new EnumMap<>(pins.isEmpty() ? new EnumMap<>(Slot.class) : pins));
 		}
 
 		@Override
-		public void pin(int monsterId, String scope, Slot slot, int itemId) {
+		public void pin(int mid, String scope, Slot slot, int itemId) {
 			calls.add("pin " + slot.name().toLowerCase() + " " + itemId);
 		}
 
 		@Override
-		public void unpin(int monsterId, String scope, Slot slot) {
+		public void unpin(int mid, String scope, Slot slot) {
 			calls.add("unpin " + slot.name().toLowerCase());
 		}
 
 		@Override
-		public void simForMob(int monsterId, int itemId) {
+		public void simForMob(int mid, int itemId) {
 			calls.add("sim " + itemId);
 		}
 
 		@Override
-		public void removeMobSim(int monsterId, int itemId) {
+		public void removeMobSim(int mid, int itemId) {
 			calls.add("unsim " + itemId);
 		}
 	}

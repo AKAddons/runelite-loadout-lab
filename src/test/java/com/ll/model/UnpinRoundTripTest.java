@@ -32,18 +32,18 @@ class UnpinRoundTripTest {
 	private static TestStoreOps wired(MonsterProfileStore store) {
 		return new TestStoreOps() {
 			@Override
-			public Map<String, Map<Slot, Integer>> allPins(int monsterId) {
-				return store.allPins(monsterId);
+			public Map<String, Map<Slot, Integer>> allPins(int mid) {
+				return store.allPins(mid);
 			}
 
 			@Override
-			public void pin(int monsterId, String scope, Slot slot, int itemId) {
-				store.pin(monsterId, scope, slot, itemId);
+			public void pin(int mid, String scope, Slot slot, int itemId) {
+				store.pin(mid, scope, slot, itemId);
 			}
 
 			@Override
-			public void unpin(int monsterId, String scope, Slot slot) {
-				store.unpin(monsterId, scope, slot);
+			public void unpin(int mid, String scope, Slot slot) {
+				store.unpin(mid, scope, slot);
 			}
 		};
 	}

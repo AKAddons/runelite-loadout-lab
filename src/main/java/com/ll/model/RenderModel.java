@@ -52,7 +52,7 @@ public static Map entry(List<Mob> mobs, List<Map<Style, Pick>> pm) {
 // riskKeptSlots >= 0 adds a wilderness risk node per card; ownership +
 // simmed ids flag every gear cell for the classic border language
 // (gold owned-BiS / green assumed / grey).
-static final ThreadLocal<IntFunction<String>> LOCATION = new ThreadLocal<>();
+static ThreadLocal<IntFunction<String>> LOCATION = new ThreadLocal<>();
 
 public static Map entry(List<Mob> mobs,
     List<Map<Style, Pick>> pm, int rks, IntPredicate owned, Set<Integer> sim,
@@ -97,9 +97,9 @@ static Map buildEntry(List<Mob> mobs,
 // The roster index of the mob whose card is being built: a group
 // ladder reads that mob's own numbers (ISS-01M5PE4TZXTGJAQA1YXNRKPEDW);
 // and its hitpoints, for the card's kill time.
-static final ThreadLocal<Integer> MOB = new ThreadLocal<>();
-static final ThreadLocal<Integer> HP = new ThreadLocal<>();
-static final ThreadLocal<Mob> MOB_STATS = new ThreadLocal<>();
+static ThreadLocal<Integer> MOB = new ThreadLocal<>();
+static ThreadLocal<Integer> HP = new ThreadLocal<>();
+static ThreadLocal<Mob> MOB_STATS = new ThreadLocal<>();
 
 // The trip's kill time (Andrew 2026-10-29: "TTK for moons of peril,
 // barrows should be the combined kill time of all 3 bosses"): each

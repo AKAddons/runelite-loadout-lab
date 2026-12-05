@@ -13,7 +13,7 @@ import com.ll.data.*;
 // </ul>
 // Not modeled: the Unshielded-phase bonus for crush/heavy/spell attacks.
 public class TormentedDemonRules {
-static final String[] ABYSSAL = {
+static String[] ABYSSAL = {
     "abyssal whip", "abyssal tentacle", "abyssal dagger", "abyssal bludgeon", };
 
 

@@ -25,7 +25,7 @@ static class Container {
     Map<String, Double> perKill;
 }
 
-static final List<Container> CONTAINERS = new ArrayList<>();
+static List<Container> CONTAINERS = new ArrayList<>();
 static Container lootingBag;
 
 // A container row as Gson reads it (loot_containers.json).

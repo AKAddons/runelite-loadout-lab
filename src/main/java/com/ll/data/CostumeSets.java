@@ -16,7 +16,7 @@ import java.util.*;
 public class CostumeSets {
 // Piece name (Gear.norm) -> the sets it belongs to, each set an array of
 // slots, each slot its alternatives.
-static final Map<String, List<String[][]>> SETS = new HashMap<>();
+static Map<String, List<String[][]>> SETS = new HashMap<>();
 
 static {
     for (String row : Json.tsv("costume-sets.tsv").values()) {

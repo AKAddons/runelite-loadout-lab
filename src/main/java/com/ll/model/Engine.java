@@ -71,24 +71,24 @@ public interface StoreOps {
     // Filter the open bank to these ids in this layout; nulls clear.
     void filterBank(Set<Integer> ii, int[] layout);
 
-    void setPinnedSpec(int monsterId, int itemId);
+    void setPinnedSpec(int mid, int itemId);
 
     // Mob-scoped exclusion/sim; the engine records the step.
-    void excludeForMob(int monsterId, String scope, int itemId);
+    void excludeForMob(int mid, String scope, int itemId);
 
-    void simForMob(int monsterId, int itemId);
+    void simForMob(int mid, int itemId);
 
     // The mob's scoped lists for the card trio menus:
     // [{id, name, scope?}] built plugin-side with labels.
-    List<Map> mobExclusions(int monsterId);
+    List<Map> mobExclusions(int mid);
 
-    List<Map> mobSims(int monsterId);
+    List<Map> mobSims(int mid);
 
-    List<Map> mobFilters(int monsterId);
+    List<Map> mobFilters(int mid);
 
-    void addMobFilter(int monsterId, int itemId);
+    void addMobFilter(int mid, int itemId);
 
-    boolean skipDegradable(int monsterId);
+    boolean skipDegradable(int mid);
 
     // The per-mob profile store, spoken to directly (the plugin wired
     // eleven one-line delegations here before 2026-09-09).
@@ -97,35 +97,35 @@ public interface StoreOps {
 
 // What MonsterProfileStore implements for the engine.
 public interface MobProfiles {
-    String pinnedSpell(int monsterId);
+    String pinnedSpell(int mid);
 
-    void setPinnedSpell(int monsterId, String spellName);
+    void setPinnedSpell(int mid, String spellName);
 
-    int pinnedSpec(int monsterId);
+    int pinnedSpec(int mid);
 
-    String note(int monsterId);
+    String note(int mid);
 
-    void setNote(int monsterId, String note);
+    void setNote(int mid, String note);
 
-    void removeMobExclusion(int monsterId, String scope, int itemId);
+    void removeMobExclusion(int mid, String scope, int itemId);
 
-    void removeMobSim(int monsterId, int itemId);
+    void removeMobSim(int mid, int itemId);
 
-    void removeMobFilter(int monsterId, String scope, int itemId);
+    void removeMobFilter(int mid, String scope, int itemId);
 
     Map<String, String> supplyOverrides(int profileId);
 
     void setSupplyOverride(int profileId, String category, String choice);
 
-    void setSkipDegradable(int monsterId, boolean skip);
+    void setSkipDegradable(int mid, boolean skip);
 
-    Map<String, Map<Slot, Integer>> allPins(int monsterId);
+    Map<String, Map<Slot, Integer>> allPins(int mid);
 
     // Scoped pin writes - the pin list and the sim-drops-pin undo put
     // a pin back in the scope it came from.
-    void pin(int monsterId, String scope, Slot slot, int itemId);
+    void pin(int mid, String scope, Slot slot, int itemId);
 
-    void unpin(int monsterId, String scope, Slot slot);
+    void unpin(int mid, String scope, Slot slot);
 }
 
 @Setter
@@ -163,7 +163,7 @@ public void setLiveSpellbook(String liveSpellbook) {
     if (changed) republish();
 }
 
-static final String[] SIM_ARGS = {"attack", "strength", "defence", "ranged", "magic", "prayer", "hitpoints"};
+static String[] SIM_ARGS = {"attack", "strength", "defence", "ranged", "magic", "prayer", "hitpoints"};
 
 // Your live levels, for the stat sim's boxes and the report (myLevels).
 public void setLevels(Levels real) {
@@ -223,7 +223,7 @@ volatile Supplier<Map> assumptionSeeder;
 // scan re-seed when the ledger settles; the seeder's reason the thralls
 // seed is off rides beside them as "thrallsWhy" - the chip's hover.
 Set<String> touched = new HashSet<>();
-static final List<String> RESEEDED = List.of("thralls", "deathCharge");
+static List<String> RESEEDED = List.of("thralls", "deathCharge");
 volatile String thrallsWhy;
 
 // Apply the seeder's map: every key, or only the owned-scan keys, never
@@ -313,14 +313,14 @@ public Engine(Tables data, PageState state, Compute compute, CompanionLink link)
     data.spells.forEach(spell -> spellbooks.put(spell.name, spell.spellbook));
 }
 
-static final Map<String, String> PARAM_LABELS = new LinkedHashMap<>();
+static Map<String, String> PARAM_LABELS = new LinkedHashMap<>();
 // The per-mob list commands (the card trio's adds, the mob line's
 // removes): each one's undo is the command that puts it back, so the
 // six share one handler that replays whichever side history asks for.
 // The pairs, and the verb each one's undo label opens with, ride
 // param_labels.json beside the param labels.
-static final Map<String, String> INVERSE = new HashMap<>();
-static final Map<String, String> VERB = new HashMap<>();
+static Map<String, String> INVERSE = new HashMap<>();
+static Map<String, String> VERB = new HashMap<>();
 
 static class Labels {
     Map<String, String> labels = Map.of(), inverse = Map.of(), verbs = Map.of();
@@ -1392,7 +1392,7 @@ boolean membersFlag(String key) {
 // sim/exclude... once you set your cannon/crew/cannonball type it always
 // shows as that") - stored under ship.* in the scoped supply-defaults
 // store and re-seeded on every new selection.
-public static final Set<String> SHIP_PERSISTED = Set.of( "cannonCount", "cannon1Material", "cannon2Material",
+public static Set<String> SHIP_PERSISTED = Set.of( "cannonCount", "cannon1Material", "cannon2Material",
     "cannon1Operator", "cannon2Operator", "cannonAmmo", "shipKeel");
 
 boolean applyParam(String key, Object value) {
@@ -2127,10 +2127,10 @@ void decorateProfiles(Map entry, List<Map> supplies) {
             Map mob = (Map) node;
             Object id = mob.get("id");
             if (id instanceof Number) {
-                int monsterId = ((Number) id).intValue();
-                mob.put("pinnedSpell", ops.mobs().pinnedSpell(monsterId));
-                mob.put("pinnedSpec", ops.mobs().pinnedSpec(monsterId));
-                mob.put("note", ops.mobs().note(monsterId));
+                int mid = ((Number) id).intValue();
+                mob.put("pinnedSpell", ops.mobs().pinnedSpell(mid));
+                mob.put("pinnedSpec", ops.mobs().pinnedSpec(mid));
+                mob.put("note", ops.mobs().note(mid));
                 // An ash dropper with no book of its own suggests Arceuus
                 // (ISS-01M5TQ977R0MXBMSQ3VBHS29GB, Andrew 2026-10-25: "default to arceuss for
                 // the ability to break down the ashes into prayer").
@@ -2139,7 +2139,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                 Supplier<Map<String, String>> sd = supplyDefaults;
                 mob.put("sinisterOffering", sd != null && "SINISTER_OFFERING".equals(sd.get().get("bones"))
                     && arceuus.test(92) && lensed != null && LootContainers.drops(lensed, "bones"));
-                mob.put("skipDegradable", ops.skipDegradable(monsterId));
+                mob.put("skipDegradable", ops.skipDegradable(mid));
                 mob.put("cureMe", cureMe(lensed));
                 mob.put("arceuusBlocked", arceuusBlocked(lensed));
                 mob.put("antivenom", antivenomMode(lensed));
@@ -2178,12 +2178,12 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                     }
                     mob.put("castingCape", firstOwned(owns, -1, 9763, 9762));
                 }
-                mob.put("mobExclusions", ops.mobExclusions(monsterId));
+                mob.put("mobExclusions", ops.mobExclusions(mid));
                 // The pins by scope (slot -> label) for the card, and the
                 // pin list's rows - one walk fills both.
                 Map<String, Map<String, String>> pins = new LinkedHashMap<>();
                 List<Map> pr = new ArrayList<>();
-                ops.mobs().allPins(monsterId).forEach((scope, slots) -> {
+                ops.mobs().allPins(mid).forEach((scope, slots) -> {
                     Map<String, String> named = new LinkedHashMap<>();
                     slots.forEach((slot, itemId) -> {
                         named.put(Names.lower(slot.name()), itemLabel(itemId));
@@ -2195,11 +2195,11 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                 mob.put("mobPins", pr);
                 // The worn slayer requirements, for the cells' "needed"
                 // note - by id, so a phase variant keeps its own.
-                mob.put("requiredGear", requiredIds(monster(m -> m.id == monsterId), data,
+                mob.put("requiredGear", requiredIds(monster(m -> m.id == mid), data,
                     flag("kourendElite") ? Set.of(KOUREND) : Set.of())
                     .values().stream().flatMap(Set::stream).collect(toList()));
-                mob.put("mobSims", ops.mobSims(monsterId));
-                mob.put("mobFilters", ops.mobFilters(monsterId));
+                mob.put("mobSims", ops.mobSims(mid));
+                mob.put("mobFilters", ops.mobFilters(mid));
             }
         }
     }

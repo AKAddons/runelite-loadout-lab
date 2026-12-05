@@ -17,7 +17,7 @@ class TestStoreOps implements Engine.StoreOps, Engine.MobProfiles {
 		return this;
 	}
 
-	public java.util.Map<String, java.util.Map<com.ll.data.Slot, Integer>> allPins(int monsterId) {
+	public java.util.Map<String, java.util.Map<com.ll.data.Slot, Integer>> allPins(int mid) {
 		return java.util.Map.of();
 	}
 
@@ -48,10 +48,10 @@ class TestStoreOps implements Engine.StoreOps, Engine.MobProfiles {
 	public void setTaskBracelet(String choice) {
 	}
 
-	public void pin(int monsterId, String scope, com.ll.data.Slot slot, int itemId) {
+	public void pin(int mid, String scope, com.ll.data.Slot slot, int itemId) {
 	}
 
-	public void unpin(int monsterId, String scope, com.ll.data.Slot slot) {
+	public void unpin(int mid, String scope, com.ll.data.Slot slot) {
 	}
 
 	public void showInBank(java.util.Set<Integer> itemIds) {
@@ -60,55 +60,55 @@ class TestStoreOps implements Engine.StoreOps, Engine.MobProfiles {
 	public void filterBank(java.util.Set<Integer> itemIds, int[] layout) {
 	}
 
-	public String pinnedSpell(int monsterId) {
+	public String pinnedSpell(int mid) {
 		return null;
 	}
 
-	public void setPinnedSpell(int monsterId, String spellName) {
+	public void setPinnedSpell(int mid, String spellName) {
 	}
 
-	public int pinnedSpec(int monsterId) {
+	public int pinnedSpec(int mid) {
 		return -1;
 	}
 
-	public void setPinnedSpec(int monsterId, int itemId) {
+	public void setPinnedSpec(int mid, int itemId) {
 	}
 
-	public String note(int monsterId) {
+	public String note(int mid) {
 		return null;
 	}
 
-	public void setNote(int monsterId, String note) {
+	public void setNote(int mid, String note) {
 	}
 
-	public void excludeForMob(int monsterId, String scope, int itemId) {
+	public void excludeForMob(int mid, String scope, int itemId) {
 	}
 
-	public void simForMob(int monsterId, int itemId) {
+	public void simForMob(int mid, int itemId) {
 	}
 
-	public List<Map> mobExclusions(int monsterId) {
+	public List<Map> mobExclusions(int mid) {
 		return Collections.emptyList();
 	}
 
-	public List<Map> mobSims(int monsterId) {
+	public List<Map> mobSims(int mid) {
 		return Collections.emptyList();
 	}
 
-	public List<Map> mobFilters(int monsterId) {
+	public List<Map> mobFilters(int mid) {
 		return Collections.emptyList();
 	}
 
-	public void removeMobExclusion(int monsterId, String scope, int itemId) {
+	public void removeMobExclusion(int mid, String scope, int itemId) {
 	}
 
-	public void removeMobSim(int monsterId, int itemId) {
+	public void removeMobSim(int mid, int itemId) {
 	}
 
-	public void addMobFilter(int monsterId, int itemId) {
+	public void addMobFilter(int mid, int itemId) {
 	}
 
-	public void removeMobFilter(int monsterId, String scope, int itemId) {
+	public void removeMobFilter(int mid, String scope, int itemId) {
 	}
 
 	public Map<String, String> supplyOverrides(int profileId) {
@@ -116,12 +116,12 @@ class TestStoreOps implements Engine.StoreOps, Engine.MobProfiles {
 	}
 
 	@Override
-	public boolean skipDegradable(int monsterId) {
+	public boolean skipDegradable(int mid) {
 		return false;
 	}
 
 	@Override
-	public void setSkipDegradable(int monsterId, boolean skip) {
+	public void setSkipDegradable(int mid, boolean skip) {
 	}
 
 	public void setSupplyOverride(int profileId, String category, String choice) {

@@ -18,7 +18,7 @@ static final int SUFFERING_I_UNCHARGED = 19710;
 static final int ECHO_BOOTS = 28945;
 
 // Satisfying item id -> the owned id that grants access to it.
-static final Map<Integer, Integer> RECOIL = new LinkedHashMap<>();
+static Map<Integer, Integer> RECOIL = new LinkedHashMap<>();
 
 static {
     RECOIL.put(SUFFERING_I_RECOIL, SUFFERING_I_UNCHARGED);

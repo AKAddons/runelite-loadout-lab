@@ -10,7 +10,7 @@ import javax.swing.Timer;
 import net.runelite.client.ui.*;
 import java.awt.event.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import javax.swing.event.DocumentEvent;
+import javax.swing.event.*;
 import net.runelite.client.game.SpriteManager;
 import static com.ll.render.Model.*;
 import static com.ll.render.ResultCards.*;
@@ -19,7 +19,6 @@ import static javax.swing.BorderFactory.*;
 import static net.runelite.client.ui.ColorScheme.*;
 import net.runelite.client.util.LinkBrowser;
 import net.runelite.api.SpriteID;
-import javax.swing.event.DocumentListener;
 import java.util.regex.Pattern;
 import java.awt.image.BufferedImage;
 import static java.awt.BorderLayout.*;
@@ -46,7 +45,7 @@ SpriteManager spriteManager;
 // anything else the land flask.
 // Monster-name prefix -> pool key, from mood_routes.tsv (Andrew
 // 2026-09-03: ten bosses join Zulrah; the raids route by group data).
-static final Map<String, String> MOOD_ROUTES = tsv("mood_routes.tsv");
+static Map<String, String> MOOD_ROUTES = tsv("mood_routes.tsv");
 
 static String moodKey(Map page) {
     Map mob = lmob(page);
@@ -239,7 +238,7 @@ public void onModelChanged() {
 
 // Boolean param chips: label -> params-node key. Rendered from the
 // model (never local state) - a chip is checked because Core says so.
-static final String[][] CHIPS = {
+static String[][] CHIPS = {
     {"Spec", "specWeapon"},
     {"Thralls", "thralls"}, };
 
@@ -269,8 +268,8 @@ static JButton chip(String text, String tooltip, Runnable onClick) {
     return button;
 }
 
-static final Color CHIP_ON = ACCENT;
-static final Color CHIP_OFF = new Color(0x969696);
+static Color CHIP_ON = ACCENT;
+static Color CHIP_OFF = new Color(0x969696);
 
 // The classic parameter pill: flat, rounded, accent when active.
 static JLabel pill(String text, boolean on, String tooltip, Runnable onClick) {
@@ -382,9 +381,9 @@ static JLabel disabledPill(String text, String tooltip) {
     return label;
 }
 
-static final String[] SIM_KEYS = {"simAttack", "simStrength", "simDefence", "simRanged", "simMagic", "simPrayer", "simHitpoints"};
-static final String[] SIM_ARGS = {"attack", "strength", "defence", "ranged", "magic", "prayer", "hitpoints"};
-static final String[] SIM_NAMES = {"Att", "Str", "Def", "Rng", "Mag", "Pray", "HP"};
+static String[] SIM_KEYS = {"simAttack", "simStrength", "simDefence", "simRanged", "simMagic", "simPrayer", "simHitpoints"};
+static String[] SIM_ARGS = {"attack", "strength", "defence", "ranged", "magic", "prayer", "hitpoints"};
+static String[] SIM_NAMES = {"Att", "Str", "Def", "Rng", "Mag", "Pray", "HP"};
 // Whether the stat sim's row is open - a view choice kept across publishes.
 boolean statsOpen;
 // The "+ Requirement" editor row and whether it is open (ISS-01M5XC7XYMMEN3Q4QC6CGZFVPK).
@@ -392,14 +391,14 @@ JPanel reqRow;
 // The requirements as last published: Add and the chips' remove read it at
 // click time, so a second Add before the redraw appends instead of replacing.
 String reqLive = "";
-static final String[] REQ_OPS = {">=", ">", "<=", "<"};
+static String[] REQ_OPS = {">=", ">", "<=", "<"};
 // Each stat's game icon and its badge (-1 none): the combat-style and
 // stat icons, a defence shield on the defence stats, strength on the
 // damage stats (Andrew 2026-10-27: "more symbol based").
-static final int[][] REQ_ICONS = {{240, -1}, {238, -1}, {255, -1}, {202, -1}, {200, -1}, {240, 199}, {238, 199},
+static int[][] REQ_ICONS = {{240, -1}, {238, -1}, {255, -1}, {202, -1}, {200, -1}, {240, 199}, {238, 199},
     {255, 199}, {202, 199}, {200, 199}, {198, -1}, {200, 198}, {202, 198}, {201, -1}, {649, -1}};
 // Requirement stats (the engine's Rules.STATS keys) and their chip labels, from text.tsv.
-static final String[] REQ_KEYS = text("req.keys").split(","), REQ_NAMES = text("req.stats").split(",");
+static String[] REQ_KEYS = text("req.keys").split(","), REQ_NAMES = text("req.stats").split(",");
 
 // The stat sim chip's label (ISS-01M5T4Y0N8S474ACHVFBBCQTZJ, Andrew
 // 2026-10-25: "by default it should say stats: yours and if it's running
@@ -429,7 +428,7 @@ static String reqValue(String key, String typed) { return typed.isEmpty() && key
 
 // The four GWD gods, "All four gods" in the picker (Andrew 2026-10-30:
 // "quad protection"; then "the 'all 4 gods' option is awkward as is").
-static final String[] GWD_GODS = {"saradomin", "zamorak", "bandos", "armadyl"};
+static String[] GWD_GODS = {"saradomin", "zamorak", "bandos", "armadyl"};
 
 // The requirement list with one more chip: a god chip is protection
 // (never twice), "god:all" the four at once, a stat its rule.
@@ -628,7 +627,7 @@ static int parseLevel(String text) {
 // sends the whole spec (TeamDrains), zeroes left out.
 // <p>TEAM is text.tsv's team.rows in the row's order, key|label|hover:
 // the three hit counts and the godsword, the demon pair, the two switches.
-static final String[] TEAM = text("team.rows").split(";");
+static String[] TEAM = text("team.rows").split(";");
 boolean teamOpen;
 JPanel teamRow;
 

@@ -546,7 +546,7 @@ static int attackRollFor(int kind, Offence off) {
 }
 
 // The listed-max family of each modeled KIND_* (indexed by kind).
-static final Family[] FAMILY = {MELEE, MELEE, MELEE, MELEE, RANGED, MAGIC};
+static Family[] FAMILY = {MELEE, MELEE, MELEE, MELEE, RANGED, MAGIC};
 
 // The listed-max family of a modeled KIND_*, or null.
 static Family familyOf(int kind) { return kind >= 0 && kind < FAMILY.length ? FAMILY[kind] : null; }

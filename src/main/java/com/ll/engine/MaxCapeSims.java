@@ -9,7 +9,7 @@ import java.util.function.IntPredicate;
 // combo versions"): the max cape, and every combo max cape whose other
 // half you own. The pairs live in max_capes.json.
 public class MaxCapeSims {
-static final Map<String, String> COMBOS = new LinkedHashMap<>();
+static Map<String, String> COMBOS = new LinkedHashMap<>();
 
 static {
     Json.stringMap(Json.object("max_capes.json"), "combos", COMBOS);

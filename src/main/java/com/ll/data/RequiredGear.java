@@ -59,7 +59,7 @@ public static class Rule {
     }
 }
 
-static final Map<String, List<Rule>> BY_NAME = new HashMap<>();
+static Map<String, List<Rule>> BY_NAME = new HashMap<>();
 
 // The elite Kourend & Kebos diary (varbit KOUREND_DIARY_ELITE_COMPLETE):
 // once its rewards are claimed Karuulm's floor no longer burns (wiki,
@@ -79,9 +79,9 @@ public static class Carried {
     public final String category;
 }
 
-static final Map<String, List<Carried>> CARRIED_BY_NAME = new HashMap<>();
-static final Map<String, List<Carried>> SWAPS_BY_NAME = new HashMap<>();
-static final Set<String> WARD = new HashSet<>();
+static Map<String, List<Carried>> CARRIED_BY_NAME = new HashMap<>();
+static Map<String, List<Carried>> SWAPS_BY_NAME = new HashMap<>();
+static Set<String> WARD = new HashSet<>();
 
 // required_gear.json as Gson reads it: slot rules, the ward list, the
 // carried finishing items and the fight swaps.

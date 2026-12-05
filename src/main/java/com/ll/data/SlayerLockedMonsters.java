@@ -7,7 +7,7 @@ import java.util.*;
 // a ... Slayer task") - for these the on-task toggle is forced on, the
 // opposite of unassignable monsters where it is forced off.
 public class SlayerLockedMonsters {
-static final Set<String> NAMES = new HashSet<>();
+static Set<String> NAMES = new HashSet<>();
 
 static {
     Json.strings(Json.obj("slayer_locked_monsters.json"), "names", NAMES);

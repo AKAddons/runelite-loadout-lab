@@ -20,7 +20,7 @@ import java.util.*;
 public class QuestRewardItems {
 static final String RESOURCE = "quest_rewards.json";
 
-static final Map<String, String> QUEST_BY_NAME = new HashMap<>();
+static Map<String, String> QUEST_BY_NAME = new HashMap<>();
 
 static {
     // Fail-loud on purpose: a silently empty table would quietly drop

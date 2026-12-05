@@ -93,7 +93,7 @@ public static List<Rule> parse(String text) {
 }
 
 // The stats a rule may name.
-static final List<String> STATS = List.of("stab", "slash", "crush", "magic", "ranged", "def_stab", "def_slash",
+static List<String> STATS = List.of("stab", "slash", "crush", "magic", "ranged", "def_stab", "def_slash",
     "def_crush", "def_magic", "def_ranged", "str", "ranged_str", "magic_str", "prayer", "weight");
 
 // These rules plus more thresholds (everything else kept).

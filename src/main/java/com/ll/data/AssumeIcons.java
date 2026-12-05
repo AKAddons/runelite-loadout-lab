@@ -18,10 +18,10 @@ public class AssumeIcons {
 // painting the wrong icon.
 static final String RESOURCE = "assume_icons.json";
 
-static final Map<String, Integer> PRAYERS = new HashMap<>();
-static final Map<String, Integer> BOOST_ITEMS = new HashMap<>();
-static final Map<String, Integer> SPELLS = new HashMap<>();
-static final Map<String, String> PRAYER_IMAGES = new HashMap<>();
+static Map<String, Integer> PRAYERS = new HashMap<>();
+static Map<String, Integer> BOOST_ITEMS = new HashMap<>();
+static Map<String, Integer> SPELLS = new HashMap<>();
+static Map<String, String> PRAYER_IMAGES = new HashMap<>();
 
 static {
     // Fail-soft on purpose: these are decoration, and an unmapped name

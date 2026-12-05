@@ -12,9 +12,9 @@ import java.util.*;
 // respite area's banker. Tables: gwd_protection.json (scripts/gen_gwd_protection.py).
 public class GwdProtection {
 // Monster name (lower case) -> the gods its route needs, in table order.
-static final Map<String, List<String>> ROUTE_BY_MONSTER = new HashMap<>();
+static Map<String, List<String>> ROUTE_BY_MONSTER = new HashMap<>();
 // Item name (lower case) -> the gods it protects against.
-static final Map<String, Set<String>> GODS_BY_ITEM = new HashMap<>();
+static Map<String, Set<String>> GODS_BY_ITEM = new HashMap<>();
 
 static class Root {
     Map<String, Route> routes = Map.of();

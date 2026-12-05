@@ -12,10 +12,10 @@ import static com.ll.data.Json.*;
 // Membership is name-keyed against the curated rosters.
 public class RaidBoosts {
 // Rosters live in raid_boosts.json (hub token cap).
-static final Set<String> XERIC = new HashSet<>();
-static final Set<String> AMASCUT = new HashSet<>();
-static final Set<String> BLOOD = new HashSet<>();
-static final Set<String> ARCHIVE = new HashSet<>();
+static Set<String> XERIC = new HashSet<>();
+static Set<String> AMASCUT = new HashSet<>();
+static Set<String> BLOOD = new HashSet<>();
+static Set<String> ARCHIVE = new HashSet<>();
 
 static {
     JsonObject root = object("raid_boosts.json");

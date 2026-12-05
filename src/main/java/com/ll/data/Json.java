@@ -30,7 +30,7 @@ public static Gson gson() {
 // The player-facing prose - tooltips, captions, notes - by key (render's
 // text.tsv; the Plugin Hub's review bot counts source tokens, and words
 // are data, not code). A missing key reads null, which UiTextTest catches.
-static final Map<String, String> TEXT = tsv("/com/ll/render/text.tsv");
+static Map<String, String> TEXT = tsv("/com/ll/render/text.tsv");
 
 public static String text(String key) { return TEXT.get(key); }
 

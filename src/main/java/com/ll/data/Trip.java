@@ -28,7 +28,7 @@ public static final String CANNON = "cannon";
 static final String TELEPORT_CAPE = "teleportCape";
 // A boss's own teleport, carried in the inventory (ISS-01M5RMNK62507Q42KKCJ9A7AEE).
 public static final String BOSS_TELEPORT = "bossTeleport";
-public static final String[] CATEGORY_KEYS = {FOOD, FAST_FOOD, PRAYER_RESTORE, SURGE, SPELLBOOK_CAPE, TELEPORT_CAPE, BOSS_TELEPORT, ANTIVENOM, ANTIPOISON, REPAIR, CANNON};
+public static String[] CATEGORY_KEYS = {FOOD, FAST_FOOD, PRAYER_RESTORE, SURGE, SPELLBOOK_CAPE, TELEPORT_CAPE, BOSS_TELEPORT, ANTIVENOM, ANTIPOISON, REPAIR, CANNON};
 
 // One supply choice: ids best-first, ids[0] the display/cell id and the
 // full list the bank-filter membership (every dose matches).
@@ -58,11 +58,11 @@ public static class Option {
     int unlock;
 }
 
-static final Map<String, List<Option>> CATEGORIES = new LinkedHashMap<>();
-static final Map<String, String> LABELS = new LinkedHashMap<>();
-static final Set<String> VENOMOUS = new HashSet<>();
-static final Set<String> POISONOUS = new HashSet<>();
-static final Set<String> NO_CANNON = new HashSet<>();
+static Map<String, List<Option>> CATEGORIES = new LinkedHashMap<>();
+static Map<String, String> LABELS = new LinkedHashMap<>();
+static Set<String> VENOMOUS = new HashSet<>();
+static Set<String> POISONOUS = new HashSet<>();
+static Set<String> NO_CANNON = new HashSet<>();
 
 static {
     JsonObject root = object("trip_supplies.json");

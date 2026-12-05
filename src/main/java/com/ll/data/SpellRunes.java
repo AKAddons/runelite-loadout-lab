@@ -11,10 +11,10 @@ import com.ll.engine.Owned;
 // staves (smoke/mist/dust/mud/lava/steam) cover two, the Kodai wand
 // covers water, the tomes cover their book's element.
 public class SpellRunes {
-static final Map<String, Integer> RUNE_ITEMS = new LinkedHashMap<>();
+static Map<String, Integer> RUNE_ITEMS = new LinkedHashMap<>();
 // Sunfire rune (gameval ItemID.SUNFIRERUNE).
 public static final int SUNFIRE = 28929;
-static final Map<String, Map<String, Integer>> BY_SPELL = new LinkedHashMap<>();
+static Map<String, Map<String, Integer>> BY_SPELL = new LinkedHashMap<>();
 
 static class Root {
     Map<String, Integer> runeItems = Map.of();
@@ -31,7 +31,7 @@ static {
 // Runes a player cannot conjure from pocket change: the high-level
 // combat runes. Elemental/mind/chaos-class runes are deliberately not
 // checked - any shop sells them.
-static final Set<String> PREMIUM = Set.of("blood", "soul", "death", "wrath");
+static Set<String> PREMIUM = Set.of("blood", "soul", "death", "wrath");
 
 // True when the spell needs no blood/soul/death/wrath runes, or the
 // player owns every one it needs (field report 2026-08-27: a runeless
@@ -101,9 +101,9 @@ public static List<Map> withSunfire(List<Map> runes) {
 // Combo-rune fold: where a combination rune covers two of the
 // cost's elements, ONE stack of it (the larger quantity) replaces
 // both - a combo rune counts as one of each element per cast.
-static final String[][] COMBOS;
+static String[][] COMBOS;
 // The combo staves and the Kodai wand: [name fragment, elements covered...].
-static final String[][] STAVES;
+static String[][] STAVES;
 
 static class Combos {
     String[][] combos, staves;

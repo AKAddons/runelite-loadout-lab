@@ -33,10 +33,10 @@ static final String RESOURCE = "weapon_styles.json";
 // category, so it can never collide with one.
 static final String FALLBACK = "*";
 
-static final Map<String, List<MeleeStyle>> BY_CATEGORY = load();
+static Map<String, List<MeleeStyle>> BY_CATEGORY = load();
 
 // Every attack type x stance a full search would try - the fallback.
-static final List<MeleeStyle> ALL = BY_CATEGORY.getOrDefault(FALLBACK, List.of());
+static List<MeleeStyle> ALL = BY_CATEGORY.getOrDefault(FALLBACK, List.of());
 
 static Map<String, List<MeleeStyle>> load() {
     Map<String, List<MeleeStyle>> table = new HashMap<>();

@@ -17,7 +17,7 @@ class StatIcons {
 // Baked images by resource name. A missing or unreadable resource
 // caches a fully transparent placeholder so paint degrades to blank -
 // it never throws inside a Swing paint pass.
-static final Map<String, BufferedImage> BAKED = new ConcurrentHashMap<>();
+static Map<String, BufferedImage> BAKED = new ConcurrentHashMap<>();
 
 static BufferedImage baked(String name, int size) {
     return BAKED.computeIfAbsent(name, n -> {

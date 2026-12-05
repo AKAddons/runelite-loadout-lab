@@ -32,12 +32,12 @@ class CureMeLockTest {
 		}
 
 		@Override
-		public String pinnedSpell(int monsterId) {
+		public String pinnedSpell(int mid) {
 			return pinned;
 		}
 
 		@Override
-		public void setPinnedSpell(int monsterId, String spellName) {
+		public void setPinnedSpell(int mid, String spellName) {
 			pinned = spellName == null ? "" : spellName;
 		}
 	}

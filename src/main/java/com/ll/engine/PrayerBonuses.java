@@ -10,7 +10,7 @@ import static com.ll.engine.Style.*;
 @RequiredArgsConstructor
 @Getter
 public class PrayerBonuses {
-public static final PrayerBonuses NONE = new PrayerBonuses(1.0, 1.0, 1.0, 1.0, 1.0, 0.0);
+public static PrayerBonuses NONE = new PrayerBonuses(1.0, 1.0, 1.0, 1.0, 1.0, 0.0);
 
 final double meleeAccuracy;
 final double meleeStrength;
@@ -102,7 +102,7 @@ public static String[] optionsFor(Style style) {
 
 // name -> {accuracy, strength-or-damage, Defence %, Magic-defence %} per
 // style, best first - mirrors bestAvailable's cascade exactly.
-static final Map<String, Object[][]> PICKS = new HashMap<>();
+static Map<String, Object[][]> PICKS = new HashMap<>();
 
 static {
     JsonObject root = Json.obj("prayer_picks.json");

@@ -36,7 +36,7 @@ public static class Task {
     }
 }
 
-static final Map<Integer, Task> BY_ID = new LinkedHashMap<>();
+static Map<Integer, Task> BY_ID = new LinkedHashMap<>();
 
 // A task row as Gson reads it: absent sets stay null (no restriction).
 static class Row {

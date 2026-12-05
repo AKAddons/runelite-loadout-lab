@@ -73,7 +73,7 @@ int multiTargets;
 // Wiki-verified entries live in special_attacks.json (hub token cap:
 // data rides resources, not source). Order matters: more specific
 // prefixes ("magic shortbow (i)") come first in the file.
-static final List<Special> REGISTRY = loadRegistry();
+static List<Special> REGISTRY = loadRegistry();
 
 // A special_attacks.json row as Gson reads it.
 static class Row {

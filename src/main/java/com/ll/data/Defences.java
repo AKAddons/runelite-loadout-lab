@@ -5,7 +5,7 @@ import lombok.*;
 
 @AllArgsConstructor
 public class Defences {
-public static final Defences ZERO = new Defences(0, 0, 0, 0, 0, 0, 0, 0, 0);
+public static Defences ZERO = new Defences(0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 int stab;
 int slash;

@@ -83,23 +83,23 @@ String rosterName;
 // core-owned like everything else (ADR-0008), but a change here
 // republishes without recomputing (see CommandEngine).
 // </ul>
-static final Map DEFAULTS = new LinkedHashMap<>();
+static Map DEFAULTS = new LinkedHashMap<>();
 // Set by the engine (the selects, the risk cap), never by a command.
-static final Set<String> DERIVED = Set.of("raidSelection", "riskCapped", "myLevels");
-static final String[] SIM_KEYS = {"simAttack", "simStrength", "simDefence", "simRanged", "simMagic", "simPrayer", "simHitpoints"};
+static Set<String> DERIVED = Set.of("raidSelection", "riskCapped", "myLevels");
+static String[] SIM_KEYS = {"simAttack", "simStrength", "simDefence", "simRanged", "simMagic", "simPrayer", "simHitpoints"};
 
 // Your live levels for the page ("a/s/d/r/m/p/h"): what the stat sim's
 // boxes and the report show where nothing is simmed.
 synchronized void setMyLevels(String levels) { params.put("myLevels", levels == null ? "" : levels); }
 // Int params with a range: {min, max}.
-static final Map<String, int[]> CLAMPS = new HashMap<>();
+static Map<String, int[]> CLAMPS = new HashMap<>();
 // The params a select seeds (antifire, tab, view side, on-task,
 // wilderness, bench, and the config seeds) - what undoing it restores:
 // undoing a Callisto used to leave its wilderness and risk chips
 // sitting on the restored mob (pre-release adversarial pass
 // 2026-08-22).
-static final List<String> SNAPSHOT_KEYS = new ArrayList<>();
-static final Set<String> VIEW_PARAMS = new HashSet<>();
+static List<String> SNAPSHOT_KEYS = new ArrayList<>();
+static Set<String> VIEW_PARAMS = new HashSet<>();
 
 static {
     JsonObject root = Json.obj("page_params.json");
