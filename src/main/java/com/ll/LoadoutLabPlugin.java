@@ -1377,12 +1377,7 @@ class Staging {
         owned = new Owned(mergedOwned, ledger.bankKnown(), ah);
         fingerprint = data.chargeFreeFingerprint(mergedOwned);
         unl = prayerUnlocks != null ? prayerUnlocks : Prayers.ALL;
-        Map<Slot, Gear> on = new EnumMap<>(Slot.class);
-        if (config.showWornButton()) for (int id : ledger.snapshot(EQUIPMENT).keySet()) {
-            Gear item = data.getGear(id);
-            if (item != null) on.put(item.slot, item);
-        }
-        worn = on.isEmpty() ? null : new Kit(on);
+        if (config.showWornButton()) worn = Optimizer.worn(data, ledger.snapshot(EQUIPMENT).keySet(), ledger.snapshot(QUIVER).keySet());
     }
 }
 

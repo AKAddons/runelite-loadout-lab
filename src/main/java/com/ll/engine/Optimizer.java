@@ -784,6 +784,25 @@ public Result bestSpellFor(Tables data, Req request, Kit kit, Calc calc) {
     return best;
 }
 
+// The equipped ids as a set to score, or null when nothing known is
+// worn. Ammunition a worn Dizana's quiver holds rides with the set when
+// the weapon can fire it: the quiver sits outside the equipment slots
+// (field report 2026-12-03).
+public static Kit worn(Tables data, Collection<Integer> on, Collection<Integer> quiver) {
+    Map<Slot, Gear> gear = new EnumMap<>(Slot.class);
+    for (int id : on) {
+        Gear item = data.getGear(id);
+        if (item != null) gear.put(item.slot, item);
+    }
+    if (gear.isEmpty()) return null;
+    Kit kit = new Kit(gear);
+    if (QuiverAmmo.wearsQuiver(kit)) for (int id : quiver) {
+        Gear held = data.getGear(id);
+        if (strengthApplies(held, kit.weapon())) kit.quiverAmmo = held;
+    }
+    return kit;
+}
+
 // One given set scored under the request - the Worn card: your
 // equipped gear at the Yours side's own prayers, boosts and mob.
 public Result wear(Tables data, Req request, Kit kit) {
