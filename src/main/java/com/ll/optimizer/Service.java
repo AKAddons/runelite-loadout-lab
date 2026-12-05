@@ -469,11 +469,11 @@ static Set<Integer> restrictSpec(Context ctx, Style style, Mob mob) {
 static Map<Slot, Integer> pinsFor(Context ctx, Style style, Mob mob) {
     Map<Style, Map<Slot, Integer>> byStyle = ctx.pinsByMob.get(mob.profileId());
     Map<Slot, Integer> pins = byStyle == null ? Map.of() : byStyle.getOrDefault(style, Map.of());
-    Integer weapon = pins.get(Slot.WEAPON);
+    Integer weapon = pins.get(WEAPON);
     Gear item = weapon == null ? null : ctx.dataset.getGear(weapon);
     if (item == null || item.isWeaponFor(style)) return pins;
     Map<Slot, Integer> out = new EnumMap<>(pins);
-    out.remove(Slot.WEAPON);
+    out.remove(WEAPON);
     return out;
 }
 
@@ -978,15 +978,8 @@ void preferAtHand(Context ctx, Req request, List<Result> ob, Mob monster) {
 }
 
 static boolean sameStats(Gear a, Gear b) {
-    return a.twoh == b.twoh && a.speed == b.speed && sameBlock(a.offensive, b.offensive)
-        && sameBlock(a.defensive, b.defensive) && sameBlock(a.bonuses, b.bonuses);
-}
-
-static boolean sameBlock(Stats a, Stats b) {
-    return a.stab == b.stab && a.slash == b.slash && a.crush == b.crush
-        && a.magic == b.magic && a.ranged == b.ranged && a.strength == b.strength
-        && a.rangedStrength == b.rangedStrength && a.magicDamage == b.magicDamage
-        && a.prayer == b.prayer;
+    return a.twoh == b.twoh && a.speed == b.speed && a.offensive.same(b.offensive)
+        && a.defensive.same(b.defensive) && a.bonuses.same(b.bonuses);
 }
 
 // The magic weapon ladder's two kinds (ISS-01M5PKSQBAP823XNC13QBW8830):
@@ -1012,8 +1005,8 @@ static Ladder kindOf(Ladder parent, Ladder kind) {
     return kind;
 }
 
-static Pattern BATTLESTAFF = Pattern.compile("(air|water|earth|fire|lava|mud|mist|steam|dust|smoke) battlestaff");
-static Pattern MYSTIC = Pattern.compile("mystic (air|water|earth|fire|lava|mud|mist|steam|dust|smoke) staff");
+static Pattern BATTLESTAFF = Pattern.compile(text("re.bstaff"));
+static Pattern MYSTIC = Pattern.compile(text("re.mystic"));
 
 // The twin that stands for a base weapon: the mystic staff for an
 // <element> battlestaff, the (e) for a trident (ISS-01M5PTHS4MAVKFB8C1QXF0KTS1,
@@ -1375,7 +1368,7 @@ static List<Gear> fightSwaps(Context ctx, Req request, Mob mob, List<Result> bes
         Gear worn = item == null ? null : best.get(0).kit.get(item.slot);
         if (item != null && out.isEmpty() && (!owned || ctx.eff.owns(id) || dreamsFor(ctx, mob).contains(id)) && (worn == null || worn.id != id)) out.add(item);
     }
-    for (RequiredGear.Carried rule : RequiredGear.swaps(mob)) {
+    for (RequiredGear.Carried rule : swaps(mob)) {
         if (!"fastRanged".equals(rule.category)) continue;
         Gear w = fastRanged(ctx, request, mob, owned);
         Gear worn = best.get(0).kit.weapon();
@@ -1390,7 +1383,7 @@ static List<Gear> fightSwaps(Context ctx, Req request, Mob mob, List<Result> bes
 // "retrieves the switch's arrows or bolts" on a carried Ava's device.
 static Map<Integer, String> avasNotes(List<Gear> bench) {
     Map<Integer, String> notes = new HashMap<>();
-    for (Gear g : bench) if (RangedAmmo.avasDevice(g)) notes.put(g.id, text("retrieves.the"));
+    for (Gear g : bench) if (avasDevice(g)) notes.put(g.id, text("retrieves.the"));
     return notes;
 }
 
@@ -1403,10 +1396,10 @@ static Gear fastRanged(Context ctx, Req request, Mob mob, boolean owned) {
     var calc = new Calc();
     Gear best = null;
     double bd = 0;
-    for (Gear w : ctx.dataset.items(Slot.WEAPON)) {
+    for (Gear w : ctx.dataset.items(WEAPON)) {
         if (!w.standardGear || w.speed != 3 || !w.isWeaponFor(RANGED) || !rr.getRp().canWear(w)) continue;
         if (owned && !ctx.eff.owns(w.id) && !dreamsFor(ctx, mob).contains(w.id)) continue;
-        Result r = calc.calculate(rr, new Kit(Map.of(Slot.WEAPON, w)));
+        Result r = calc.calculate(rr, new Kit(Map.of(WEAPON, w)));
         if (r != null && r.dps > bd) {
             bd = r.dps;
             best = w;
@@ -1854,7 +1847,7 @@ static List<Bundle> bundleCandidates(Style primary, Kit base,
                 // 2026-10-30: "the assembler isn't suggested until like 6
                 // swap items are added").
                 Gear cape = source.get(CAPE);
-                if (RangedAmmo.retrievable(ammo) && RangedAmmo.avasDevice(cape) && !RangedAmmo.avasDevice(base.get(CAPE))) items.add(cape);
+                if (retrievable(ammo) && avasDevice(cape) && !avasDevice(base.get(CAPE))) items.add(cape);
                 out.add(new Bundle(style, items, max(0, items.size() - sf)));
             }
         }

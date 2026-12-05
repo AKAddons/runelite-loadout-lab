@@ -11,6 +11,7 @@ import static com.ll.engine.Style.*;
 import static com.ll.engine.Mechanics.*;
 import static com.ll.engine.RollMath.*;
 import static java.lang.Math.*;
+import static com.ll.engine.Dist.*;
 
 public class Calc {
 // Conditional bonuses counted during the CURRENT calculate() call -
@@ -51,9 +52,9 @@ public double[] hd(Req request, Kit kit) {
 }
 
 // A roll for the dist, or nothing outside hd.
-double[] roll(double accuracy, int lo, int hi, int armour) { return wantDist ? Dist.armoured(accuracy, lo, hi, armour) : null; }
+double[] roll(double accuracy, int lo, int hi, int armour) { return wantDist ? armoured(accuracy, lo, hi, armour) : null; }
 
-double[] flat(double accuracy, int damage) { return wantDist ? Dist.rolled(accuracy, damage, damage, k -> k) : null; }
+double[] flat(double accuracy, int damage) { return wantDist ? rolled(accuracy, damage, damage, k -> k) : null; }
 
 // Toggle counted-bonus collection (optimizer beam: off).
 void setCollectCounted(boolean collect) { collectCounted = collect; }
@@ -116,7 +117,7 @@ public Result calculate(Req request, Kit kit) {
         for (int d = 0; d <= max; d++) cm += d <= 50 ? d : 47.5;
         cm /= (max + 1);
         double cf = cm / (max / 2.0);
-        result = result.withHit(result.dps * cf, result.accuracy, result.eh * cf, 50, Dist.scaled(result.hd, cf));
+        result = result.withHit(result.dps * cf, result.accuracy, result.eh * cf, 50, scaled(result.hd, cf));
     }
     // The Fragment of Seren: a hit lands as min(hit, 22..24) (reference
     // linearMinTransformer(2, 22); ISS-01M5RVDTMR5XG16HM6G2JTF7FF).
@@ -125,7 +126,7 @@ public Result calculate(Req request, Kit kit) {
         double capped = 0;
         for (int d = 0; d <= max; d++) capped += (min(d, 22) + min(d, 23) + min(d, 24)) / 3.0;
         double f = capped / (max + 1) / (max / 2.0);
-        result = result.withHit(result.dps * f, result.accuracy, result.eh * f, min(max, 24), Dist.scaled(result.hd, f));
+        result = result.withHit(result.dps * f, result.accuracy, result.eh * f, min(max, 24), scaled(result.hd, f));
     }
     // Tormented demons: guaranteed hits in the official default phase -
     // scale the expectation up to accuracy 1 (all hit models here are
@@ -140,11 +141,11 @@ public Result calculate(Req request, Kit kit) {
             if (td[0] < 1 - result.accuracy - 1e-9) {
                 td = null;
                 distApprox = true;
-            } else td = Dist.sure(td, result.accuracy);
+            } else td = sure(td, result.accuracy);
         }
         result = result.withHit(result.dps * factor * ao,
             min(1.0, result.accuracy * ao), result.eh * factor * ao,
-            (int) (result.maxHit * factor), Dist.scaled(td, factor));
+            (int) (result.maxHit * factor), scaled(td, factor));
     }
     // The Sire's vents, after every other factor so the ranking sees
     // it: a demonbane hit destroys the vent outright (expected damage
@@ -185,7 +186,7 @@ public Result calculate(Req request, Kit kit) {
     if (request.style == MAGIC && isNibbler(request.monster)
         && result.getSpellName() != null && result.getSpellName().endsWith("Barrage")) {
         counted("nibbler trio", "one barrage cast hits all three");
-        result = result.withHit(result.dps * 3, result.accuracy, result.eh * 3, result.maxHit, Dist.scaled(result.hd, 3));
+        result = result.withHit(result.dps * 3, result.accuracy, result.eh * 3, result.maxHit, scaled(result.hd, 3));
     }
     // Salarin the twisted: a landed Strike always deals a FLAT 9-12,
     // set by the highest strike tier unlocked - never by gear ("not
@@ -223,7 +224,7 @@ public Result calculate(Req request, Kit kit) {
             counted("verac's set", text("only.the"));
             double exp = 0.25 * normalExpectedHit(1.0, result.maxHit + 1);
             result = result.withHit( exp / (result.attackSpeed * TICK), 0.25, exp, result.maxHit + 1,
-                Dist.mix(new double[]{1}, 0.25, roll(1.0, 0, result.maxHit + 1, 0)));
+                mix(new double[]{1}, 0.25, roll(1.0, 0, result.maxHit + 1, 0)));
         } else result = result.withHit(0, 0, 0, result.maxHit, null);
     }
     if (!counted.isEmpty()) result = result.withCountedBonuses(countedLines());
@@ -342,18 +343,18 @@ Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, i
         int fr = rm / 2;
         int secondRaw = rm - fr;
         expected = flatArmourHit(accuracy, 0, fr, fa) + (chained ? accuracy : 1)
-                * RollMath.flatArmourHit(accuracy, 0, secondRaw, fa);
+                * flatArmourHit(accuracy, 0, secondRaw, fa);
         double[] first = roll(accuracy, 0, fr, fa), second = roll(accuracy, 0, secondRaw, fa);
-        dist = chained ? Dist.chained(first, accuracy, second) : Dist.plus(first, second);
+        dist = chained ? chained(first, accuracy, second) : plus(first, second);
     }
     if (wearing(kit, M_SCYTHE_OF_VITUR)) {
         if (request.monster.size >= 2) {
             expected += flatArmourHit(accuracy, 0, rm / 2, fa);
-            dist = Dist.plus(dist, roll(accuracy, 0, rm / 2, fa));
+            dist = plus(dist, roll(accuracy, 0, rm / 2, fa));
         }
         if (request.monster.size >= 3) {
             expected += flatArmourHit(accuracy, 0, rm / 4, fa);
-            dist = Dist.plus(dist, roll(accuracy, 0, rm / 4, fa));
+            dist = plus(dist, roll(accuracy, 0, rm / 4, fa));
         }
     }
     // Keris partisan of the sun (official calc): inside the Tombs it rolls
@@ -369,7 +370,7 @@ Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, i
     if (wearing(kit, M_KERIS) && request.monster.is("kalphite")) {
         counted("keris vs kalphites", "1/51 triple hit");
         expected = expected * 53 / 51;
-        dist = Dist.mix(dist, 1 / 51.0, Dist.mapped(dist, 1 - accuracy, d -> 3 * d));
+        dist = mix(dist, 1 / 51.0, mapped(dist, 1 - accuracy, d -> 3 * d));
     }
     // Verac's set (wiki): 25% of attacks are a guaranteed hit with +1
     // damage - a quarter of the expectation swaps its accuracy for 1.0.
@@ -378,7 +379,7 @@ Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, i
     if (fullVeracSet(kit)) {
         counted("verac's set", text("guaranteed.hit"));
         expected = 0.75 * expected + 0.25 * normalExpectedHit(1.0, mh + 1);
-        dist = Dist.mix(dist, 0.25, roll(1.0, 0, mh + 1, 0));
+        dist = mix(dist, 0.25, roll(1.0, 0, mh + 1, 0));
     }
     int speed = attackSpeed(kit, MELEE);
     String option = "";
@@ -397,7 +398,7 @@ Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, i
         if (!smash) {
             expected = lunge;
             mh = applyFlatArmour(request, lm);
-            if (wantDist) dist = Dist.bestOf(accuracy, lm, rolls, fa);
+            if (wantDist) dist = bestOf(accuracy, lm, rolls, fa);
         }
     }
     double es = speed;
@@ -476,11 +477,11 @@ Result rangedVariant(Req request, Kit kit, int sb, boolean rapid) {
         // calc: the clamp runs before the accurate-zero rule).
         counted("seeking arrows", "minimum hit 3");
         expected += accuracy * 5.0 / (rrm + 1);
-        dist = Dist.mapped(dist, 1 - accuracy, d -> max(3, d));
+        dist = mapped(dist, 1 - accuracy, d -> max(3, d));
     }
     if (bow.startsWith("dark bow") || g && !"uncharged".equals(kit.weapon().ver)) {
         expected *= 2;
-        dist = Dist.plus(dist, dist);
+        dist = plus(dist, dist);
     }
     // Eclipse: all three eclipse moon pieces + the atlatl (broken counts,
     // same as the other moon sets).
@@ -491,7 +492,7 @@ Result rangedVariant(Req request, Kit kit, int sb, boolean rapid) {
         // death truncate a little in practice).
         counted("eclipse set", text("burn.damage"));
         expected += accuracy * 2.0;
-        dist = Dist.mapped(dist, 1 - accuracy, d -> d + 2);
+        dist = mapped(dist, 1 - accuracy, d -> d + 2);
     }
     int speed = attackSpeed(kit, RANGED);
     if (rapid) speed = max(2, speed - 1);
@@ -594,7 +595,7 @@ Result calculateMagic(Req request, Kit kit) {
         long ts = 0;
         for (int k = smh; k <= mh; k++) ts += k * 2L / 5;
         expected += accuracy * ((double) ts / (mh - smh + 1));
-        dist = Dist.mapped(dist, 1 - accuracy, d -> d + d * 2 / 5);
+        dist = mapped(dist, 1 - accuracy, d -> d + d * 2 / 5);
     }
     if (wearing(kit, M_SANGUINESTI)) {
         // The staff's passive (official PlayerVsNPCCalc): a fifth of
@@ -602,7 +603,7 @@ Result calculateMagic(Req request, Kit kit) {
         // 2026-08-22, the other half of the sang-goblin gap.
         counted("sanguinesti staff", text("fifth.landed"));
         expected += accuracy * 0.2 * 8;
-        dist = Dist.mix(dist, 0.2, Dist.mapped(dist, 1 - accuracy, d -> d + 8));
+        dist = mix(dist, 0.2, mapped(dist, 1 - accuracy, d -> d + 8));
     }
     int speed = attackSpeed(kit, MAGIC);
     String sn = er.spell == null ? "" : er.spell.name;
@@ -610,7 +611,7 @@ Result calculateMagic(Req request, Kit kit) {
     if (f2 > 0) {
         counted("frostweaver set", text("chance.free"));
         expected += f2;
-        dist = Dist.plus(dist, frost);
+        dist = plus(dist, frost);
     }
     String pn = sn.isEmpty() && powered(kit) && kit.weapon() != null ? kit.weapon().name : "";
     String attackType = sn.isEmpty() ? pn.isEmpty() ? "magic" : "magic: " + pn : er.spell.attack;
@@ -1238,7 +1239,7 @@ double frostweaverBonus(Req request, Kit kit) {
     int meleeMax = maxHitFromEffective(effStrength, kit.bonuses.strength);
     long dr = npcDef(request.monster, "stab", kit.weapon());
     double meleeAccuracy = normalAccuracy(meleeRoll, dr);
-    frost = Dist.mix(new double[]{1}, chance, roll(meleeAccuracy, 0, meleeMax, 0));
+    frost = mix(new double[]{1}, chance, roll(meleeAccuracy, 0, meleeMax, 0));
     return chance * normalExpectedHit(meleeAccuracy, meleeMax);
 }
 

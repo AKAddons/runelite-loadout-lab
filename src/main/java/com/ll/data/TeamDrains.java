@@ -20,7 +20,7 @@ public static Map<String, Integer> parse(String spec) {
     Map<String, Integer> out = new TreeMap<>();
     if (spec != null) {
         for (String part : spec.split(",")) {
-            if (part.matches("[A-Za-z]+:[1-9][0-9]{0,3}")) out.put(part.split(":")[0], Integer.parseInt(part.split(":")[1]));
+            if (part.matches(Json.text("re.drain"))) out.put(part.split(":")[0], Integer.parseInt(part.split(":")[1]));
         }
     }
     return out;

@@ -410,10 +410,10 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
     // Carried GWD protection: which gods each bench item soothes, for
     // the Inventory row's "wear through the dungeon" tooltip.
     Map protection = new LinkedHashMap<>();
-    for (Gear item : bis ? result.gameProtection : result.protection) protection.put(String.valueOf(item.id), join(", ", GwdProtection.godsOf(item)));
+    for (Gear item : bis ? result.gameProtection : result.protection) protection.put("" + item.id, join(", ", GwdProtection.godsOf(item)));
     // A swap picked by kind says why it rides (Hespori's fast ranged weapon).
     Map swapNotes = new LinkedHashMap<>();
-    (bis ? result.gameSwapNotes : result.swapNotes).forEach((id, why) -> swapNotes.put(String.valueOf(id), why));
+    (bis ? result.gameSwapNotes : result.swapNotes).forEach((id, why) -> swapNotes.put("" + id, why));
     Gear rw = shown.kit.weapon();
     Gear rs = shown.kit.get(Slot.SHIELD);
     Stats bonuses = shown.kit.bonuses;
@@ -454,16 +454,8 @@ static List<Object> labels(List<Gear> items) {
 // Analogs count as best-available (any god's d'hide coif).
 static boolean statEquivalent(Gear a, Gear b) {
     return a.slot == b.slot && a.speed == b.speed && a.twoh == b.twoh
-        && a.category.equals(b.category) && sameBlock(a.offensive, b.offensive)
-        && sameBlock(a.defensive, b.defensive) && sameBlock(a.bonuses, b.bonuses);
-}
-
-static boolean sameBlock(Stats a, Stats b) { return Arrays.equals(values(a), values(b)); }
-
-// Every stat of the block, in one array to compare.
-static int[] values(Stats b) {
-    return new int[]{b.stab, b.slash, b.crush, b.magic, b.ranged,
-        b.strength, b.rangedStrength, b.magicDamage, b.prayer};
+        && a.category.equals(b.category) && a.offensive.same(b.offensive)
+        && a.defensive.same(b.defensive) && a.bonuses.same(b.bonuses);
 }
 
 // Facts for the header assume icons: the label "Piety + Divine
@@ -513,7 +505,7 @@ static Map incoming(Taken incoming) {
             "modeled", threat.modeled, "blocked", threat.blocked, "prayerFactor", threat.prayerFactor));
     }
     return map("dps", incoming.tot, "unprayedDps", incoming.unprayed,
-        "protectSprite", incoming.protectPrayer == null ? -1 : prayerSprite(String.valueOf(incoming.protectPrayer)),
+        "protectSprite", incoming.protectPrayer == null ? -1 : prayerSprite("" + incoming.protectPrayer),
         "protectPrayer", incoming.protectPrayer, "fullyModeled", incoming.fullyModeled,
         "coverage", incoming.coverage, "unmodeled", new ArrayList<>(incoming.gaps),
         "overrideNote", incoming.overrideNote, "threats", threats);

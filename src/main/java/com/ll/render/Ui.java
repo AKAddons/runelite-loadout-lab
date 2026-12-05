@@ -10,6 +10,7 @@ import net.runelite.client.ui.*;
 import java.awt.image.BufferedImage;
 import java.awt.event.*;
 import static java.lang.String.*;
+import static java.awt.RenderingHints.*;
 
 // The shared UI kit (merge-back dedupe): the handful of Swing recipes
 // the surface repeats everywhere, factored once. Helpers are exact
@@ -54,6 +55,11 @@ static JPanel panel(LayoutManager layout) {
     panel.setBackground(ColorScheme.DARK_GRAY_COLOR);
     return panel;
 }
+
+// A flow row by its horizontal and vertical gaps: centred, or from the left.
+static FlowLayout midFlow(int h, int v) { return new FlowLayout(FlowLayout.CENTER, h, v); }
+
+static FlowLayout leftFlow(int h, int v) { return new FlowLayout(FlowLayout.LEFT, h, v); }
 
 // A panel on the darker inset ground.
 static JPanel darker(LayoutManager layout) {
@@ -138,7 +144,7 @@ static ImageIcon icon(Image image, int size) {
 // An antialiased copy of the graphics for a rounded paint; the caller disposes it.
 static Graphics2D smooth(Graphics g) {
     Graphics2D gg = (Graphics2D) g.create();
-    gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    gg.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
     return gg;
 }
 
@@ -156,8 +162,8 @@ static Timer once(int delay, ActionListener action) {
 static ImageIcon crossedOut(Image image, int size) {
     var out = new BufferedImage( size, size, BufferedImage.TYPE_INT_ARGB);
     Graphics2D g = out.createGraphics();
-    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(KEY_INTERPOLATION, VALUE_INTERPOLATION_BILINEAR);
+    g.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
     // The base icon, dimmed so the X reads as the foreground.
     Composite base = g.getComposite();
     g.setComposite(AlphaComposite.getInstance( AlphaComposite.SRC_OVER, 0.55f));

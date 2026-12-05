@@ -56,7 +56,7 @@ public static Kill table(int hp, double[] dist, double interval, double dps, dou
     double perfect = top <= 0 ? Double.POSITIVE_INFINITY : ceil((double) hp / top) * interval;
     double mean = of(hp, dps, healing, sda);
     double pace = dps <= 0 ? Double.POSITIVE_INFINITY : Dist.mean(dist) / dps;
-    if (Double.isInfinite(mean) || Double.isInfinite(pace) || top <= 0) return new Kill(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, perfect, approximate, null, 1);
+    if (Double.isInfinite(mean) || Double.isInfinite(pace) || top <= 0) return never(perfect, approximate);
     double drift = (healing - sda) * pace;
     // Damage in buckets keeps the table small on big-hp bosses.
     int b = 1;
@@ -93,7 +93,7 @@ public static Kill table(int hp, double[] dist, double interval, double dps, dou
         alive = next;
         next = swap;
     }
-    if (dead < 0.5) return new Kill(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, perfect, approximate, null, 1);
+    if (dead < 0.5) return never(perfect, approximate);
     out[LIMIT] += 1 - dead;
     return from(out, perfect, approximate);
 }
@@ -102,6 +102,12 @@ public static Kill table(int hp, double[] dist, double interval, double dps, dou
 // (ISS-01M66044MEMWYTDCNPW42KQ42Z, Andrew: "does TTK account for
 // unhittable time"): every time divides by the share, the tick mass is
 // re-binned to match, so a trip's convolution stretches too.
+
+// The set never kills: no time, only the perfect one.
+static Kill never(double perfect, boolean approximate) {
+    double inf = Double.POSITIVE_INFINITY;
+    return new Kill(inf, inf, inf, perfect, approximate, null, 1);
+}
 public Kill stretched(double share) {
     if (share >= 1 || share <= 0 || dist == null) return this;
     double[] out = new double[LIMIT + 1];
@@ -154,7 +160,7 @@ public static Kill sum(List<Kill> members) {
         }
         acc = out;
     }
-    if (acc == null) return new Kill(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, perfect, approximate, null, 1);
+    if (acc == null) return never(perfect, approximate);
     double[] dist = new double[LIMIT + 1];
     System.arraycopy(acc, 0, dist, 0, acc.length);
     return from(dist, perfect, approximate);

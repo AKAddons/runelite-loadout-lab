@@ -189,7 +189,7 @@ public void onPluginMessage(PluginMessage event) {
     // DWMS storages-response (see DwmsLink): arrives on DWMS's client
     // thread; the parse is pure and the snapshot swap volatile, so only
     // the provenance-label refresh marshals (to the EDT).
-    if (DwmsLink.DWMS_NAMESPACE.equals(event.getNamespace()) && DwmsLink.RESPONSE_NAME.equals(event.getName())) {
+    if (DwmsLink.DWMS_NAMESPACE.equals(event.getNamespace()) && RESPONSE_NAME.equals(event.getName())) {
         DwmsLink link = dl;
         if (link != null) {
             // The live snapshot feeds the next compute via the ownership
@@ -202,7 +202,7 @@ public void onPluginMessage(PluginMessage event) {
     // Our half of the bidirectional storages contract (see StoragesApi):
     // another plugin asks for the owned-gear ledger; the reply is built
     // and posted on the client thread (ids canonicalize there).
-    if (StoragesApi.NAMESPACE.equals(event.getNamespace()) && StoragesApi.REQUEST_NAME.equals(event.getName())) {
+    if (NAMESPACE.equals(event.getNamespace()) && REQUEST_NAME.equals(event.getName())) {
         String requester = requester(event.getData());
         if (requester != null) clientThread.invokeLater(() -> respondWithStorages(requester));
         return;
@@ -568,10 +568,7 @@ protected void shutDown() {
     dl = null;
     stashUnits = null;
     stashChartSeen = false;
-    rp = null;
-    realLevels = null;
-    boostedLevels = null;
-    prayerUnlocks = null;
+    forgetLevels();
     dirtySources.clear();
     pendingScans.clear();
     log.info("Loadout Lab stopped");
@@ -678,10 +675,7 @@ void resetForIdentityChange() {
         // bank. Plain logout KEEPS the snapshot - a logged-out browse
         // prices the last character, not a maxed stranger (field report
         // 2026-09-01: Piety suggested at 45 prayer).
-        rp = null;
-        realLevels = null;
-        boostedLevels = null;
-        prayerUnlocks = null;
+        forgetLevels();
         uim = false;
     }
     canonicalOwnedCache = null;
@@ -705,10 +699,7 @@ public void onGameStateChanged(GameStateChanged event) {
         dirtySources.add(EQUIPMENT);
         dirtySources.add(INVENTORY);
         // New login = possibly a different account/levels: re-snapshot lazily.
-        rp = null;
-        realLevels = null;
-        boostedLevels = null;
-        prayerUnlocks = null;
+        forgetLevels();
 
         // Non-members world -> show the F2P filter, default on (world type
         // is client state, so read it here and hand the EDT a boolean).
@@ -836,6 +827,14 @@ void tickLedgerDebounce() {
             if (engine != null) engine.execute("refresh", Map.of());
         });
     }
+}
+
+// A different account, login or profile: the levels and unlocks are read again.
+void forgetLevels() {
+    rp = null;
+    realLevels = null;
+    boostedLevels = null;
+    prayerUnlocks = null;
 }
 
 // A source read from varps or varbits goes dirty only on a change.
@@ -1132,7 +1131,7 @@ ItemPicker itemSearchView() {
 // count until it updates.
 void askDwms() {
     if (!config.useDwmsData() || !pluginEnabled(DWMS_PLUGIN_NAME)) return;
-    eventBus.post(new PluginMessage( DwmsLink.DWMS_NAMESPACE, DwmsLink.REQUEST_NAME, DwmsLink.request()));
+    eventBus.post(new PluginMessage( DwmsLink.DWMS_NAMESPACE, REQUEST_NAME, DwmsLink.request()));
 }
 
 // Client thread: answer a storages-request with the ledger's per-source

@@ -515,9 +515,12 @@ List<Result> guaranteeTaskMonotone(Tables data, Req request, List<Result> onTask
 static Comparator<Result> ranking(Req request, Map<Result, Double> weighted, Map<Result, Long> risk) {
     return comparingDouble((Result r) -> weighted.getOrDefault(r, r.net)).reversed()
         .thenComparing(comparingLong(Result::getAr).reversed()) .thenComparingLong(r -> risk.getOrDefault(r, 0L))
-        .thenComparingLong(r -> -setDamageBonus(request, r.kit)) .thenComparingLong(r -> -setUtility(r.kit))
-        .thenComparingLong(r -> -setCrossStyleDamage(r.kit)) .thenComparingInt(Result::getPurchaseCost);
+        .thenComparingLong(r -> -setDamageBonus(request, r.kit)).thenComparing(TIES);
 }
+
+// Ties after the headline number: utility, cross-style damage, then the cheaper set.
+static Comparator<Result> TIES = comparingLong((Result r) -> -setUtility(r.kit))
+    .thenComparingLong(r -> -setCrossStyleDamage(r.kit)).thenComparingInt(Result::getPurchaseCost);
 
 // The first resultLimit results.
 static List<Result> limit(List<Result> results, Req request) {
@@ -939,8 +942,7 @@ List<Result> optimizeAny(Tables data, Req request) {
             if (seen.add(signature)) merged.add(result);
         }
     }
-    merged.sort(comparingDouble(Result::getDps).reversed() .thenComparingLong(r -> -setUtility(r.kit))
-        .thenComparingLong(r -> -setCrossStyleDamage(r.kit)) .thenComparingInt(Result::getPurchaseCost));
+    merged.sort(comparingDouble(Result::getDps).reversed().thenComparing(TIES));
     return limit(merged, request);
 }
 

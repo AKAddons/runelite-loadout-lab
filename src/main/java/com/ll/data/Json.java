@@ -85,15 +85,6 @@ public static JsonObject obj(String resource) {
     return root;
 }
 
-// The gzipped JSON resource beside this class, parsed; a missing or
-// unreadable bundle throws - the corpus is not optional.
-public static JsonElement gz(String resource) {
-    try (InputStream in = Json.class.getResourceAsStream(resource)) {
-        if (in == null) throw new IllegalStateException("Missing resource " + resource);
-        return new JsonParser().parse(new InputStreamReader( new GZIPInputStream(in), StandardCharsets.UTF_8));
-    } catch (IOException ex) { throw new IllegalStateException("Could not load " + resource, ex); }
-}
-
 // Copy the string array at root[key] into the collection.
 public static void strings(JsonObject root, String key, Collection<String> into) {
     each(root, key, JsonElement::getAsString, into);

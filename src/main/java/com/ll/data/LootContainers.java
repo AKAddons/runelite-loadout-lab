@@ -65,7 +65,7 @@ public static List<Map> picks(Mob monster, IntPredicate owns, boolean wilderness
     }
     if (wilderness || monster.isWilderness()) {
         int id = ownedId(lootingBag, owns);
-        if (id > 0) out.add(row(id, lootingBag.name, "Wilderness: the looting bag stores loot as you fight"));
+        if (id > 0) out.add(row(id, lootingBag.name, Json.text("loot.bag")));
     }
     return out;
 }

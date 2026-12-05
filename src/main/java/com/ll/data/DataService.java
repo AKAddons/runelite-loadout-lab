@@ -145,7 +145,7 @@ List<Gear> loadGear() {
         Gear item = new Gear(row.id, row.name, row.version, slot, nz(row.category), row.speed, row.isTwoHanded,
             row.isStandardGear || isWronglyFlaggedUsable(row.name), row.tradeable, row.members,
             row.estimatedPrice == null ? null : (int) Math.min(Integer.MAX_VALUE, row.estimatedPrice),
-            parseOffensive(row.offensive), parseDefensive(row.defensive), parseBonuses(row.bonuses),
+            parseDefensive(row.offensive), parseDefensive(row.defensive), parseBonuses(row.bonuses),
             requirementsFor(row.id, row.name, row.version, sr));
         if (row.weight != null) item.setWeight(row.weight);
         result.add(item);
@@ -384,12 +384,7 @@ List<Spell> loadSpells() {
 // Casting level for a spell name; unknown names fall back to 1.
 static int spellLevel(String name) { return RULES.spellLevels.getOrDefault(name == null ? "" : name, 1); }
 
-static Stats parseOffensive(Map<String, Integer> m) {
-    if (m == null) return Stats.ZERO;
-    int[] c = combat(m);
-    return new Stats(c[0], c[1], c[2], c[3], c[4], 0, 0, 0, 0);
-}
-
+// A gear row's offensive or defensive block (only the defensive one names light, standard and heavy).
 static Stats parseDefensive(Map<String, Integer> m) {
     if (m == null) return Stats.ZERO;
     int[] c = combat(m);

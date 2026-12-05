@@ -169,7 +169,7 @@ static String[] SIM_ARGS = {"attack", "strength", "defence", "ranged", "magic", 
 public void setLevels(Levels real) {
     String next = real == null ? "" : real.attack + "/" + real.strength + "/" + real.defence + "/"
         + real.ranged + "/" + real.magic + "/" + real.prayer + "/" + real.hitpoints;
-    boolean changed = !next.equals(String.valueOf(state.pn().get("myLevels")));
+    boolean changed = !next.equals("" + state.pn().get("myLevels"));
     state.setMyLevels(next);
     if (changed) republish();
 }
@@ -187,7 +187,7 @@ static String statsLabel(int[] levels, boolean mc) {
     boolean any = false;
     for (int i = 0; i < levels.length; i++) {
         any |= levels[i] > 0;
-        sb.append(i > 0 ? "/" : "").append(levels[i] > 0 ? String.valueOf(levels[i]) : "-");
+        sb.append(i > 0 ? "/" : "").append(levels[i] > 0 ? "" + levels[i] : "-");
     }
     return any || mc ? sb + (mc ? " + max cape" : "") : "mine";
 }
@@ -230,7 +230,7 @@ volatile String thrallsWhy;
 // one the player set since the selection.
 void seed(Map seeds, List<String> only) {
     Object why = seeds.get("thrallsWhy");
-    thrallsWhy = why == null ? null : String.valueOf(why);
+    thrallsWhy = why == null ? null : "" + why;
     seeds.forEach((k, v) -> {
         if ((only == null || only.contains(k)) && !touched.contains(k)) state.setParam((String) k, v);
     });
@@ -626,7 +626,7 @@ public boolean execute(String name, Map args) {
         }
         case "set-task-bracelet": {
             if (ops == null) return false;
-            ops.setTaskBracelet(String.valueOf(arg(args, "choice")));
+            ops.setTaskBracelet("" + arg(args, "choice"));
             return true;
         }
         case "toggle-always-filter": {
@@ -840,7 +840,7 @@ public boolean execute(String name, Map args) {
             if (ops == null || lensed == null || category == null) return false;
             ops.mobs().setSupplyOverride(lensed.profileId(), category, str(args, "choice", "DETECT"));
             // A cure choice can camp Lunar (Cure Me): the lock rides the compute.
-            if (Trip.ANTIVENOM.equals(category) || Trip.ANTIPOISON.equals(category)) {
+            if (ANTIVENOM.equals(category) || ANTIPOISON.equals(category)) {
                 recompute();
             } else republish();
             return true;
@@ -1132,8 +1132,8 @@ public void onRosterResults(List<Mob> mobs, List<Map<Style, Pick>> pm, String bo
 // steps aside there (and is not offered).
 boolean reliesOnAnotherBook(Mob mob) {
     String pinned = storeOps == null || mob == null ? "" : storeOps.mobs().pinnedSpell(mob.id);
-    String lock = String.valueOf(state.pn().get("spellbookLock"));
-    String fb = mob == null ? "" : String.valueOf(bookFor(mob));
+    String lock = "" + state.pn().get("spellbookLock");
+    String fb = mob == null ? "" : "" + bookFor(mob);
     List<String> others = List.of("standard", "ancient", "arceuus");
     return pinned != null && !pinned.isEmpty() || others.contains(lock) || others.contains(fb);
 }
@@ -1281,7 +1281,7 @@ static void pinMagicCards(List<?> mobNodes, String book, String reason) {
 // The trip runs ONE book for every card: a raid, or the book is the
 // player's lock, Cure Me or a fight book (the Sire's Ancients).
 boolean oneTrip(List<Mob> mobs) {
-    String lock = String.valueOf(state.pn().get("spellbookLock"));
+    String lock = "" + state.pn().get("spellbookLock");
     return flag("raidSelection") || !lock.isEmpty() && !"null".equals(lock) || cureMe(mobs)
         || mobs.stream().anyMatch(m -> bookFor(m) != null && !bookFor(m).isEmpty());
 }
@@ -1340,7 +1340,7 @@ static void multiView(List<?> mobNodes, int stack) {
         if (multi == null) continue;
         for (Object t : multi.values()) {
             Map node = (Map) t;
-            String kind = String.valueOf(node.get("multiKind"));
+            String kind = "" + node.get("multiKind");
             Map yc = (Map) node.get("yours");
             Map bc = (Map) node.get("bis");
             double yoursSet = yc == null ? 0 : num(yc.get("dps"));
@@ -1403,7 +1403,7 @@ boolean applyParam(String key, Object value) {
             // Persist what the state SETTLED on (clamps applied), not the
             // raw input - undo re-applies through here too, so the store
             // always mirrors the live params.
-            ops.setSupplyDefault("ship." + key, String.valueOf(state.pn().get(key)));
+            ops.setSupplyDefault("ship." + key, "" + state.pn().get(key));
         }
     }
     // The swap is supplies-only, except where it unl Arceuus casts
@@ -1929,7 +1929,7 @@ Mob lensOf(List<Mob> mobs) {
 // The corpus label for an item id, or the bare id when the corpus lacks it.
 String itemLabel(int itemId) {
     Gear item = data.getGear(itemId);
-    return item == null ? String.valueOf(itemId) : item.label();
+    return item == null ? "" + itemId : item.label();
 }
 
 // The first of the ids the player owns, else the fallback.
@@ -1995,21 +1995,21 @@ List<Map> suppliesNode(List<Mob> mobs) {
         String category = e.getKey();
         String mode = overrides.getOrDefault(category, e.getValue());
         if (ob && "CURE_ME".equals(mode)) mode = "DETECT_BEST";
-        if ("NONE".equals(mode) || (seaOnly && !Trip.REPAIR.equals(category))
-            || (Trip.CANNON.equals(category) && flag("raidSelection"))) {
+        if ("NONE".equals(mode) || (seaOnly && !REPAIR.equals(category))
+            || (CANNON.equals(category) && flag("raidSelection"))) {
             continue;
         }
-        if (Trip.REPAIR.equals(category)) {
+        if (REPAIR.equals(category)) {
             // Repair kits are the ship's food - recommended only for a
             // sea mob that can actually damage YOUR keel (Andrew,
             // 2026-08-31: ">0 damage"). A dragon keel at a hammerhead
             // carries nothing.
-            String keel = String.valueOf(state.pn().get("shipKeel"));
+            String keel = "" + state.pn().get("shipKeel");
             if (keelMaxHit(lensed.name, keel) <= 0) continue;
         }
-        if (Trip.ANTIVENOM.equals(category) && mobs.stream().noneMatch(Trip::inflictsVenom)
-            || Trip.ANTIPOISON.equals(category) && mobs.stream().noneMatch(Trip::inflictsPoison)
-            || Trip.CANNON.equals(category) && mobs.stream().anyMatch(Trip::noCannon)) {
+        if (ANTIVENOM.equals(category) && mobs.stream().noneMatch(Trip::inflictsVenom)
+            || ANTIPOISON.equals(category) && mobs.stream().noneMatch(Trip::inflictsPoison)
+            || CANNON.equals(category) && mobs.stream().anyMatch(Trip::noCannon)) {
             continue;
         }
         // A boss's own teleport (ISS-01M5RMNK62507Q42KKCJ9A7AEE) fits only a
@@ -2018,7 +2018,7 @@ List<Map> suppliesNode(List<Mob> mobs) {
         // best fitting one you own. General categories fit every trip.
         // The Praying Mantis: pray, but never restore (ISS-01M601Z57QM43W7SHNHCRMWDCE).
         Rules tr = state.taskRules();
-        if (Trip.PRAYER_RESTORE.equals(category) && tr != null && tr.noPrayerRestore) continue;
+        if (PRAYER_RESTORE.equals(category) && tr != null && tr.noPrayerRestore) continue;
         List<Option> fit = fitting(category, mobs, unl);
         Option pick = option(category, mode);
         if (pick == null && mode.startsWith("DETECT") || pick != null && !fit.contains(pick)) pick = detectBest(fit, owns, pvpDeathTrip());
@@ -2033,7 +2033,7 @@ List<Map> suppliesNode(List<Mob> mobs) {
             // A scroll held only in the master scroll book shows as the book
             // (ISS-01M5VDZXT4W4D5DP468R5R7NSW, Andrew 2026-10-25: "when we know this it should be the
             // master scroll book that is shown as the item").
-            boolean book = Trip.BOSS_TELEPORT.equals(category) && inScrollBook.test(id);
+            boolean book = BOSS_TELEPORT.equals(category) && inScrollBook.test(id);
             if (book) doses = new int[]{SCROLL_BOOK};
             nodes.add(map("category", category, "name", book ? "Master scroll book (" + pick.name + ")" : kit ? pick.names[i] : pick.name,
                 "itemId", book ? SCROLL_BOOK : id,
@@ -2167,7 +2167,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                     // joins the lost/kept lists - see wildyCarriedFates.
                     if (wt) {
                         Map<String, List<String>> fates = wildyCarriedFates(pouch, owns.test(9763) || owns.test(9762),
-                            supplies.stream().map(s -> String.valueOf(s.get("name"))).collect(toList()), !utility.isEmpty());
+                            supplies.stream().map(s -> "" + s.get("name")).collect(toList()), !utility.isEmpty());
                         eachCard(List.of(mob), (side, card) -> {
                             Object rn = card.get("risk");
                             for (String fate : new String[]{"kept", "lost"}) {
@@ -2229,7 +2229,7 @@ Map assumeOptions() {
     Map pi = new LinkedHashMap<>();
     for (Object list : prayers.values()) {
         for (Object o : (List<?>) list) {
-            String name = String.valueOf(o);
+            String name = "" + o;
             ps.put(name, prayerSprite(name));
             String image = prayerImage(name);
             if (image != null) pi.put(name, image);
@@ -2238,7 +2238,7 @@ Map assumeOptions() {
     Map bi = new LinkedHashMap<>();
     for (Object list : boosts.values()) {
         for (Object option : (List<?>) list) {
-            String label = String.valueOf(((Map<?, ?>) option).get("label"));
+            String label = "" + ((Map<?, ?>) option).get("label");
             bi.put(label, boostItem(label));
         }
     }
@@ -2275,9 +2275,9 @@ Map shipNode(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     Mob lensed = lensOf(mobs);
     if (!nav(lensed.name)) return null;
     int count = intParam("cannonCount");
-    String ap = String.valueOf(params.get("cannonAmmo"));
+    String ap = "" + params.get("cannonAmmo");
     List<String> ct = new ArrayList<>();
-    for (int i = 0; i < count; i++) ct.add(String.valueOf( params.get(i == 0 ? "cannon1Material" : "cannon2Material")));
+    for (int i = 0; i < count; i++) ct.add("" + params.get(i == 0 ? "cannon1Material" : "cannon2Material"));
     boolean detect = "detect".equals(ap);
     String ammo = ap;
     String ab = null;
@@ -2303,8 +2303,8 @@ Map shipNode(List<Mob> mobs, List<Map<Style, Pick>> pm) {
             ammo = null;
         } else ammo = best;
     }
-    String op1 = String.valueOf(params.get("cannon1Operator"));
-    String op2 = String.valueOf(params.get("cannon2Operator"));
+    String op1 = "" + params.get("cannon1Operator");
+    String op2 = "" + params.get("cannon2Operator");
     String station = "you".equals(op1) || "you".equals(op2) ? "cannon" : "gear";
     // The wiki rule: the player's worn ranged accuracy and strength join
     // their cannon fire, EXCLUDING the weapon, shield and ammo slots.
@@ -2396,7 +2396,7 @@ Map shipNode(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     // number is per keel from the wiki table (armour pre-applied) and
     // protection prayers do not apply. Always-hit is assumed - ship
     // defence rolls are undocumented - so this reads as a ceiling.
-    String keel = String.valueOf(params.get("shipKeel"));
+    String keel = "" + params.get("shipKeel");
     int km = keelMaxHit(lensed.name, keel);
     if (km >= 0) {
         int speed = max(1, lensed.offence.speedTicks);

@@ -22,6 +22,7 @@ import net.runelite.api.SpriteID;
 import java.util.regex.Pattern;
 import java.awt.image.BufferedImage;
 import static java.awt.BorderLayout.*;
+import static javax.swing.SwingUtilities.invokeLater;
 
 // The renderer handed to Core by reference (one-surface ruling): Core
 // calls it on the EDT with the latest page and mounts what it returns
@@ -100,7 +101,7 @@ volatile boolean busy;
 // Compute-in-flight: shows the static Computing... slot.
 public void setComputing(boolean computing) {
     busy = computing;
-    SwingUtilities.invokeLater(() -> {
+    invokeLater(() -> {
         if (waitingSlot == null) return;
         if (busy && cardArea != null) {
             // The classic contract: a compute clears the RESULTS - the
@@ -139,7 +140,7 @@ void runSearch() {
         showMatches(List.of());
         return;
     }
-    searcher.search(query, matches -> SwingUtilities.invokeLater(() -> showMatches(matches)));
+    searcher.search(query, matches -> invokeLater(() -> showMatches(matches)));
 }
 
 // The dropdown rebuilt from the matches - folded away when there are none.
@@ -224,7 +225,7 @@ Timer repaintDebounce;
 
 public void onModelChanged() {
     pendingRepaints.incrementAndGet();
-    SwingUtilities.invokeLater(() -> {
+    invokeLater(() -> {
         if (repaintDebounce == null) {
             repaintDebounce = once(50, e -> {
                 int burst = pendingRepaints.getAndSet(0);
@@ -298,7 +299,7 @@ static JLabel pill(String text, boolean on, boolean po, String tooltip, Runnable
 JLabel taskPill(boolean on, boolean po, String tooltip, Runnable onClick) {
     JLabel pill = pill("Task", on, po, tooltip, onClick);
     if (spriteManager != null) {
-        spriteManager.getSpriteAsync(SpriteID.SKILL_SLAYER, 0, img -> SwingUtilities.invokeLater(() -> {
+        spriteManager.getSpriteAsync(SpriteID.SKILL_SLAYER, 0, img -> invokeLater(() -> {
                 pill.setIcon(icon(img, 14));
                 pill.setIconTextGap(4);
             }));
@@ -319,7 +320,7 @@ static void paintPill(JLabel label, boolean on) {
 // The mode control's row: centered, with a thin divider below that
 // sets it apart from the chip row.
 static JPanel modeRowPanel() {
-    JPanel row = panel(new FlowLayout(FlowLayout.CENTER, 0, 4));
+    JPanel row = panel(midFlow(0, 4));
     row.setBorder(createCompoundBorder( createEmptyBorder(2, 8, 4, 8), createMatteBorder(0, 0, 1, 0, MEDIUM_GRAY_COLOR)));
     row.setVisible(false);
     return row;
@@ -333,7 +334,7 @@ static JPanel modeTabs(String mode, CommandSink commands) {
         {"MAX_DPS", "Max DPS", text("mode.max")},
         {"BALANCED", "Balanced", text("mode.balanced")},
         {"TANKY", "Tanky", text("mode.tanky")}};
-    JPanel tabs = clear(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    JPanel tabs = clear(leftFlow(0, 0));
     tabs.setBorder(new RoundedBorder(MEDIUM_GRAY_COLOR, 2, 4));
     List<JLabel> words = new ArrayList<>();
     for (String[] option : options) {
@@ -416,7 +417,7 @@ static String statsLabel(int sim, boolean cape) {
 // following you.
 // "prayer>=12" -> "Prayer >= 12" (ASCII: the chips render in the client's font).
 static String reqLabel(String part) {
-    var m = Pattern.compile("([a-z_:]+)(>=|<=|>|<)(.*)").matcher(part);
+    var m = Pattern.compile(text("re.req")).matcher(part);
     int i = m.matches() ? Arrays.asList(REQ_KEYS).indexOf(m.group(1)) : -1;
     return i < 0 ? part : m.group(1).startsWith("god:") ? REQ_NAMES[i] : REQ_NAMES[i] + " " + m.group(2) + " " + m.group(3);
 }
@@ -468,7 +469,7 @@ JComponent requirementEditor() {
             if (at >= 0 && icons[at] != null) {
                 setIcon(icons[at]);
                 // The list spells the name out; the closed box is the icon alone.
-                setText(i >= 0 ? String.valueOf(v) : "");
+                setText(i >= 0 ? "" + v : "");
             }
             return this;
         }
@@ -521,7 +522,7 @@ void statIcon(int k, ImageIcon[] icons, JComponent box) {
     if (spriteManager == null) return;
     spriteManager.getSpriteAsync(REQ_ICONS[k][0], 0, base -> {
         if (REQ_ICONS[k][1] < 0) {
-            SwingUtilities.invokeLater(() -> { icons[k] = icon(base, 16); box.repaint(); });
+            invokeLater(() -> { icons[k] = icon(base, 16); box.repaint(); });
             return;
         }
         spriteManager.getSpriteAsync(REQ_ICONS[k][1], 0, badge -> {
@@ -531,7 +532,7 @@ void statIcon(int k, ImageIcon[] icons, JComponent box) {
             g.drawImage(icon(base, 15).getImage(), 0, 0, null);
             g.drawImage(icon(badge, 10).getImage(), 8, 8, null);
             g.dispose();
-            SwingUtilities.invokeLater(() -> { icons[k] = new ImageIcon(img); box.repaint(); });
+            invokeLater(() -> { icons[k] = new ImageIcon(img); box.repaint(); });
         });
     });
 }
@@ -545,7 +546,7 @@ JComponent statsChip(Map params) {
     for (int i = 0; i < SIM_KEYS.length; i++) {
         int sim = id(params, SIM_KEYS[i]);
         sims += sim > 0 ? 1 : 0;
-        shown[i] = sim > 0 ? String.valueOf(sim) : mine.length == 7 ? mine[i] : "?";
+        shown[i] = sim > 0 ? "" + sim : mine.length == 7 ? mine[i] : "?";
         levels.append(SIM_NAMES[i]).append(' ').append(shown[i]).append(i < 6 ? ", " : "");
     }
     boolean cape = flag(params, "simMaxCape");
@@ -594,7 +595,7 @@ JComponent statsChip(Map params) {
         args.put("maxCape", false);
         commands.send("sim-stats", args);
     });
-    JPanel foot = panel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    JPanel foot = panel(leftFlow(8, 0));
     foot.add(cb);
     foot.add(max);
     foot.add(ml);
@@ -635,7 +636,7 @@ static JPanel teamEditor(String spec, boolean demon, Consumer<String> send) {
     Map<String, Integer> team = com.ll.data.TeamDrains.parse(spec);
     BiConsumer<String, Integer> set = (key, n) -> send.accept(com.ll.data.TeamDrains.with(spec, key, n));
     JPanel grid = panel(new GridLayout(0, 2, 6, 2));
-    JPanel switches = panel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+    JPanel switches = panel(leftFlow(4, 2));
     int labelWidth = small("Emberlight", LIGHT).getPreferredSize().width;
     for (int i = 0; i < TEAM.length; i++) {
         String[] row = TEAM[i].split("\\|");
@@ -648,7 +649,7 @@ static JPanel teamEditor(String spec, boolean demon, Consumer<String> send) {
         if (i > 3 && !demon) continue;
         JComponent input;
         if (i == 3) {
-            var box = new JTextField(n > 0 ? String.valueOf(n) : "", 3);
+            var box = new JTextField(n > 0 ? "" + n : "", 3);
             box.addActionListener(e -> set.accept(key, box.getText().matches("[0-9]{1,4}") ? Integer.parseInt(box.getText()) : 0));
             input = box;
         } else {
@@ -789,7 +790,7 @@ synchronized JComponent root() {
             }
             String query = search.getText().trim();
             if (query.length() < 2) return;
-            searcher.search(query, matches -> SwingUtilities.invokeLater(() -> {
+            searcher.search(query, matches -> invokeLater(() -> {
                 if (matches.size() == 1) {
                     matchesBox.removeAll();
                     pick(matches.get(0));
@@ -855,7 +856,7 @@ synchronized JComponent root() {
         // shows (field report: between the chips and the mob list was weird).
         waitingSlot = panel(new BorderLayout());
         loader = new AsciiLoader();
-        JPanel lr = panel(new FlowLayout(FlowLayout.CENTER, 0, 4));
+        JPanel lr = panel(midFlow(0, 4));
         lr.add(loader);
         waitingSlot.add(lr, CENTER);
         JLabel computing = label("Computing...", CHIP_OFF);
@@ -866,7 +867,7 @@ synchronized JComponent root() {
         root.add(ra, CENTER);
         // Footer actions (the classic position): below the results.
         footerRow = panel(new WrapLayout(FlowLayout.CENTER, 4, 2));
-        pathRow = panel(new FlowLayout(FlowLayout.CENTER, 4, 2));
+        pathRow = panel(midFlow(4, 2));
         JPanel south = panel(new BorderLayout());
         south.add(pathRow, NORTH);
         south.add(footerRow, CENTER);
@@ -1132,7 +1133,7 @@ synchronized void repaint() {
         String picked = str(params, "caPicks");
         List<String> picks = new ArrayList<>(picked == null || picked.isEmpty() ? List.of() : List.of(picked.split(",")));
         for (Map t : list(page, "caTasks")) {
-            String tid = String.valueOf(id(t, "id"));
+            String tid = "" + id(t, "id");
             boolean on = picks.contains(tid);
             if (!showCaChip(flag(t, "done"), on, hideDoneCaGate.getAsBoolean())) continue;
             reqChips.add(pill(str(t, "name"), on, str(t, "tier") + " combat achievement: " + str(t, "desc")

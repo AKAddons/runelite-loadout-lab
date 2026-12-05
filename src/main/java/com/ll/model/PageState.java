@@ -166,8 +166,8 @@ public synchronized boolean setParam(String param, Object value) {
         case "cannon2Material": {
             // The material gates its crew: a pick raises the operator.
             String operator = "cannon" + param.charAt(6) + "Operator";
-            params.put(param, String.valueOf(value));
-            params.put(operator, raiseCrewToGate(str(operator), String.valueOf(value)));
+            params.put(param, "" + value);
+            params.put(operator, raiseCrewToGate(str(operator), "" + value));
             return true;
         }
         case "cannon1Operator":
@@ -181,13 +181,13 @@ public synchronized boolean setParam(String param, Object value) {
             return true;
         }
         case "shipKeel":
-            params.put(param, NavalCombat.normalizeKeel(String.valueOf(value)));
+            params.put(param, NavalCombat.normalizeKeel("" + value));
             return true;
         case "cannonAmmo":
-            params.put(param, String.valueOf(value));
+            params.put(param, "" + value);
             return true;
         case "team":
-            params.put(param, TeamDrains.with(String.valueOf(value), "", 0));
+            params.put(param, TeamDrains.with("" + value, "", 0));
             return true;
         case "optimizeMode":
             params.put(param, "BALANCED".equals(value) || "TANKY".equals(value) ? value : "MAX_DPS");
@@ -233,7 +233,7 @@ static int defaultInt(String param) { return (Integer) DEFAULTS.get(param); }
 // Normalize an operator pick; a crew pick is clamped 1-4 and then
 // raised to the material's gate.
 static String operator(Object value, String material) {
-    String v = String.valueOf(value);
+    String v = "" + value;
     return "you".equals(v) ? "you" : raiseCrewToGate("crew" + max(1, min(4, crewLevel(v))), material);
 }
 

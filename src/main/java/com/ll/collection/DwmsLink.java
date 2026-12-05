@@ -21,8 +21,6 @@ import java.util.*;
 public class DwmsLink {
 // PluginMessage namespace = DWMS's config group, per RuneLite convention.
 public static final String DWMS_NAMESPACE = "dudewheresmystuff";
-public static final String REQUEST_NAME = "storages-request";
-public static final String RESPONSE_NAME = "storages-response";
 // The one contract version this consumer understands; anything else
 // is rejected so the fallback under-counts rather than miscounts.
 static final int SUPPORTED_VERSION = 1;

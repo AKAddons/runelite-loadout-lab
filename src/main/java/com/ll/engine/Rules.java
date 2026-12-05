@@ -86,7 +86,7 @@ public static List<Rule> parse(String text) {
     List<Rule> out = new ArrayList<>();
     if (text == null) return out;
     for (String part : text.split(";")) {
-        var m = Pattern.compile("\\s*([a-z_:]+)\\s*(>=|<=|>|<)\\s*(-?[0-9.]+)\\s*").matcher(part);
+        var m = Pattern.compile(Json.text("re.rule")).matcher(part);
         if (m.matches() && STATS.contains(m.group(1))) out.add(new Rule(m.group(1), m.group(2), Double.parseDouble(m.group(3))));
     }
     return out;

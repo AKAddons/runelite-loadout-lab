@@ -30,13 +30,13 @@ static String formatShort(int gp) {
     if (gp >= 1_000_000) return String.format("%.1fm", gp / 1_000_000.0).replace(".0m", "m");
     if (gp >= 10_000) return round(gp / 1_000.0) + "k";
     if (gp >= 1_000) return String.format("%.1fk", gp / 1_000.0).replace(".0k", "k");
-    return String.valueOf(gp);
+    return "" + gp;
 }
 
 static String format(int gp) {
     if (gp <= 0) return "";
     if (gp >= 1_000_000 && gp % 1_000_000 == 0) return gp / 1_000_000 + "m";
     if (gp >= 1_000 && gp % 1_000 == 0) return gp / 1_000 + "k";
-    return String.valueOf(gp);
+    return "" + gp;
 }
 }

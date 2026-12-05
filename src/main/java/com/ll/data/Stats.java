@@ -18,6 +18,12 @@ public int rangedStrength;
 public int magicDamage;
 public int prayer;
 
+// Every stat of the block equal.
+public boolean same(Stats b) {
+    return stab == b.stab && slash == b.slash && crush == b.crush && magic == b.magic && ranged == b.ranged
+        && strength == b.strength && rangedStrength == b.rangedStrength && magicDamage == b.magicDamage && prayer == b.prayer;
+}
+
 public int getAttackBonus(String type) {
     switch (type) {
         case "stab":

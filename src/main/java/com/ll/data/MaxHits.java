@@ -14,17 +14,14 @@ public enum Family { MELEE, RANGED, MAGIC, GENERAL }
 
 static MaxHits NONE = new MaxHits(new int[]{-1, -1, -1, -1});
 
-static Pattern ENTRY = Pattern.compile(
-    "(\\d+)(?:\\s*([-/+])\\s*(\\d+))?(?:\\s*x\\s*(\\d+))?(?!\\s*%)\\+?\\??\\s*((?:\\([^)]*\\)\\s*)*)"
-        + "(melee|ranged|magic)?", Pattern.CASE_INSENSITIVE);
+static Pattern ENTRY = Pattern.compile(Json.text("re.hit"), Pattern.CASE_INSENSITIVE);
 static Pattern LABEL = Pattern.compile("\\(([^)]*)\\)");
 static Pattern TIMES = Pattern.compile("x\\s*(\\d+)");
-static Pattern MELEE = Pattern.compile("\\b(melee|slash|crush|stab|bite)\\b");
-static Pattern RANGED = Pattern.compile("\\b(ranged|range|flies|missiles?)\\b");
-static Pattern MAGIC = Pattern.compile("\\b(magic|magical|fire blast|fire wave|wind strike)\\b");
-static Pattern SPECIAL = Pattern.compile(
-    "special|charge|dragonfire|recoil|stomp|phase|aoe|knockback|whirlwind|cloud|crash|draining|typeless|not defeated|attack\\b(?<!magic attack)");
-static Pattern GENERAL = Pattern.compile( "normal|standard|default|regular|auto|approx|unconfirmed");
+static Pattern MELEE = Pattern.compile(Json.text("re.melee"));
+static Pattern RANGED = Pattern.compile(Json.text("re.ranged"));
+static Pattern MAGIC = Pattern.compile(Json.text("re.magic"));
+static Pattern SPECIAL = Pattern.compile(Json.text("re.special"));
+static Pattern GENERAL = Pattern.compile(Json.text("re.general"));
 
 int[] max;
 

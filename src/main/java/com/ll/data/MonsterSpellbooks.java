@@ -27,22 +27,18 @@ static {
 
 
 // The fight's required book ("ancient"...) or null.
-public static String bookFor(Mob monster) {
+public static String bookFor(Mob monster) { return at(monster, 0); }
+
+static String at(Mob monster, int i) {
     String[] entry = lookup(monster);
-    return entry == null ? null : entry[0];
+    return entry == null ? null : entry[i];
 }
 
 // Why the fight wants it, or null.
-public static String reasonFor(Mob monster) {
-    String[] entry = lookup(monster);
-    return entry == null ? null : entry[1];
-}
+public static String reasonFor(Mob monster) { return at(monster, 1); }
 
 // The utility cast the fight wants (its runes ride the trip).
-public static String spellFor(Mob monster) {
-    String[] entry = lookup(monster);
-    return entry == null ? null : entry[2];
-}
+public static String spellFor(Mob monster) { return at(monster, 2); }
 
 static String[] lookup(Mob monster) {
     if (monster == null) return null;

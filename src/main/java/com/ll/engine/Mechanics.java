@@ -11,7 +11,7 @@ import static com.ll.engine.Style.*;
 // calculator's constants (game facts, regenerated with the data - see
 // scripts/official-harness/README.md); the weapon rules are wiki-sourced.
 public class Mechanics {
-static JsonObject ROOT = Json.gz("/com/ll/data/npc_mechanics.json.gz").getAsJsonObject();
+static JsonObject ROOT = Json.read("/com/ll/data/npc_mechanics.json.gz", JsonObject.class);
 
 // A file id list as a bitset: a Set<Integer> read boxed per trial.
 static final class Ids {

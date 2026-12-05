@@ -162,3 +162,16 @@ book.the	Book of the Dead not seen in your bank
 magic.needed	Magic 38 needed for a thrall
 off.the	off in the plugin settings (Thralls: None)
 stash.unit	STASH unit table unavailable; chart scans disabled
+# Patterns (regular expressions, written raw): the wiki max hit text, a set rule, the staff twins.
+re.hit	(\d+)(?:\s*([-/+])\s*(\d+))?(?:\s*x\s*(\d+))?(?!\s*%)\+?\??\s*((?:\([^)]*\)\s*)*)(melee|ranged|magic)?
+re.melee	\b(melee|slash|crush|stab|bite)\b
+re.ranged	\b(ranged|range|flies|missiles?)\b
+re.magic	\b(magic|magical|fire blast|fire wave|wind strike)\b
+re.special	special|charge|dragonfire|recoil|stomp|phase|aoe|knockback|whirlwind|cloud|crash|draining|typeless|not defeated|attack\b(?<!magic attack)
+re.general	normal|standard|default|regular|auto|approx|unconfirmed
+re.rule	\s*([a-z_:]+)\s*(>=|<=|>|<)\s*(-?[0-9.]+)\s*
+re.bstaff	(air|water|earth|fire|lava|mud|mist|steam|dust|smoke) battlestaff
+re.mystic	mystic (air|water|earth|fire|lava|mud|mist|steam|dust|smoke) staff
+re.req	([a-z_:]+)(>=|<=|>|<)(.*)
+re.drain	[A-Za-z]+:[1-9][0-9]{0,3}
+loot.bag	Wilderness: the looting bag stores loot as you fight

@@ -67,7 +67,7 @@ public int chargeFreeFingerprint(Map<Integer, Integer> owned) {
     for (var e : owned.entrySet()) {
         if (e.getValue() == null || e.getValue() <= 0) continue;
         Gear g = getGear(e.getKey());
-        keys.add(g == null ? String.valueOf(e.getKey())
+        keys.add(g == null ? "" + e.getKey()
             : g.norm + "|" + (CHARGE.matcher(g.ver).matches() ? "#" : g.ver));
     }
     return keys.hashCode();
