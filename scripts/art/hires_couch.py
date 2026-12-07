@@ -8,7 +8,7 @@ from hires_batch2c import sm, poly
 from hires_theme import logo, outline
 from hires_raids import blackout
 
-FILM = 112
+FILM = 82                                                                       # 11.5 s (Andrew on the 16 s cut: "it's almost too long")
 BAR = 20                                                                        # two rows of cells
 SCALE = 0.62
 GOLD, GREEN, GLOW = np.array((236.0, 200, 110)), np.array((140.0, 200, 140)), np.array((190.0, 255, 170))
@@ -16,8 +16,8 @@ SX0, SY0, SW, SH = 30, 28, 155, 92                                              
 COUCH = 194                                                                     # the top of the couch's back
 SEAT = 146                                                                      # where he sits, across the frame
 # what is on, from which frame: he flips faster as he gives up
-GUIDE = [(0, "static"), (11, "bars"), (23, "chart"), (36, "fish"), (47, "bars"), (50, "static"), (53, "chart"), (56, "gg")]
-CLOSE, WILD, OUT = 63, 84, 109                                                  # the close-up, the party, the fade
+GUIDE = [(0, "static"), (7, "bars"), (14, "chart"), (22, "fish"), (30, "bars"), (33, "static"), (36, "chart"), (39, "gg")]
+CLOSE, WILD, OUT = 45, 61, 79                                                    # the close-up, the party, the fade
 
 def arr(im): return np.asarray(im, float)
 
@@ -298,8 +298,8 @@ def flask_couch():
         cv[SY0:SY0 + SH, SX0:SX0 + SW] = chan * scan
         party = f >= WILD
         if not party:
-            bored = sm(0, 54, f)
-            perk = sm(58, 61, f)                                                # two frames of disbelief first
+            bored = sm(0, GUIDE[-1][0] - 2, f)
+            perk = sm(GUIDE[-1][0] + 2, CLOSE - 1, f)                                                # two frames of disbelief first
             rise = (66 - 36 * bored + 1.5 * wave(t, 12)) * (1 - perk) + (84 + 8 * math.sin(math.pi * perk)) * perk
             lean = (3 + 15 * bored) * (1 - perk)
             x, y, rim = guy(cv, t, rise, 0.5 - 0.15 * bored + 0.3 * perk, 0.3 - 0.12 * bored + 0.5 * perk, lean, light=avg)
@@ -310,10 +310,10 @@ def flask_couch():
             if click: glow(cv, hand[0], hand[1] - 15, 4, (255, 60, 50), 1.2)
         else:
             u = (f - WILD) / (OUT - WILD)
-            q = (u * 4) % 1
+            q = (u * 3) % 1
             hop = abs(math.sin(math.pi * q))
             lean = 5 * math.sin(2 * math.pi * u * 2)
-            fly = 36 * math.sin(math.pi * min(1.0, u * 4)) if u < 0.25 else 6 * hop
+            fly = 36 * math.sin(math.pi * min(1.0, u * 3)) if u < 1 / 3 else 6 * hop
             x, y, rim = guy(cv, t, 84 + 56 * hop, 0.96, 1.0, lean, 7 * (1 - hop) ** 4 - 3 * hop, fly, light=avg)
             for sx in (-1, 1):                                                  # both arms up
                 sh_ = (SEAT + sx * 26 + lean * 0.5, y + bh * 0.44)
