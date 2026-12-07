@@ -1224,8 +1224,9 @@ static String[] dtpsLine(Map incoming) {
         return new String[]{"DTPS: ?", why == null || why.isEmpty() ? "No estimate for this monster's attacks" : why};
     }
     double dps = num(incoming, "dps");
-    String tip = format(text("dtps.tip"), str(incoming, "protectPrayer") == null
-        ? "No protection prayer helps" : "Pray " + str(incoming, "protectPrayer"), dps, num(incoming, "unprayedDps"));
+    String low = str(incoming, "prayerLow");
+    String tip = format(text("dtps.tip"), str(incoming, "protectPrayer") != null ? "Pray " + str(incoming, "protectPrayer")
+        : low == null ? "No protection prayer helps" : format(text("dtps.low"), low), dps, num(incoming, "unprayedDps"));
     if (!"partial".equals(coverage)) return new String[]{format("~%.1f", dps), tip};
     List<String> missing = new ArrayList<>();
     for (Object style : list2(incoming, "unmodeled")) missing.add("" + style);

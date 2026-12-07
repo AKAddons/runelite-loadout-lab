@@ -142,7 +142,10 @@ teleports are the free edge. Near-ties go to prayer and defence: a piece
 that gives up at most half a percent of the set's dps but carries more
 prayer bonus, then more defence, takes the slot (a fire cape over a
 Mythical cape that wins by 0.1%), never at the cost of the style's own
-damage bonus.
+damage bonus. Prayer bonus only counts while you pray something that
+drains: a protection prayer you have the level for, or an offensive
+prayer above the first tier. With neither, the tie goes straight to
+defence - a rune full helm over a Proselyte sallet.
 
 ### Game-best ceiling comparison
 
@@ -162,6 +165,9 @@ though the ceiling set (a Shadow) wears the occult.
 See how hard the boss hits YOU in the chosen set, from curated per-boss
 attack data, plus which protection prayer to use - including bosses whose
 attacks partially pierce prayer.
+A protection prayer is assumed only from the level that unlocks it:
+Protect from Magic at 37, Missiles at 40, Melee at 43. Below that the
+card shows the full damage and says which prayer is out of reach.
 A boss's minions can count too: at Sarachnis the number is her spawns'
 damage, left alive from the moment she summons them, so magic defence
 lowers it and Tanky picks a different set from Max DPS.

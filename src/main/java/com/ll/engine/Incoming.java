@@ -55,6 +55,9 @@ public static class Taken {
     public double healing;
     // The prayer to run, e.g. "Protect from Missiles", or null.
     public String protectPrayer;
+    // With no prayer to run: the one that would help but sits above
+    // the player's Prayer level, or null.
+    public String low;
     public List<StyleThreat> threats;
     // False when any listed style is beyond the stat-sheet model.
     public boolean fullyModeled;
@@ -165,10 +168,31 @@ static class Prepared {
     // The beam's constants: the request's mob at the levels its prayer defends with.
     static Prepared of(Req r) {
         int[] dm = PrayerBonuses.defending(r.style, r.prayers.nameFor(r.style), r.levels.defence, r.levels.magic);
-        return new Prepared(r.monster, BossOverrides.overridesFor(r.monster), dm[0], dm[1], r.afire);
+        return new Prepared(r.monster, BossOverrides.overridesFor(r.monster), dm[0], dm[1], r.afire, r.levels.prayer);
     }
 
-    Prepared(Mob monster, BossOverride override, int defenceLevel, int ml, int afire) {
+    // The player's Prayer level, and the first protection prayer that
+    // would help but sits above it (Andrew 2026-12-07: a low-Prayer
+    // account was modelled as protecting).
+    int pl;
+    String low;
+
+    // Whether the account can run this prayer: Protect from Magic at
+    // 37, Missiles at 40, Melee at 43 (wiki Prayer).
+    boolean reach(String prayer, boolean helps) {
+        boolean can = pl >= (prayer.endsWith("Magic") ? 37 : prayer.endsWith("Missiles") ? 40 : 43);
+        if (helps && !can && low == null) low = prayer;
+        return can;
+    }
+
+    // Whether a protection prayer in reach answers anything the monster does.
+    boolean protects() {
+        for (int i = 0; i < kinds.length; i++) if (live[i] && (!overridden ? prayable[i] : i == dragonfire ? pl > 36 : prayerFactors[i] < 1)) return true;
+        return false;
+    }
+
+    Prepared(Mob monster, BossOverride override, int defenceLevel, int ml, int afire, int prayerLevel) {
+        pl = prayerLevel;
         revenant = monster.isRevenant();
         this.afire = afire;
         int fire = -1;
@@ -205,12 +229,12 @@ static class Prepared {
                 kinds[i] = kind;
                 // No listed speed (0 / -1) is no rate at all - never one tick.
                 live[i] = kind >= 0 && st > 0;
-                prayable[i] = prayable(styles.get(i));
+                prayerOf[i] = protectPrayerFor(styles.get(i));
+                prayable[i] = prayable(styles.get(i)) && reach(prayerOf[i], live[i]);
                 attackRolls[i] = attackRollFor(kind, off);
                 maxHits[i] = maxHitFor(kind, off, single);
                 speeds[i] = st;
                 labels[i] = shown(styles.get(i));
-                prayerOf[i] = protectPrayerFor(styles.get(i));
             }
             note = null;
             shares = null;
@@ -256,7 +280,10 @@ static class Prepared {
                 // A chained hit rides its stack's share and speed.
                 chain[i] = attack.chain && i > 0;
                 shares[i] = chain[i] ? shares[i - 1] : attack.share;
-                prayerFactors[i] = attack.prayerFactor;
+                String prayer = layered ? "Protect from Magic" : protectPrayerFor(style);
+                // A prayer above the Prayer level blocks nothing, on cue or camped.
+                boolean can = reach(prayer, !attack.avoidable && (layered || attack.prayerFactor < 1));
+                prayerFactors[i] = can ? attack.prayerFactor : 1;
                 speeds[i] = chain[i] ? speeds[i - 1] : attack.speedTicks > 0 ? attack.speedTicks : st;
                 healPerLand[i] = attack.heal == null ? 0 : meanHeal(attack.heal, attack.maxHit);
                 // Avoidable attacks are dodged by the standard play, and an
@@ -265,10 +292,9 @@ static class Prepared {
                 priced[i] = speeds[i] > 0;
                 live[i] = !avoidable[i] && priced[i];
                 hits[i] = attack.hits;
-                flicked[i] = attack.flicked;
+                flicked[i] = attack.flicked && can;
                 leaks[i] = attack.leak;
                 labels[i] = attack.name.isEmpty() ? displayStyle(style) : attack.name;
-                String prayer = layered ? "Protect from Magic" : protectPrayerFor(style);
                 prayerOf[i] = prayer;
                 int index = prayers.indexOf(prayer);
                 if (index < 0) {
@@ -298,7 +324,7 @@ static class Prepared {
     // share of its damage for this set.
     double factor(int i, int[] row) {
         if (i != dragonfire || row == null) return prayerFactors[i];
-        return row[0] == 0 ? 1 : (double) row[1] / row[0];
+        return row[0] == 0 || pl < 37 ? 1 : (double) row[1] / row[0];
     }
 
     // Each `which` attack's dps if it attacked every cycle - the ONE
@@ -628,13 +654,21 @@ static double accuracyOfKind(int kind, int ar, Stats def, int defenceLevel, int 
 // afire: the page's antifireMode - 0 no potion, 1 antifire, 2 super
 // antifire - for curated dragonfire layers (Vorkath, ISS-01M5WVMVD4MZMWC7GRQDV3AFSY).
 public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, int afire) {
+    return calculate(monster, kit, defenceLevel, ml, afire, 99);
+}
+
+// prayer: the player's Prayer level - no protection prayer above it is assumed.
+public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, int afire, int prayer) {
     // Bracelet of ethereum (charged): revenants deal NO damage while it
     // is worn - an absolute rule that outranks every other model.
     if (monster.isRevenant() && wearsChargedEthereum(kit)) return new Taken(0, 0, null, List.of(), text("bracelet.ethereum"), FULL, List.of());
     // The wiki cannot price it yet: say why instead of a bare "?".
     String unpriced = BossOverrides.unpricedReason(monster);
     if (unpriced != null) return new Taken(0, 0, null, List.of(), unpriced, NONE, List.of());
-    return new Prepared(monster, BossOverrides.overridesFor(monster), defenceLevel, ml, afire) .result(kit);
+    Prepared model = new Prepared(monster, BossOverrides.overridesFor(monster), defenceLevel, ml, afire, prayer);
+    Taken taken = model.result(kit);
+    if (taken.protectPrayer == null) taken.low = model.low;
+    return taken;
 }
 
 static boolean wearsChargedEthereum(Kit kit) {

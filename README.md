@@ -19,7 +19,8 @@ Rune Nexus Group's short shows the plugin in use:
 - **Best owned set per style** (melee / ranged / magic) vs any monster,
   with exact DPS, max hit, and accuracy - engine verified against the
   official wiki DPS calculator across a scenario battery (known deltas
-  tracked in docs/ENGINE-GAPS.md).
+  tracked in docs/ENGINE-GAPS.md). Ties go to prayer bonus only while
+  you pray something that drains, otherwise to defence.
 - **Game-best comparison**: see the true ceiling set and how close your
   gear is, with gold borders on slots where you already own best-in-slot
   (stat-identical analogs count) and the gp cost of the pieces you lack.
@@ -32,7 +33,8 @@ Rune Nexus Group's short shows the plugin in use:
   row: antipoison, Cure Me or the prayer book, picked per mob.
 - **Incoming damage**: how hard the boss hits YOU in that set, with
   curated per-boss attack data (GWD, Zulrah, Vorkath, Cerberus, the
-  wilderness ring, and more).
+  wilderness ring, and more). A protection prayer is assumed only from
+  the Prayer level that unlocks it.
 - **Boss mechanics, priced into the math**: the Sire's vents and their
   demonbane one-shots, Kalphite Queen's prayer-piercing Verac's, the
   Inferno nibblers' barrage lock, Salarin's flat Strikes, the ToA

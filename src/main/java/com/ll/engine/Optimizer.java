@@ -266,11 +266,11 @@ Result fillSlot(Tables data, Req request, Result current, Slot slot, Pass pass, 
     if (slot == SHIELD && weapon != null && weapon.twoh) return current;
     Gear worn = current.kit.get(slot);
     // Only a strictly better utility can justify touching the slot.
-    long wornUtility = worn == null ? 0 : utilityScore(worn);
+    long wornUtility = worn == null ? 0 : utilityScore(request, worn);
     long wornDamage = damageBonus(request, worn);
     List<Gear> options = new ArrayList<>();
     for (Gear item : data.items(slot)) {
-        if (!eligible(data, request, item) || utilityScore(item) <= wornUtility
+        if (!eligible(data, request, item) || utilityScore(request, item) <= wornUtility
             // Never TRADE DAMAGE for utility: a dps-neutral swap that
             // drops the style's damage bonus tank-ified a max-dps set
             // (proselyte legs displacing blood moon on a floored tie).
@@ -295,7 +295,7 @@ Result fillSlot(Tables data, Req request, Result current, Slot slot, Pass pass, 
     // book analogs) so the owned version represents its clones and
     // the try cap is spent on genuinely different items.
     options = dedupe(options, request);
-    options.sort(comparingLong(Optimizer::utilityScore).reversed());
+    options.sort(comparingLong((Gear item) -> utilityScore(request, item)).reversed());
     int tried = 0;
     for (Gear item : options) {
         // Swap accounting: the replaced item's spend comes back.
@@ -325,7 +325,7 @@ Result fillSlot(Tables data, Req request, Result current, Slot slot, Pass pass, 
         // truncation). Utility is only free when nothing offensive is
         // given up; a strictly better dps still wins outright.
         boolean neutral = candidate.net <= current.net + 1e-9;
-        if (neutral && worn != null && worn.roughScore(request.style) > item.roughScore(request.style)) continue;
+        if (neutral && worn != null && worn.roughScore(request.style, request.praying()) > item.roughScore(request.style, request.praying())) continue;
         current = candidate.withPurchaseCost(cost);
         break;
     }
@@ -429,14 +429,14 @@ static long damageBonus(Req request, Gear item) {
     return item == null ? 0 : damageBonus(request.style, item.bonuses);
 }
 
-// Prayer first, then the sum of defensive bonuses - of an item, or of
-// the whole set.
-static long utility(Stats bonuses, Stats defensive) {
-    return bonuses.prayer * 1000L + (defensive.stab + defensive.slash
+// Prayer first while the player is praying (Req.praying), then the sum
+// of defensive bonuses - of an item, or of the whole set.
+static long utility(Req request, Stats bonuses, Stats defensive) {
+    return (request.praying() ? bonuses.prayer * 1000L : 0) + (defensive.stab + defensive.slash
         + defensive.crush + defensive.magic + defensive.ranged);
 }
 
-static long utilityScore(Gear item) { return utility(item.bonuses, item.defensive); }
+static long utilityScore(Req request, Gear item) { return utility(request, item.bonuses, item.defensive); }
 
 // The set's total damage bonus for the style - the FIRST DPS-tie
 // breaker. On a floored DPS tie prefer the set that carries more raw
@@ -453,7 +453,7 @@ static long setDamageBonus(Req request, Kit kit) {
 // tie EXACTLY on DPS (same on-task multiplier, zero offence each) AND on
 // damage bonus (zero), so this decides on defence. Same DPS, same risk,
 // same damage: prefer the set that protects better.
-static long setUtility(Kit kit) { return utility(kit.bonuses, kit.defensive); }
+static long setUtility(Req request, Kit kit) { return utility(request, kit.bonuses, kit.defensive); }
 
 // TERTIARY DPS-tie breaker, after setUtility: the set's damage bonuses
 // across ALL styles. Field bug: the Avernic treads ornament variants
@@ -515,12 +515,14 @@ List<Result> guaranteeTaskMonotone(Tables data, Req request, List<Result> onTask
 static Comparator<Result> ranking(Req request, Map<Result, Double> weighted, Map<Result, Long> risk) {
     return comparingDouble((Result r) -> weighted.getOrDefault(r, r.net)).reversed()
         .thenComparing(comparingLong(Result::getAr).reversed()) .thenComparingLong(r -> risk.getOrDefault(r, 0L))
-        .thenComparingLong(r -> -setDamageBonus(request, r.kit)).thenComparing(TIES);
+        .thenComparingLong(r -> -setDamageBonus(request, r.kit)).thenComparing(ties(request));
 }
 
 // Ties after the headline number: utility, cross-style damage, then the cheaper set.
-static Comparator<Result> TIES = comparingLong((Result r) -> -setUtility(r.kit))
-    .thenComparingLong(r -> -setCrossStyleDamage(r.kit)).thenComparingInt(Result::getPurchaseCost);
+static Comparator<Result> ties(Req request) {
+    return comparingLong((Result r) -> -setUtility(request, r.kit))
+        .thenComparingLong(r -> -setCrossStyleDamage(r.kit)).thenComparingInt(Result::getPurchaseCost);
+}
 
 // The first resultLimit results.
 static List<Result> limit(List<Result> results, Req request) {
@@ -942,7 +944,7 @@ List<Result> optimizeAny(Tables data, Req request) {
             if (seen.add(signature)) merged.add(result);
         }
     }
-    merged.sort(comparingDouble(Result::getDps).reversed().thenComparing(TIES));
+    merged.sort(comparingDouble(Result::getDps).reversed().thenComparing(ties(request)));
     return limit(merged, request);
 }
 
@@ -1011,7 +1013,7 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
         // Defense-weighted runs must SEE pure-defence gear - ring of
         // suffering, guardian boots, tank shields score zero offence and
         // would never enter the pool otherwise.
-        boolean defensiveCandidate = request.defenseWeight > 0 && slot != WEAPON && utilityScore(item) > 0;
+        boolean defensiveCandidate = request.defenseWeight > 0 && slot != WEAPON && utilityScore(request, item) > 0;
         // A weapon's own paired ammo never dies at the score cut: atlatl
         // darts carry no stats, and without them the atlatl's line had no
         // ammo and never scored a set (ISS-01M5PTESXPE03VZP9JB8X93KRF).
@@ -1045,8 +1047,8 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
         // genuinely trade damage for safety.
         if (request.defenseWeight > 0 && slot != WEAPON) {
             List<Gear> defensive = new ArrayList<>(rows.subList(limit, rows.size()));
-            defensive.sort(comparingLong(Optimizer::utilityScore).reversed());
-            for (Gear item : defensive.subList(0, min(8, defensive.size()))) if (utilityScore(item) > 0) cut.add(item);
+            defensive.sort(comparingLong((Gear item) -> utilityScore(request, item)).reversed());
+            for (Gear item : defensive.subList(0, min(8, defensive.size()))) if (utilityScore(request, item) > 0) cut.add(item);
         }
         rows = cut;
     }
@@ -1113,10 +1115,11 @@ static boolean atlatlInPlay(Tables data, Req request) {
 // be trying to match it with range boosting gear": ferocious gloves,
 // ultor, torture and primordials never entered the ranged pools).
 static double candidateScore(Req request, Gear item, boolean atl) {
-    double score = item.roughScore(request.style);
+    boolean pray = request.praying();
+    double score = item.roughScore(request.style, pray);
     if (atl) {
         score = max(score, item.offensive.ranged + item.bonuses.strength * 2.5
-            + max(0, item.bonuses.prayer) * 0.25);
+            + (pray ? max(0, item.bonuses.prayer) * 0.25 : 0));
     }
     if (slayerTaskHeadCandidate(request, item)) score += 10_000.0;
     String name = label(item);

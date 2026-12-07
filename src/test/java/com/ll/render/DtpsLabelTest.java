@@ -35,6 +35,17 @@ class DtpsLabelTest {
 		assertTrue(line[1].contains("Not counted: Dragonfire"), line[1]);
 	}
 
+	@Test
+	@DisplayName("with the helpful prayer above the Prayer level, the tooltip names it instead of saying none helps")
+	void lowPrayerIsExplained() {
+		Map<String, Object> node = incoming("full", 3.0, List.of());
+		node.put("protectPrayer", null);
+		assertTrue(ResultCards.dtpsLine(node)[1].startsWith("No protection prayer helps"), ResultCards.dtpsLine(node)[1]);
+		node.put("prayerLow", "Protect from Melee");
+		assertTrue(ResultCards.dtpsLine(node)[1].startsWith("Protect from Melee is above your Prayer level"),
+			ResultCards.dtpsLine(node)[1]);
+	}
+
 	private static Map<String, Object> trade(String mode, int dpsLoss, int dmgCut, String reason) {
 		Map<String, Object> node = new LinkedHashMap<>();
 		node.put("mode", mode);

@@ -209,6 +209,20 @@ public Req withPinnedItems(Map<Slot, Integer> pinnedItems) {
 
 public boolean isAutoSpell() { return spell == null; }
 
+// Prayer bonus is worth a tie-break only while something with real
+// drain is up: a protection prayer in reach that answers the monster,
+// or an offensive prayer above the first tier (GitHub pull request 21;
+// Andrew 2026-12-07). Answered once per request: 0 unasked, 1 yes, 2
+// no. Final and initialised, so the all-args constructor behind the
+// @With copies skips it and a copy with another monster, style or
+// prayer asks again; copy() changes none of those and shares it.
+final int[] pray = new int[1];
+
+boolean praying() {
+    if (pray[0] == 0) pray[0] = prayers.drains(style) || Incoming.Prepared.of(this).protects() ? 1 : 2;
+    return pray[0] == 1;
+}
+
 Req withSlayerTask(boolean onTask) {
     Req c = copy();
     c.onTask = onTask;

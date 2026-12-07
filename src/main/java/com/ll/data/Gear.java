@@ -164,16 +164,17 @@ public boolean isWeaponFor(Style style) {
     }
 }
 
-public double roughScore(Style style) {
+// pray: prayer bonus counts (Req.praying).
+public double roughScore(Style style, boolean pray) {
+    double prayer = pray ? max(0, bonuses.prayer) * 0.25 : 0;
     switch (style) {
         case MELEE:
-            return max(offensive.stab, max(offensive.slash, offensive.crush))
-                + bonuses.strength * 2.5 + max(0, bonuses.prayer) * 0.25;
+            return max(offensive.stab, max(offensive.slash, offensive.crush)) + bonuses.strength * 2.5 + prayer;
         case RANGED:
-            return offensive.ranged + bonuses.rangedStrength * 2.5 + max(0, bonuses.prayer) * 0.25;
+            return offensive.ranged + bonuses.rangedStrength * 2.5 + prayer;
         case MAGIC:
         default:
-            return offensive.magic + bonuses.magicDamage * 3.0 + max(0, bonuses.prayer) * 0.25;
+            return offensive.magic + bonuses.magicDamage * 3.0 + prayer;
     }
 }
 

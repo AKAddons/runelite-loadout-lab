@@ -228,7 +228,7 @@ class SlotLadderTest {
 		Service.Ladder body = melee.ladder.get(Slot.BODY);
 		Service.Step same = body.up.stream().filter(r -> Math.abs(r.dps - worn) < 1e-9).findFirst()
 			.orElseThrow(() -> new AssertionError("no equal-DPS step up: " + names(body.up)));
-		assertTrue(same.item.roughScore(Style.MELEE) >= bandos.roughScore(Style.MELEE), same.item.getName());
+		assertTrue(same.item.roughScore(Style.MELEE, true) >= bandos.roughScore(Style.MELEE, true), same.item.getName());
 		Map<?, ?> node = (Map<?, ?>) ((List<?>) com.ll.model.RenderModel.ladderNode(body).get("up")).get(0);
 		assertEquals(Boolean.TRUE, node.get("same"), "the card says it is the same result here");
 	}

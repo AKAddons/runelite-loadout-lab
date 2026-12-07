@@ -141,6 +141,16 @@ public static PrayerBonuses forPick(Style style, String pick, PrayerBonuses fall
     return fallback;
 }
 
+// An offensive prayer above the first tier is up for the style. The
+// first tier drains a point per 36 seconds, the second already six
+// times that (wiki Prayer) - Andrew 2026-12-07: "the lowest level
+// offensive prayers barely do any drain".
+public boolean drains(Style style) {
+    double melee = Math.max(meleeAccuracy, meleeStrength);
+    return (style == RANGED ? rangedAccuracy : style == MAGIC ? magicAccuracy : style == MELEE ? melee
+        : Math.max(melee, Math.max(rangedAccuracy, magicAccuracy))) > 1.05;
+}
+
 // The prayer tier the numbers assume for a style ("Piety", "Rigour").
 public String nameFor(Style style) {
     switch (style) {

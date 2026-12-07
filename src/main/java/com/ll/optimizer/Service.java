@@ -1311,8 +1311,8 @@ static List<Step> closest(List<Step> sorted, Comparator<Step> order) {
 // Positive when a's item has the better stats for the style: its rough
 // offensive score, then its total defence.
 static int compareStats(Style style, Step a, Step b) {
-    double sa = a.item.roughScore(style);
-    double sb = b.item.roughScore(style);
+    double sa = a.item.roughScore(style, true);
+    double sb = b.item.roughScore(style, true);
     if (abs(sa - sb) > EPS) return sa > sb ? 1 : -1;
     return Integer.compare(defenceOf(a.item), defenceOf(b.item));
 }
@@ -1354,7 +1354,7 @@ List<Gear> protect(Context ctx, Req request,
 // owned/game call sites in both compute paths share it.
 static Taken inc(Mob mob, Kit worn, Context ctx, Style style) {
     int[] dm = defending(style, prayerLabelFor(ctx, style, ctx.real, ctx.unl), ctx.real.defence, ctx.real.magic);
-    return worn == null ? null : Incoming.calculate(mob, worn, dm[0], dm[1], ctx.p.afire);
+    return worn == null ? null : Incoming.calculate(mob, worn, dm[0], dm[1], ctx.p.afire, ctx.real.prayer);
 }
 
 // The fight's swap gear beside the set: on Yours the first one you own or sim,
