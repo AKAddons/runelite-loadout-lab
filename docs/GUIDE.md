@@ -722,7 +722,9 @@ and raids have their own - the King Black Dragon breathing three fires,
 Zulrah changing colour as its forms cycle, the Theatre and the Chambers
 in cuts, the Archive Guardian crashing and Ocellus in his forms, Vorkath's acid trail, the Hydra losing a head a phase - every
 non-boss dragon shares a tinted family mood, sea trips sail, and
-anything else keeps the flask with the Loadout Lab legs. The frames
+anything else keeps the flask with the Loadout Lab legs - in his lab,
+on the long way home from space, or on the couch flipping channels
+until Gielinor Games comes on. The frames
 live in a resource, so they cost the plugin nothing at review; the
 generators live under scripts/art and every mood is a work in progress.
 
