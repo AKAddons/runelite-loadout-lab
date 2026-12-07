@@ -141,6 +141,15 @@ public static PrayerBonuses forPick(Style style, String pick, PrayerBonuses fall
     return fallback;
 }
 
+public boolean activeFor(Style style) {
+    switch (style) {
+        case ANY: return activeFor(MELEE) || activeFor(RANGED) || activeFor(MAGIC);
+        case RANGED: return rangedAccuracy != 1.0 || rangedStrength != 1.0;
+        case MAGIC: return magicAccuracy != 1.0 || magicDamagePercent != 0.0;
+        default: return meleeAccuracy != 1.0 || meleeStrength != 1.0;
+    }
+}
+
 // The prayer tier the numbers assume for a style ("Piety", "Rigour").
 public String nameFor(Style style) {
     switch (style) {
