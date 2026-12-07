@@ -54,7 +54,11 @@ class AsciiLoaderTest {
 	void holidays() throws Exception {
 		assertEquals("christmas", AsciiLoader.seasonal(LocalDate.of(2031, 12, 25)));
 		assertEquals("solstice", AsciiLoader.seasonal(LocalDate.of(2027, 6, 21)));
-		assertEquals("solstice", AsciiLoader.seasonal(LocalDate.of(2027, 12, 21)));
+		assertEquals("christmas", AsciiLoader.seasonal(LocalDate.of(2027, 12, 12)), "Christmas runs 12 to 26 December");
+		assertEquals("christmas", AsciiLoader.seasonal(LocalDate.of(2027, 12, 21)), "and takes the winter solstice's days");
+		assertEquals("christmas", AsciiLoader.seasonal(LocalDate.of(2027, 12, 26)));
+		assertEquals("flask", AsciiLoader.seasonal(LocalDate.of(2027, 12, 11)));
+		assertEquals("flask", AsciiLoader.seasonal(LocalDate.of(2027, 12, 27)));
 		assertEquals("newyear", AsciiLoader.seasonal(LocalDate.of(2027, 12, 31)));
 		assertEquals("newyear", AsciiLoader.seasonal(LocalDate.of(2028, 1, 1)));
 		assertEquals("valentine", AsciiLoader.seasonal(LocalDate.of(2027, 2, 14)));

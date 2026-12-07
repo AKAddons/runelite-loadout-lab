@@ -37,8 +37,10 @@ for n, y in enumerate(YEARS):
 moving.sort()
 
 FIXED = [("01-01", "01-02", "newyear"), ("02-11", "02-14", "valentine"), ("03-15", "03-17", "stpatrick"), ("04-20", "04-24", "earth"),
-         ("06-19", "06-22", "solstice"), ("10-15", "10-31", "halloween"), ("12-19", "12-22", "solstice"),
-         ("12-23", "12-27", "christmas"), ("12-30", "12-31", "newyear")]
+         ("06-19", "06-22", "solstice"), ("10-15", "10-31", "halloween"),
+         # Andrew 2026-12-07: "can we make it like 12/12 - 12/26". The winter solstice sat inside that window
+         # (12-19 to 12-22) and the first row wins, so it gave way; the summer one still plays.
+         ("12-12", "12-26", "christmas"), ("12-30", "12-31", "newyear")]
 
 rows = [f"{a}\t{b}\t{k}" for a, b, k in moving] + [f"{a}\t{b}\t{k}" for a, b, k in FIXED]
 out = ROOT / "src/main/resources/com/ll/render/holidays.tsv"
