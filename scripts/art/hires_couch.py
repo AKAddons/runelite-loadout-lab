@@ -1,25 +1,27 @@
 """A night in (Andrew 2026-12-07: "LL mascot sitting on the couch, flipping the channels - bored, then flips to
 gielinor games and is excited as hell"). A film in the flask pool: over the back of the couch he sinks through
-static, a test card, a price chart and a fishing show; then the lineup comes on, the title lands in a close-up,
+static, a test card, a price chart and a fishing show; then the lineup comes on, the title lands on the screen,
 and he is jumping on the cushions. The reveal is painted after the show's own thumbnail (his reference): the
 contestants queued on the grass, a pot of gold bars, the title in lettering of our own.
 The first cut was flat shapes on a bare room and he called it "unfinished/pixelated": everything is now drawn
 three times the size and shrunk (soft edges), shaded with a light side and a dark side, and grained like the
-boss sprites; the room is furnished, the couch has cushions, and he is big, filled and lit by the screen."""
+boss sprites; the room is furnished, the couch has cushions, and he is big, filled and lit by the screen.
+There was a cut to a full-frame title card ("the zoom into the gielionr games is unnecessary"): the camera now
+stays behind the couch and the title comes up on the television itself."""
 from hires_kit import *
 from hires_batch2c import sm
 from hires_theme import logo, outline
 from hires_raids import blackout
 
-FILM = 82                                                                       # 11.5 s (Andrew on the 16 s cut: "it's almost too long")
+FILM = 75                                                                       # 10.5 s (Andrew on the 16 s cut: "it's almost too long")
 BAR = 20                                                                        # two rows of cells
 GOLD, GREEN, GLOW = np.array((236.0, 200, 110)), np.array((140.0, 200, 140)), np.array((190.0, 255, 170))
-SX0, SY0, SW, SH = 30, 28, 155, 84                                              # the screen, in the wide shot
+SX0, SY0, SW, SH = 30, 30, 155, 85                                              # the screen, in the wide shot
 COUCH = 194                                                                     # the top of the couch's back
 SEAT = 150                                                                      # where he sits, across the frame
 # what is on, from which frame: he flips faster as he gives up
 GUIDE = [(0, "static"), (7, "bars"), (14, "chart"), (22, "fish"), (30, "bars"), (33, "static"), (36, "chart"), (39, "gg")]
-CLOSE, WILD, OUT = 45, 61, 79                                                   # the close-up, the party, the fade
+TITLE, WILD, OUT = 42, 54, 72                                                   # the title on the screen, the party, the fade
 
 def arr(im): return np.asarray(im, float)
 def shade(c, f): return tuple(int(max(0, min(255, v * f))) for v in c)
@@ -243,33 +245,15 @@ def on_air(f):
         if f >= start: name, since = n, start
     return name, f - since
 
-# ---- the close-up ----
-def close_up(f, u):
-    cv = np.tile(BG, (H, W, 1)).astype(float)
-    cv[BAR:H - BAR] = show(W, H - 2 * BAR, f, sm(0.3, 0.45, u), 0.5)
-    cv = grain(cv, 0.2)
-    for j in range(6):                                                          # the gold catches the light
-        tw = max(0.0, math.sin(2 * math.pi * (f / 7 + j * 0.23)))
-        sparkle(cv, 14 + j * 10, 126 + (j * 5) % 17, 3, np.array((255.0, 250, 200)) * tw * 0.8)
-    return cv * (0.93 + 0.07 * ((YY % 4) > 0))[..., None]                       # it is still a television
-
-def title(cv, u):
-    """The words, over the finished picture. A cell holds one ink on the panel's dark, so the letters are
-    bright on a dark board and every stroke sits on the half-cell grid; a blue rule stands in for the plate."""
-    a1, a2 = sm(0.10, 0.18, u), sm(0.30, 0.38, u)
-    board = max(a1, a2)
-    if board > 0: cv[20:120] = cv[20:120] * (1 - 0.94 * board) + np.array((22.0, 26, 40)) * 0.94 * board
-    if a1 > 0:                                                                  # GIELINOR drops in
-        put(cv, word("GIELINOR", 20, 30, 5, NARROW), 10, 30 - 10 * round(2 * (1 - a1)), (236, 242, 255), a1)
-        put(cv, np.ones((5, 195)), 10, 65, (60, 130, 240), a1)
-    if a2 > 0:                                                                  # GAMES lands under it
-        put(cv, word("GAMES", 25, 35, 5), 35, 75, (255, 226, 130), a2)
-        flash = a2 * (1 - sm(0.38, 0.5, u))
-        if flash > 0: glow(cv, W / 2, 92, 70, (255, 244, 200), 0.35 * flash)
-        q = sm(0.36, 0.95, u)
-        if 0 < q < 1:
-            for i, (x, y) in enumerate(phyllotaxis(W / 2, 150, 12, 30)):
-                sparkle(cv, W / 2 + (x - W / 2) * (0.6 + 1.2 * q), 150 + (y - 150) * (0.5 + 0.8 * q), 2 + (i % 3 == 0), GOLD * (1 - q))
+def tv_title(screen, u):
+    """The show's title card, on the television. A cell holds one ink on the panel's dark, so the letters are
+    bright on a dark board; GIELINOR's strokes are half a cell wide (the quadrant glyphs draw those exactly)
+    and each letter is two cells with a cell between, GAMES sits on the half-cell grid. screen: the screen's
+    own pixels, whose corner is on a cell corner."""
+    a1, a2 = sm(0.0, 0.14, u), sm(0.24, 0.36, u)
+    screen[:] = screen * (1 - 0.95 * sm(0.0, 0.1, u)) + np.array((22.0, 26, 40)) * 0.95 * sm(0.0, 0.1, u)
+    if a1 > 0: put(screen, word("GIELINOR", 10, 30, 5, NARROW), 20, 5 - 10 * round(2 * (1 - a1)), (176, 210, 255), a1)
+    if a2 > 0: put(screen, word("GAMES", 25, 35, 5), 5, 45, (255, 226, 130), a2)
 
 # ---- the room ----
 def room():
@@ -378,11 +362,13 @@ def flask_couch():
         cv = WALL * (0.8 + 0.5 * avg.mean() / 255)
         glow(cv, SX0 + SW / 2, SY0 + SH / 2, 82, avg, 0.4)
         cv[SY0:SY0 + SH, SX0:SX0 + SW] = chan * scan
+        if TITLE <= f < WILD: tv_title(cv[SY0:SY0 + SH, SX0:SX0 + SW], (f - TITLE) / (WILD - TITLE))
         party = f >= WILD
         if not party:
             bored = sm(0, GUIDE[-1][0] - 2, f)
-            perk = sm(GUIDE[-1][0] + 2, CLOSE - 1, f)                           # two frames of disbelief first
-            rise = (80 - 34 * bored + 1.5 * wave(t, 12)) * (1 - perk) + (96 + 8 * math.sin(math.pi * perk)) * perk
+            perk = sm(GUIDE[-1][0] + 2, TITLE + 3, f)                           # two frames of disbelief first
+            buzz = 2.5 * math.sin(f * 2.4) * perk                               # then bolt upright, and he cannot sit still
+            rise = (80 - 34 * bored + 1.5 * wave(t, 12)) * (1 - perk) + (78 + buzz) * perk   # below the screen: the title stays clear
             lean = (3 + 16 * bored) * (1 - perk)
             x, y, rim = guy(cv, t, rise, 0.56 - 0.14 * bored + 0.3 * perk, 0.25 - 0.13 * bored + 0.55 * perk, lean, light=avg)
             click = 1.0 if any(f in (s, s + 1) for s in flips) else 0.0
@@ -423,9 +409,7 @@ def flask_couch():
 
     def scene(t):
         f = int(round(t * FILM)) % FILM
-        cv = close_up(f, (f - CLOSE) / (WILD - CLOSE)) if CLOSE <= f < WILD else wide(f, t)
-        cv = feather(np.clip(cv, 0, 255))
-        if CLOSE <= f < WILD: title(cv, (f - CLOSE) / (WILD - CLOSE))
+        cv = feather(np.clip(wide(f, t), 0, 255))
         cv[:BAR] = BG; cv[H - BAR:] = BG
         dark = max(1 - f / 3, (f - OUT + 1) / 3 if f >= OUT else 0.0)           # in from the dark, and out to it
         return np.clip(blackout(cv, min(1.0, max(0.0, dark))), 0, 255)
