@@ -54,9 +54,10 @@ class HiResMoodTest {
 	}
 
 	@Test
-	@DisplayName("a boss plays its own pool, and a search with no art plays the season's")
+	@DisplayName("on a low roll a boss plays its own pool, and a search with no art plays the season's")
 	void playsOwnOrSeason() {
 		AsciiLoader loader = new AsciiLoader();
+		loader.dice = () -> 0;
 		try {
 			loader.setKey("vorkath");
 			loader.setRunning(true);

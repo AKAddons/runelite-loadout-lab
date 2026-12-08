@@ -55,7 +55,8 @@ Rune Nexus Group's short shows the plugin in use:
   of 3 or 9 targets (a search chip cycles Single, Multi x3, Multi x9),
   per-target sets underneath.
 - **Compute animations**: every boss, group and raid plays its own
-  mood while the numbers cook, drawn in colour from the wiki renders.
+  mood while the numbers cook, drawn in colour from the wiki renders;
+  now and then the flask or a holiday's film takes a turn.
 - **Ship combat**: sea monsters from the Sailing update are fought from
   your boat - pick each cannon's material and who fires it, the shared
   cannonball tier, your keel for the damage the boat takes - and the

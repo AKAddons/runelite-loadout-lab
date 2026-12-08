@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 // The compute animation: painted frames in render/moods/<key>.txt, one file per
 // pool, a token-free resource read when that boss computes (scripts/art/hires.py).
 // '--' separates frames, '==' moods. A search with no art of its own plays the
-// plugin's theme, Halloween in season. The timer runs ONLY while computing and
+// plugin's theme, a holiday's film in season (share()). The timer runs ONLY while computing and
 // dies on unmount (the mascot-era lesson: a hidden component's timer still burns
 // the EDT).
 class AsciiLoader extends JComponent {
@@ -88,6 +88,21 @@ protected void paintComponent(Graphics g) {
 
 // The key the current frames were picked for (a sentinel while idle).
 String playingKey = "-";
+// 0 to 99, once for the pool and once for its mood; a test pins it.
+java.util.function.IntSupplier dice = () -> ThreadLocalRandom.current().nextInt(100);
+
+// Which pool plays (Andrew 2026-12-07). boss: its pool's key, null when it has no art. season: seasonal().
+// No holiday: a boss plays its own art 75 in 100 and the theme the rest, a search with no art the theme.
+// A holiday: a boss its own art 80 and the holiday 20, a search with no art the holiday 80 and the theme 20.
+static String share(String boss, String season, int roll) {
+    return boss != null ? roll < (season.equals("flask") ? 75 : 80) ? boss : season : roll < 80 ? season : "flask";
+}
+
+// Which of a pool's moods. The theme's three go by position in flask.txt: the couch 45 in 100, the lab 45,
+// the voyage 10 (his "regular 45, gielinor games 45, universe 10"); any other pool's share evenly.
+static int mood(String pool, int size, int roll) {
+    return pool.equals("flask") && size == 3 ? Math.min(2, roll / 45) : roll * size / 100;
+}
 
 void setRunning(boolean running) {
     // A search started while the last one still animates re-picks from
@@ -95,9 +110,9 @@ void setRunning(boolean running) {
     // search kept the first search's animation).
     boolean repick = running && !Objects.equals(key, playingKey);
     if (running && (!timer.isRunning() || repick)) {
-        List<List<String>> pool = pool(key);
-        if (pool == null) pool = pool(seasonal(LocalDate.now()));
-        frames = pool == null || pool.isEmpty() ? PLAIN : pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+        String name = share(key != null && AsciiLoader.class.getResource(MOODS + key + ".txt") != null ? key : null, seasonal(LocalDate.now()), dice.getAsInt());
+        List<List<String>> pool = pool(name);
+        frames = pool == null || pool.isEmpty() ? PLAIN : pool.get(mood(name, pool.size(), dice.getAsInt()));
         playingKey = key;
         tick = 0;
         advance();
@@ -117,7 +132,7 @@ public void removeNotify() {
 // (ISS-01M5PR1FRK0XT2PHQ7HJD0D1FZ, Andrew 2026-10-24: "a halloween themed
 // loading screen that can override the main loadout lab guy from 10/15-10/31
 // (yearly)"), the other holidays by holidays.tsv (scripts/art/holidays.py), the
-// flask otherwise. A boss's own art outranks the season.
+// flask otherwise. How often it plays against the theme and a boss's own art: share().
 static String seasonal(LocalDate today) {
     String iso = today.toString();
     try (BufferedReader r = new BufferedReader(new InputStreamReader(AsciiLoader.class.getResourceAsStream("holidays.tsv"), StandardCharsets.UTF_8))) {

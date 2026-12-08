@@ -724,7 +724,13 @@ in cuts, the Archive Guardian crashing and Ocellus in his forms, Vorkath's acid 
 non-boss dragon shares a tinted family mood, sea trips sail, and
 anything else keeps the flask with the Loadout Lab legs - in his lab,
 on the long way home from space, or on the couch flipping channels
-until Gielinor Games comes on. The frames
+until Gielinor Games comes on. Which mood plays is a roll. A boss,
+group or raid with art of its own plays it three times in four and the
+flask the rest; the flask is in his lab or on the couch 45 times in 100
+each, and on the long way home the other 10. On a holiday (Halloween,
+Christmas and the others) a search with no art plays the holiday's film
+four times in five and the flask the rest, and a boss plays its own art
+four times in five and the holiday's film the rest. The frames
 live in a resource, so they cost the plugin nothing at review; the
 generators live under scripts/art and every mood is a work in progress.
 
