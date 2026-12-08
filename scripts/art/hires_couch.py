@@ -2,7 +2,7 @@
 gielinor games and is excited as hell"). A film in the flask pool: over the back of the couch he sinks through
 static, a test card, a price chart and a fishing show; then the lineup comes on, the title lands on the screen,
 and he is jumping on the cushions. The reveal is painted after the show's own thumbnail (his reference): the
-contestants queued on the grass, a pot of gold bars, the title in lettering of our own.
+contestants queued on the grass, a pot of gold bars, its wordmark in pixels of our own.
 The first cut was flat shapes on a bare room and he called it "unfinished/pixelated": everything is now drawn
 three times the size and shrunk (soft edges), shaded with a light side and a dark side, and grained like the
 boss sprites; the room is furnished, the couch has cushions, and he is big, filled and lit by the screen.
@@ -56,30 +56,42 @@ def grain(img, amount=0.5, y0=0, x0=0):
     h, w = img.shape[:2]
     return img * (1 + amount * (0.2 * _HATCH[y0:y0 + h, x0:x0 + w] + 0.3 * _SPECK[y0:y0 + h, x0:x0 + w]))[..., None]
 
-# ---- lettering of our own ----
-FONT = {
-    "G": ("01110", "10001", "10000", "10111", "10001", "10001", "01110"),
-    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
-    "M": ("10001", "11011", "10101", "10101", "10001", "10001", "10001"),
-    "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
-    "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+# ---- the show's wordmark, in pixels of our own ----
+# The real one is all white: GIELINOR small between two bars, GAMES heavy under it, a bar under that. A cell holds
+# one ink on the panel's dark, so it is drawn white on a dark board, every stroke on the half-cell grid
+# (2.5 x 5 pixels: the quadrant glyphs draw those exactly).
+BIG = {
+    "G": ("01110", "10001", "10000", "10111", "10001", "01110"),
+    "A": ("01110", "10001", "10001", "11111", "10001", "10001"),
+    "M": ("10001", "11011", "10101", "10001", "10001", "10001"),
+    "E": ("11111", "10000", "11110", "10000", "10000", "11111"),
+    "S": ("01111", "10000", "01110", "00001", "00001", "11110"),
 }
-NARROW = {
-    "G": ("0111", "1000", "1000", "1011", "1001", "0111"),
-    "I": ("1110", "0100", "0100", "0100", "0100", "1110"),
-    "E": ("1111", "1000", "1110", "1000", "1000", "1111"),
-    "L": ("1000", "1000", "1000", "1000", "1000", "1111"),
-    "N": ("1001", "1101", "1101", "1011", "1011", "1001"),
-    "O": ("0110", "1001", "1001", "1001", "1001", "0110"),
-    "R": ("1110", "1001", "1001", "1110", "1010", "1001"),
+SMALL = {
+    "G": ("111", "100", "101", "101", "111"),
+    "I": ("1", "1", "1", "1", "1"),
+    "E": ("111", "100", "110", "100", "111"),
+    "L": ("100", "100", "100", "100", "111"),
+    "N": ("1001", "1101", "1011", "1001", "1001"),
+    "O": ("111", "101", "101", "101", "111"),
+    "R": ("110", "101", "110", "101", "101"),
+    "A": ("010", "101", "111", "101", "101"),
+    "M": ("10001", "11011", "10101", "10001", "10001"),
+    "S": ("111", "100", "111", "001", "111"),
 }
+WHITE, BOARD = (250, 250, 255), np.array((22.0, 26, 40))
 
-def word(text, lw, lh, gap, font=FONT):
-    out = np.zeros((lh, len(text) * (lw + gap) - gap))
-    for i, ch in enumerate(text):
-        g = np.array([[int(c) for c in row] for row in font[ch]], np.uint8) * 255
-        out[:, i * (lw + gap):i * (lw + gap) + lw] = arr(Image.fromarray(g).resize((lw, lh), Image.NEAREST)) / 255
-    return out
+def word(text, font, px, py, lead=0.0):
+    """text as a mask. px, py: one font pixel in screen pixels (2.5 is half a cell); lead: empty pixels before
+    it. Built at twice the size and halved, so an edge on a half pixel is exact."""
+    parts = []
+    for ch in text:
+        g = np.array([[int(c) for c in row] for row in font[ch]], float)
+        parts += [g, np.zeros((g.shape[0], 1))]
+    big = np.kron(np.concatenate(parts[:-1], 1), np.ones((int(py * 2), int(px * 2))))
+    big = np.pad(big, ((0, 0), (int(lead * 2), 0)))
+    if big.shape[1] % 2: big = np.pad(big, ((0, 0), (0, 1)))
+    return big.reshape(big.shape[0] // 2, 2, big.shape[1] // 2, 2).mean((1, 3))
 
 def put(cv, m, x, y, colour, a=1.0):
     h, w = m.shape
@@ -265,8 +277,9 @@ def ch_fish(f):
 
 def ch_gg(f):
     out = show(SW, SH, f, 1.0, 0.5)
-    put(out, np.ones((8, 52)), 100, 4, (36, 104, 220)); put(out, np.ones((2, 44)), 104, 7, (236, 240, 250))    # its title, top right
-    put(out, word("GAMES", 8, 12, 2), 100, 15, (250, 250, 255))
+    out[0:40, 95:SW] = BOARD                                                    # the show's mark in the corner: GAMES and its bar
+    put(out, word("GAMES", SMALL, 2.5, 5), 100, 5, WHITE)
+    put(out, np.ones((5, 55)), 100, 35, WHITE)
     return out
 
 CHANNELS = {"static": ch_static, "bars": ch_bars, "chart": ch_chart, "fish": ch_fish, "gg": ch_gg}
@@ -278,14 +291,18 @@ def on_air(f):
     return name, f - since
 
 def tv_title(screen, u):
-    """The show's title card, on the television. A cell holds one ink on the panel's dark, so the letters are
-    bright on a dark board; GIELINOR's strokes are half a cell wide (the quadrant glyphs draw those exactly)
-    and each letter is two cells with a cell between, GAMES sits on the half-cell grid. screen: the screen's
-    own pixels, whose corner is on a cell corner."""
-    a1, a2 = sm(0.0, 0.14, u), sm(0.24, 0.36, u)
-    screen[:] = screen * (1 - 0.95 * sm(0.0, 0.1, u)) + np.array((22.0, 26, 40)) * 0.95 * sm(0.0, 0.1, u)
-    if a1 > 0: put(screen, word("GIELINOR", 10, 30, 5, NARROW), 20, 5 - 10 * round(2 * (1 - a1)), (176, 210, 255), a1)
-    if a2 > 0: put(screen, word("GAMES", 25, 35, 5), 5, 45, (255, 226, 130), a2)
+    """The show's wordmark as the title card, on the television (Andrew: "can you use the actual gielinor games
+    logo"; the first card was lettering of our own in pale blue and gold). Laid out as the real one: GIELINOR
+    between two bars, GAMES across the width, a bar under it, all white. screen: the screen's own pixels, whose
+    corner is on a cell corner."""
+    a1, a2, a3 = sm(0.0, 0.14, u), sm(0.24, 0.36, u), sm(0.34, 0.5, u)
+    screen[:] = screen * (1 - 0.95 * sm(0.0, 0.1, u)) + BOARD * 0.95 * sm(0.0, 0.1, u)
+    if a1 > 0:
+        dy = -10 * round(2 * (1 - a1))                                          # the top line drops in, a row at a time
+        put(screen, word("GIELINOR", SMALL, 2.5, 5, lead=2.5), 40, 5 + dy, WHITE, a1)
+        for x in (5, 120): put(screen, np.ones((15, 30)), x, 10 + dy, WHITE, a1)
+    if a2 > 0: put(screen, word("GAMES", BIG, 5, 5), 5, 35, WHITE, a2)
+    if a3 > 0: put(screen, np.ones((10, 5 * round(29 * a3))), 5, 70, WHITE)     # its bar is drawn in from the left, a cell at a time
 
 # ---- the room ----
 def room():
