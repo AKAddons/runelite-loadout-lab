@@ -9,7 +9,9 @@ boss sprites; the room is furnished, the couch has cushions, and he is big, fill
 There was a cut to a full-frame title card ("the zoom into the gielionr games is unnecessary"): the camera now
 stays behind the couch and the title comes up on the television itself.
 The show's host was a small figure at the far end of the queue, behind where the mascot jumps; Andrew wanted
-"his face more prominent": he is now a bust the height of the screen, on its left (the thumbnail, turned round)."""
+"his face more prominent": he is now a bust the height of the screen, on its left (the thumbnail, turned round).
+Paper squares fell through the party; Andrew: "no confetti". The party is him, the sparkles off his landings
+and the thrown remote."""
 from hires_kit import *
 from hires_batch2c import sm
 from hires_theme import logo, outline
@@ -341,8 +343,6 @@ def flask_couch():
     flips = [s for s, _ in GUIDE[1:]]
     burst = [(math.cos(i * GOLDEN_ANGLE), math.sin(i * GOLDEN_ANGLE), 12 + 7 * math.sqrt(i)) for i in range(1, 15)]
     bubbles = Motes(4331, 10, lambda r: (bw * (0.2 + 0.6 * r.rand()), bh * 0.95, 6 * (r.rand() - 0.5), -bh * (0.4 + 0.5 * r.rand()), 0))
-    cr = np.random.RandomState(4351)
-    paper = [(cr.rand() * W, cr.rand(), 0.5 + cr.rand(), [(240, 70, 110), (250, 214, 90), (90, 200, 240), (120, 220, 130), (250, 250, 250)][cr.randint(5)]) for _ in range(26)]
 
     def guy(cv, t, rise, level, tone, lean=0.0, squash=0.0, capfly=0.0, light=None):
         """rise: how much of him shows over the couch. tone: 0 flat and grey, 1 lit up."""
@@ -413,9 +413,6 @@ def flask_couch():
             hop = abs(math.sin(math.pi * q))
             lean = 6 * math.sin(2 * math.pi * u * 2)
             fly = 40 * math.sin(math.pi * min(1.0, u * 3)) if u < 1 / 3 else 7 * hop
-            for px, ph, sp, c in paper:                                         # paper coming down behind him
-                yy_ = ((ph + sp * u * 1.2) % 1.0) * (COUCH + 10) - 10
-                block(cv, px + 5 * math.sin(2 * math.pi * (ph + u * 2)), yy_, 5, 5, c)
             x, y, rim = guy(cv, t, 96 + 44 * hop, 0.97, 1.0, lean, 8 * (1 - hop) ** 4 - 4 * hop, fly, light=avg)
             for sx in (-1, 1):                                                  # both arms up
                 sh_ = (SEAT + sx * 36 + lean * 0.4, y + bh * 0.42)
