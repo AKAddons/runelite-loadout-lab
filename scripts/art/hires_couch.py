@@ -7,7 +7,9 @@ The first cut was flat shapes on a bare room and he called it "unfinished/pixela
 three times the size and shrunk (soft edges), shaded with a light side and a dark side, and grained like the
 boss sprites; the room is furnished, the couch has cushions, and he is big, filled and lit by the screen.
 There was a cut to a full-frame title card ("the zoom into the gielionr games is unnecessary"): the camera now
-stays behind the couch and the title comes up on the television itself."""
+stays behind the couch and the title comes up on the television itself.
+The show's host was a small figure at the far end of the queue, behind where the mascot jumps; Andrew wanted
+"his face more prominent": he is now a bust the height of the screen, on its left (the thumbnail, turned round)."""
 from hires_kit import *
 from hires_batch2c import sm
 from hires_theme import logo, outline
@@ -141,8 +143,37 @@ def pot(d, x, y, s):
     d.rectangle((x - 0.95 * s, y + 0.5 * s, x + 0.95 * s, y + 0.66 * s), fill=(170, 138, 62))
     d.rectangle((x - 0.95 * s, y + 0.5 * s, x - 0.3 * s, y + 0.66 * s), fill=(214, 180, 86))
 
+HOST_HAIR, HOST_SKIN, HOST_SHIRT = (250, 206, 56), (240, 196, 164), (170, 170, 182)
+QUEUE = [(70, 98, 20), (88, 89, 16), (103, 81, 13), (115, 75, 11), (125, 70, 9)]       # behind the host: middle, feet, size
+
+def host(d, k=1.0):
+    """The show's host at the head of the queue, as on its thumbnail: a bust that fills the screen's height,
+    a blond mohawk, eyes like slits, a moustache hanging in two tails over a laced grey shirt. Andrew asked for
+    his face "more prominent": he was a small figure before, and stood where the mascot jumps. Drawn for a
+    155 x 85 screen (k = 1) whose corner is on a cell corner, and every edge that parts two colours lies on a
+    cell edge (5 x 10): a cell holds one ink, so an edge inside a cell turns both colours to mud. The eyes are
+    the top half of a row of cells, each tail of the moustache is a column of them. His face and hair are flat,
+    with no shadow side: a shaded fill comes out as a half-filled glyph, which reads as grey grain on a face."""
+    P = lambda *pts: [(x * k, y * k) for x, y in pts]
+    R = lambda x0, y0, x1, y1: P((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+    d.polygon(P((0, 70), (15, 60), (45, 60), (60, 70), (65, 86), (0, 86)), fill=HOST_SHIRT)
+    d.polygon(P((35, 60), (45, 60), (60, 70), (65, 86), (35, 86)), fill=shade(HOST_SHIRT, 0.7))
+    d.polygon(R(25, 60, 35, 86), fill=(34, 30, 36))                             # the lacing: red crosses down the front
+    for y in (60, 70, 80):
+        d.line(P((26, y + 1), (34, y + 9)), fill=(224, 52, 46), width=2.6 * k)
+        d.line(P((34, y + 1), (26, y + 9)), fill=(224, 52, 46), width=2.6 * k)
+    d.polygon(P((10, 28), (15, 20), (45, 20), (50, 28), (50, 44), (42, 60), (18, 60), (10, 44)), fill=HOST_SKIN)
+    for x in (15, 35): d.polygon(R(x, 30, x + 10, 35), fill=(26, 20, 22))       # the eyes
+    d.polygon(R(25, 50, 35, 60), fill=shade(HOST_SKIN, 0.5))                    # his chin, in the moustache's shadow
+    d.polygon(R(20, 40, 40, 50), fill=HOST_HAIR)                                # the moustache, and its two tails
+    d.polygon(P((20, 48), (25, 48), (25, 70), (22.5, 79), (20, 70)), fill=HOST_HAIR)
+    d.polygon(P((35, 48), (40, 48), (40, 70), (37.5, 79), (35, 70)), fill=HOST_HAIR)
+    d.polygon(P((25, 21), (25, 5), (28, 0), (32, 0), (35, 5), (35, 21)), fill=HOST_HAIR)   # the mohawk
+
 def show(w, h, f, cheer=1.0, hz=0.56):
-    """the show's opening shot, laid out after its thumbnail: sky, a tree line, the queue on the path, the pot"""
+    """The show's opening shot, after its thumbnail but turned round: sky, a tree line, the queue on the path
+    with the host at its head, the pot. The host is on the left, where the mascot does not jump in front."""
+    k = w / 155
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
     hy = h * hz; u = h - hy
     sky = ramp([(84, 148, 236), (136, 190, 246), (200, 228, 250)], np.clip(yy / hy, 0, 1))
@@ -158,15 +189,14 @@ def show(w, h, f, cheer=1.0, hz=0.56):
         d.ellipse((x - rr * 1.0, hy - rr * 1.42, x + rr * 0.45, hy - rr * 0.3), fill=(64, 132, 66))
     d.rectangle((0, hy, w, h), fill=(100, 182, 82))
     d.rectangle((0, hy, w, hy + 0.14 * u), fill=(82, 156, 72))
-    d.polygon([(0.33 * w, hy + 0.06 * u), (w, hy + 0.2 * u), (w, h), (0.56 * w, h)], fill=(196, 170, 120))
-    d.polygon([(0.46 * w, hy + 0.2 * u), (w, hy + 0.44 * u), (w, h), (0.7 * w, h)], fill=(214, 190, 142))
-    n = 5                                                                       # five, big: seven small ones turned to noise in the cells
-    for i in range(n - 1, -1, -1):                                              # the queue, back to front
-        k = i / (n - 1)
-        base = h - 0.02 * u - 0.4 * u * k
+    d.polygon([(0.67 * w, hy + 0.06 * u), (0, hy + 0.2 * u), (0, h), (0.44 * w, h)], fill=(196, 170, 120))
+    d.polygon([(0.54 * w, hy + 0.2 * u), (0, hy + 0.44 * u), (0, h), (0.3 * w, h)], fill=(214, 190, 142))
+    for i in range(len(QUEUE) - 1, -1, -1):                                     # the queue, back to front
+        cx, base, s = (v * k for v in QUEUE[i])
         hop = 0.05 * u * max(0.0, math.sin(2 * math.pi * (f / 6 + i * 0.17))) * cheer
-        fig(d, (0.84 - 0.44 * k) * w, base - hop, (0.26 - 0.13 * k) * u, *CAST[i], up=cheer if (i + f // 3) % 2 == 0 else 0.0, ground=base)
-    pot(d, 0.18 * w, hy + 0.36 * u, 0.32 * u)
+        fig(d, cx, base - hop, s, *CAST[i + 1], up=cheer if (i + f // 3) % 2 == 0 else 0.0, ground=base)
+    pot(d, 138 * k, 57 * k, 13 * k)
+    host(d, k)                                                                  # he stands still: a face that bobs shimmers in the cells
     return d.done()
 
 # ---- what is on ----
@@ -233,8 +263,8 @@ def ch_fish(f):
 
 def ch_gg(f):
     out = show(SW, SH, f, 1.0, 0.5)
-    put(out, np.ones((8, 52)), 5, 4, (36, 104, 220)); put(out, np.ones((2, 44)), 9, 7, (236, 240, 250))    # its title, top left
-    put(out, word("GAMES", 8, 12, 2), 5, 15, (250, 250, 255))
+    put(out, np.ones((8, 52)), 100, 4, (36, 104, 220)); put(out, np.ones((2, 44)), 104, 7, (236, 240, 250))    # its title, top right
+    put(out, word("GAMES", 8, 12, 2), 100, 15, (250, 250, 255))
     return out
 
 CHANNELS = {"static": ch_static, "bars": ch_bars, "chart": ch_chart, "fish": ch_fish, "gg": ch_gg}
