@@ -510,7 +510,7 @@ static Map incoming(Taken incoming) {
     }
     return map("dps", incoming.tot, "unprayedDps", incoming.unprayed,
         "protectSprite", incoming.protectPrayer == null ? -1 : prayerSprite("" + incoming.protectPrayer),
-        "protectPrayer", incoming.protectPrayer, "prayerLow", incoming.low, "fullyModeled", incoming.fullyModeled,
+        "protectPrayer", incoming.protectPrayer, "prayerLow", incoming.low, "protectOff", incoming.off, "fullyModeled", incoming.fullyModeled,
         "coverage", incoming.coverage, "unmodeled", new ArrayList<>(incoming.gaps),
         "overrideNote", incoming.overrideNote, "threats", threats);
 }

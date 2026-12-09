@@ -58,6 +58,9 @@ public static class Taken {
     // With no prayer to run: the one that would help but sits above
     // the player's Prayer level, or null.
     public String low;
+    // The player picked no protection prayer (the damage-taken line's
+    // menu): low then names the prayer that is off, not one out of reach.
+    public boolean off;
     public List<StyleThreat> threats;
     // False when any listed style is beyond the stat-sheet model.
     public boolean fullyModeled;
@@ -168,7 +171,7 @@ static class Prepared {
     // The beam's constants: the request's mob at the levels its prayer defends with.
     static Prepared of(Req r) {
         int[] dm = PrayerBonuses.defending(r.style, r.prayers.nameFor(r.style), r.levels.defence, r.levels.magic);
-        return new Prepared(r.monster, BossOverrides.overridesFor(r.monster), dm[0], dm[1], r.afire, r.levels.prayer);
+        return new Prepared(r.monster, BossOverrides.overridesFor(r.monster), dm[0], dm[1], r.afire, r.noProtect ? -1 : r.levels.prayer);
     }
 
     // The player's Prayer level, and the first protection prayer that
@@ -657,7 +660,8 @@ public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, in
     return calculate(monster, kit, defenceLevel, ml, afire, 99);
 }
 
-// prayer: the player's Prayer level - no protection prayer above it is assumed.
+// prayer: the player's Prayer level - no protection prayer above it is
+// assumed; below zero is the pick of none (Andrew 2026-12-09).
 public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, int afire, int prayer) {
     // Bracelet of ethereum (charged): revenants deal NO damage while it
     // is worn - an absolute rule that outranks every other model.
@@ -668,6 +672,7 @@ public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, in
     Prepared model = new Prepared(monster, BossOverrides.overridesFor(monster), defenceLevel, ml, afire, prayer);
     Taken taken = model.result(kit);
     if (taken.protectPrayer == null) taken.low = model.low;
+    taken.off = prayer < 0;
     return taken;
 }
 

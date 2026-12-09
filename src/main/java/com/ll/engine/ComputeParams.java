@@ -17,6 +17,8 @@ public int riskBudgetGp = Req.RISK_GP;
 public boolean antifirePotion;
 // antifireMode as is: 0 none, 1 antifire, 2 super antifire.
 public int afire;
+// The damage-taken line's pick: no protection prayer.
+public boolean noProtect;
 // The combat achievement task's rules plus the player's requirements
 // (ISS-01M5XC7XYMMEN3Q4QC6CGZFVPK); null = none.
 public Rules setRules;

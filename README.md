@@ -25,7 +25,8 @@ Rune Nexus Group's short shows the plugin in use:
   gear is, with gold borders on slots where you already own best-in-slot
   (stat-identical analogs count) and the gp cost of the pieces you lack.
 - **Worn view**: compare the gear you have equipped with your best owned
-  set. Hide its button in the plugin's Controls settings if you prefer.
+  set. On another style's tab it puts on the switches you carry. Hide
+  its button in the plugin's Controls settings if you prefer.
 - **What to bring**: the prayer and boost the numbers assume (icons), the
   spell to autocast, the special-attack weapon to weave, and what to PRAY
   against the boss - including bosses whose attacks partially pierce
@@ -34,7 +35,8 @@ Rune Nexus Group's short shows the plugin in use:
 - **Incoming damage**: how hard the boss hits YOU in that set, with
   curated per-boss attack data (GWD, Zulrah, Vorkath, Cerberus, the
   wilderness ring, and more). A protection prayer is assumed only from
-  the Prayer level that unlocks it.
+  the Prayer level that unlocks it; click the damage-taken line to turn
+  it off.
 - **Boss mechanics, priced into the math**: the Sire's vents and their
   demonbane one-shots, Kalphite Queen's prayer-piercing Verac's, the
   Inferno nibblers' barrage lock, Salarin's flat Strikes, the ToA

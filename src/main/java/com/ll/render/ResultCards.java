@@ -609,29 +609,31 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     // pushed to the right.
     JPanel vr = darker(new BorderLayout());
     vr.setBorder(createEmptyBorder(4, 2, 2, 2));
-    // Taller when the percent stacks over "of BiS" beside three buttons.
-    vr.setMaximumSize(new Dimension(Integer.MAX_VALUE, flag(node, "worn") ? 40 : 32));
-    JPanel sides = darker(midFlow(6, 0));
-    boolean worn = !bis && flag(pp, "viewingWorn") && flag(node, "worn");
-    if (flag(node, "worn")) sides.add(viewSide("Worn", worn, "The gear you have on right now", () -> view(true, false)));
-    sides.add(viewSide("Yours", !bis && !worn, "Your best owned set", () -> view(false, false)));
-    sides.add(viewSide("BiS", bis, text("the.game"), () -> view(false, true)));
-    vr.add(sides, WEST);
+    vr.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+    // Three view buttons fill the row (Andrew 2026-12-09: the percent was
+    // cut off): they sit closer and slimmer, centred, and the percent takes
+    // the line below.
+    boolean three = flag(node, "worn");
+    int pad = three ? 8 : 12;
+    JPanel sides = darker(midFlow(three ? 2 : 6, 0));
+    boolean worn = !bis && flag(pp, "viewingWorn") && three;
+    if (three) sides.add(viewSide("Worn", worn, text("worn.tip"), pad, () -> view(true, false)));
+    sides.add(viewSide("Yours", !bis && !worn, "Your best owned set", pad, () -> view(false, false)));
+    sides.add(viewSide("BiS", bis, text("the.game"), pad, () -> view(false, true)));
+    vr.add(sides, three ? CENTER : WEST);
+    card.add(vr);
     Map yoursNode = map(node, "yours");
     Map bisNode = map(node, "bis");
     if (yoursNode != null && bisNode != null) {
         double mine = num(node, "tabDps");
         double ceiling = num(node, "bisTabDps");
         if (ceiling > 0) {
-            String pct = format(text("bis"), min(100.0, 100.0 * mine / ceiling));
-            // Three view buttons leave no room on one line: the percent over "of BiS".
-            if (flag(node, "worn")) pct = "<html><center>" + pct.replaceFirst(" ", "<br>") + "</center></html>";
-            JLabel gap = small(pct, MID);
+            JLabel gap = small(format(text("bis"), min(100.0, 100.0 * mine / ceiling)), MID);
             tt(gap, text("gap.tip"));
-            vr.add(gap, EAST);
+            if (three) card.add(centre(gap));
+            else vr.add(gap, EAST);
         }
     }
-    card.add(vr);
     List<Map> bench = list(shown, "bench");
     List<Map> runes = list(shown, "runes");
     List<Map> ur = list(mob, "utilityRunes");
@@ -948,15 +950,15 @@ void view(boolean worn, boolean bis) {
 
 // One side of the classic view swap: the active side wears a bright
 // accent edge and white text, the other a quiet outline.
-static JLabel viewSide(String text, boolean selected, String tooltip, Runnable onClick) {
+static JLabel viewSide(String text, boolean selected, String tooltip, int pad, Runnable onClick) {
     JLabel side = label(text, selected ? Color.WHITE : new Color(0x969696));
     side.setFont(side.getFont().deriveFont(Font.BOLD, 14f));
-    side.setBorder(new RoundedBorder(selected ? ACCENT : MEDIUM_GRAY_COLOR, 5, 12));
+    side.setBorder(new RoundedBorder(selected ? ACCENT : MEDIUM_GRAY_COLOR, 5, pad));
     tt(side, tooltip);
     onClick(side, () -> {
         // Instant feedback; the arriving page confirms.
         side.setForeground(Color.WHITE);
-        side.setBorder(new RoundedBorder(ACCENT, 5, 12));
+        side.setBorder(new RoundedBorder(ACCENT, 5, pad));
         side.repaint();
         onClick.run();
     });
@@ -1107,6 +1109,15 @@ JPopupMenu prayerMenu(String tab) {
         });
 }
 
+// The protection prayer's picker, opened from the damage-taken line.
+JPopupMenu protectMenu() {
+    boolean off = flag(pp, "noProtect");
+    var menu = new JPopupMenu();
+    menu.add(check("Detect best", !off, () -> commands.set("noProtect", false)));
+    menu.add(check("None (no protection prayer)", off, () -> commands.set("noProtect", true)));
+    return menu;
+}
+
 // The boost picker popup - the SAME game-tab grid as the prayer
 // book (field ask 2026-08-20: one interface, the prayer one wins),
 // with potion icons for cells. Item images load ASYNC - the icon gets
@@ -1226,7 +1237,7 @@ static String[] dtpsLine(Map incoming) {
     double dps = num(incoming, "dps");
     String low = str(incoming, "prayerLow");
     String tip = format(text("dtps.tip"), str(incoming, "protectPrayer") != null ? "Pray " + str(incoming, "protectPrayer")
-        : low == null ? "No protection prayer helps" : format(text("dtps.low"), low), dps, num(incoming, "unprayedDps"));
+        : low == null ? "No protection prayer helps" : format(flag(incoming, "protectOff") ? text("dtps.off") : text("dtps.low"), low), dps, num(incoming, "unprayedDps"));
     if (!"partial".equals(coverage)) return new String[]{format("~%.1f", dps), tip};
     List<String> missing = new ArrayList<>();
     for (Object style : list2(incoming, "unmodeled")) missing.add("" + style);
@@ -1942,7 +1953,12 @@ JPanel side(Map card, boolean bis, double td2,
         String[] line = dtpsLine(incoming);
         // The protect prayer's own sprite IS the pray call (classic).
         int protectSprite = "none".equals(str(incoming, "coverage")) ? -1 : id(incoming, "protectSprite");
-        sc.add(statIconLine(line[0], line[1] + perKill(kill, num(incoming, "dps")), TEXT, protectSprite));
+        JLabel dl = statIconLine(line[0], line[1] + perKill(kill, num(incoming, "dps")) + text("dtps.pick"), TEXT, protectSprite);
+        // The line is the protection prayer's picker (Andrew 2026-12-09);
+        // a pick of none wears the offensive one's crossed-out prayer book.
+        if (flag(pp, "noProtect")) onSprite(SpriteID.TAB_PRAYER, img -> dl.setIcon(crossedOut(img, 14)));
+        onClick(dl, () -> show(protectMenu(), dl));
+        sc.add(dl);
         // The defensive mode's DPS cost, terse for the ~12-character
         // column; the full trade rides the tooltip.
         Map trade = map(card, "modeTrade");

@@ -208,6 +208,8 @@ public static class Pick {
     // gear under the same assumptions; and that score (null = no worn card).
     public Req req;
     public Result worn;
+    // What the Worn card put on out of the inventory (a switch tab's set).
+    public List<Gear> switches = List.of();
     public Function<Kit, Taken> takenBy;
 
     // The Worn view's styles: only those the worn gear has a result in,
@@ -220,12 +222,16 @@ public static class Pick {
     }
 
     // The Worn side as a card source: the worn set alone - no swaps,
-    // spec, bench or strips - with the BiS set and spec kept, and what
+    // spec or strips, its bench only a switch tab's carried pieces -
+    // with the BiS set and spec kept, and what
     // the boss does back to the worn set (its healing feeds the kill time).
     public Pick wornView() {
         Pick view = new Pick(List.of(worn), overall, null, gs, boostLabel, gbl,
-            takenBy == null ? null : takenBy.apply(worn.kit), null, null, null, true, true);
+            takenBy == null ? null : takenBy.apply(worn.kit), null, switches, null, true, true);
         view.worn = worn;
+        // A switch tab's Inventory row is what was put on out of the inventory.
+        view.swapNotes = new HashMap<>();
+        for (Gear item : switches) view.swapNotes.put(item.id, text("worn.switch"));
         view.hd = worn.hd;
         return view;
     }
@@ -265,6 +271,39 @@ final Optimizer optimizer = new Optimizer();
 public Result wornResult(Pick pick, Kit kit) {
     if (pick == null || pick.req == null || kit == null) return null;
     return new Optimizer().wear(data, pick.req, kit);
+}
+
+// The Worn card for one style. On the worn weapon's own tab it is what
+// is equipped; on a tab that weapon cannot attack in it is the switch
+// (Andrew 2026-12-09: "Switches on other tabs"): each carried weapon for
+// the style in turn over the worn gear, then the carried piece with the
+// biggest gain until none helps, and the best of those sets.
+public void wear(Pick pick, Kit kit, List<Gear> carried) {
+    if (pick == null) return;
+    Result best = wornResult(pick, kit);
+    pick.switches = new ArrayList<>();
+    if (best == null && kit != null && pick.req != null) {
+        var scorer = new Optimizer();
+        for (Gear weapon : carried) {
+            if (!weapon.isWeaponFor(pick.req.style)) continue;
+            Result set = scorer.wear(data, pick.req, withSwap(kit, weapon));
+            for (boolean better = set != null; better;) {
+                better = false;
+                Kit from = set.kit;
+                for (Gear swap : carried) {
+                    Kit trial = swap.slot == WEAPON ? null : withSwap(from, swap);
+                    Result tried = trial == null ? null : scorer.wear(data, pick.req, trial);
+                    if (tried != null && tried.net > set.net + EPS) {
+                        set = tried;
+                        better = true;
+                    }
+                }
+            }
+            if (set != null && (best == null || set.net > best.net)) best = set;
+        }
+        if (best != null) for (Gear item : best.kit.items()) if (kit.get(item.slot) != item) pick.switches.add(item);
+    }
+    pick.worn = best;
 }
 
 // Stamp the Yours set's beaten slots on a fresh result.
@@ -510,7 +549,7 @@ static String optimizeKey(Mob mob, Style style, boolean game, Context ctx) {
 static String ctxKey(Context ctx) {
     return ctx.collectionFingerprint + "|" + Objects.hashCode(ctx.eff.ah) + "|" + ctx.p.f2pOnly + "|" + ctx.p.onTask
         + "|" + ctx.lock + "|" + ctx.unl.key() + "|" + ctx.p.maxTr
-        + "|" + ctx.riskBudget + "|" + ctx.p.antifirePotion + "|" + ctx.p.afire + "|" + ctx.p.setRules + "|" + ctx.p.sunfireRunes + "|" + ctx.p.multiView + "|" + ctx.p.multiStack + "|" + ctx.p.deathCharge
+        + "|" + ctx.riskBudget + "|" + ctx.p.antifirePotion + "|" + ctx.p.afire + ctx.p.noProtect + "|" + ctx.p.setRules + "|" + ctx.p.sunfireRunes + "|" + ctx.p.multiView + "|" + ctx.p.multiStack + "|" + ctx.p.deathCharge
         + "|" + ctx.p.specWeapon + "|" + ctx.p.wild + "|" + ctx.boostPicks + "|" + ctx.prays
         + "|" + ctx.p.upgradeBudgetGp + "|" + ctx.protectOnly.hashCode()
         // Levels participate in the key so a boost/level-up invalidates.
@@ -1354,7 +1393,7 @@ List<Gear> protect(Context ctx, Req request,
 // owned/game call sites in both compute paths share it.
 static Taken inc(Mob mob, Kit worn, Context ctx, Style style) {
     int[] dm = defending(style, prayerLabelFor(ctx, style, ctx.real, ctx.unl), ctx.real.defence, ctx.real.magic);
-    return worn == null ? null : Incoming.calculate(mob, worn, dm[0], dm[1], ctx.p.afire, ctx.real.prayer);
+    return worn == null ? null : Incoming.calculate(mob, worn, dm[0], dm[1], ctx.p.afire, ctx.p.noProtect ? -1 : ctx.real.prayer);
 }
 
 // The fight's swap gear beside the set: on Yours the first one you own or sim,
@@ -3607,7 +3646,7 @@ Req request(Context ctx, Mob mob, Style style,
         null, budgetGp, mode, true, ctx.p.onTask, ctx.eff, requirements, limit)
         .withExcludedItems(excludedFor(ctx, style, mob)) .withSpellbookLock(ctx.lock)
         .withMaxTr(ctx.p.maxTr).withRiskBudgetGp(ctx.riskBudget)
-        .withAntifirePotion(ctx.p.antifirePotion).withAfire(ctx.p.afire)
+        .withAntifirePotion(ctx.p.antifirePotion).withAfire(ctx.p.afire).withNoProtect(ctx.p.noProtect)
         .withSunfireRunes(ctx.p.sunfireRunes) .withDeathCharge(ctx.p.deathCharge)
         .withWild(ctx.p.wild) .withProtectOnlyItems(ctx.protectOnly).withSetRules(ctx.p.setRules);
 }

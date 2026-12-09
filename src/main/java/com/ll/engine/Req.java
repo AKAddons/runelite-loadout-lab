@@ -72,6 +72,9 @@ boolean antifirePotion;
 // curated dragonfire layers read it (Vorkath, ISS-01M5WVMVD4MZMWC7GRQDV3AFSY).
 @With
 int afire;
+// The player picked no protection prayer: damage taken prays nothing away.
+@With
+boolean noProtect;
 // Rules the set must keep - a combat achievement's or the player's own
 // (ISS-01M5XA7NVZYGVR3EVTM05XHXKP); null = none.
 @With

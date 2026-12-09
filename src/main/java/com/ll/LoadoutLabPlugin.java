@@ -1346,8 +1346,10 @@ class Staging {
     public Owned owned;
     int fingerprint;
     Prayers unl;
-    // What you have on right now, for the Worn card.
+    // What you have on right now, for the Worn card, and the gear you
+    // carry (inventory and quiver): its switches on the other styles' tabs.
     Kit worn;
+    List<Gear> carried = new ArrayList<>();
 
     Staging(ComputeParams p) {
         if (client.getGameState() == GameState.LOGGED_IN) snapshotProfileIfNeeded();
@@ -1375,17 +1377,24 @@ class Staging {
         owned = new Owned(mergedOwned, ledger.bankKnown(), ah);
         fingerprint = data.chargeFreeFingerprint(mergedOwned);
         unl = prayerUnlocks != null ? prayerUnlocks : Prayers.ALL;
-        if (config.showWornButton()) worn = Optimizer.worn(data, ledger.snapshot(EQUIPMENT).keySet(), ledger.snapshot(QUIVER).keySet());
+        if (config.showWornButton()) {
+            worn = Optimizer.worn(data, ledger.snapshot(EQUIPMENT).keySet(), ledger.snapshot(QUIVER).keySet());
+            for (var source : new Source[]{INVENTORY, QUIVER}) for (int id : ledger.snapshot(source).keySet()) {
+                Gear item = data.getGear(id);
+                if (item != null) carried.add(item);
+            }
+        }
     }
 }
 
-// Score the equipped set on every card (cheap: one calc per style, off
-// the optimizer cache, so an equipment swap never re-runs the search -
-// the ledger's debounced refresh re-delivers cached picks to here).
-void wear(Collection<Map<Style, Service.Pick>> perMob, Kit worn) {
+// Score the equipped set on every card (cheap: one calc per style, a
+// few per carried piece on a switch tab, off the optimizer cache, so an
+// equipment swap never re-runs the search - the ledger's debounced
+// refresh re-delivers cached picks to here).
+void wear(Collection<Map<Style, Service.Pick>> perMob, Staging on) {
     for (var picks : perMob) for (var pick : picks.values()) {
         try {
-            pick.worn = optimizerService.wornResult(pick, worn);
+            optimizerService.wear(pick, on.worn, on.carried);
         } catch (RuntimeException ex) {
             pick.worn = null;
             log.warn("worn card failed", ex);
@@ -1407,7 +1416,7 @@ void computeRoster(List<Mob> mobs, ComputeParams p, Runnable od) {
         }
         optimizerService.bestPerStyleAcross(mobs, s.real, s.live, s.unl, s.profile, s.owned, s.fingerprint, p,
             excludedByStyle(-1), withMaxCape(p, dreams.snapshot()), perMobExclusions(mobs),
-            perMobSims(mobs), pbm, spellOf, sbm, protectOnly.snapshot(), roster -> { wear(roster.pm, s.worn); invokeLater(() -> {
+            perMobSims(mobs), pbm, spellOf, sbm, protectOnly.snapshot(), roster -> { wear(roster.pm, s); invokeLater(() -> {
                 // EDT-only page assembly: it reads the ledger, profile
                 // and config stores the client thread writes (deadlock
                 // report 2026-08-12 - the callback thread had been
@@ -1432,7 +1441,7 @@ void compute(Mob monster, ComputeParams p, Runnable od) {
         optimizerService.bestPerStyle(monster, s.real, s.live, s.unl, s.profile, s.owned, s.fingerprint, p,
             excludedByStyle(monster.id), withMaxCape(p, dreamsWithMobSims(monster)),
             pinnedByStyle(monster, monster.id, p.onTask), resolvedPinnedSpell(monster.id),
-            mp.pinnedSpec(monster.id), protectOnly.snapshot(), results -> { wear(List.of(results), s.worn); invokeLater(() -> {
+            mp.pinnedSpec(monster.id), protectOnly.snapshot(), results -> { wear(List.of(results), s); invokeLater(() -> {
                 Engine engine = cmd;
                 if (engine != null) {
                     engine.onResults(monster, results);

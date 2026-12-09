@@ -29,6 +29,8 @@ book.swapinto	Lunar home, Spellbook Swap into %s - brings the swap and Vengeance
 book.lunar	Lunar home for Vengeance - brings Vengeance runes
 dtps.tip	%s - takes ~%.1f dps (%.2f unprayed)
 dtps.low	%s is above your Prayer level
+dtps.off	%s is off (your pick)
+dtps.pick	. Click to pick the protection prayer
 ladder.group.tip	Each step swapped into the group's shared set: this mob's own numbers, ranked by the group's HP-weighted DPS (the group figure is in each tooltip)
 ladder.solo.tip	Each step swapped in alone. Click a step you do not own to sim it for this monster
 ladder.sim.ner	%s - not owned, click to sim it for this %s (the rest of the set re-fits around it). Right-click for how to get it
@@ -107,6 +109,8 @@ sim.item	Sim an item as owned for this mob
 carries.the	 - carries the trip's runes
 bis	%.0f%% of BiS
 the.game	The game-wide best set at your levels
+worn.switch	carried: put on for this style
+worn.tip	The gear you have on right now. On another style's tab: with the switches you carry put on
 thralls.and	Thralls and Death Charge stand down: 
 ship.combat	Ship combat: fought from your boat
 degrade.burn	 degrade or burn charges - click to skip them here

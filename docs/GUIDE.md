@@ -168,6 +168,10 @@ attacks partially pierce prayer.
 A protection prayer is assumed only from the level that unlocks it:
 Protect from Magic at 37, Missiles at 40, Melee at 43. Below that the
 card shows the full damage and says which prayer is out of reach.
+Click the damage-taken line to choose: Detect best, or None to run no
+protection prayer at all. With None the card shows the full damage, the
+line wears a crossed-out prayer book, and Balanced and Tanky pick gear
+for the damage that now lands.
 A boss's minions can count too: at Sarachnis the number is her spawns'
 damage, left alive from the moment she summons them, so magic defence
 lowers it and Tanky picks a different set from Max DPS.

@@ -38,6 +38,7 @@
 		"riskCapped": false,
 		"spellbookSwap": false,
 		"antifireMode": 0,
+		"noProtect": false,
 		"sunfireRunes": false,
 		"multiView": false,
 		"multiStack": 3,

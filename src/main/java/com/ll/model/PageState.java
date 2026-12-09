@@ -72,6 +72,8 @@ String rosterName;
 // <li>antifireMode - 0 = shield required, 1 = regular antifire, 2 =
 // super antifire - the classic tri-state; Detect resolves it at
 // selection time.
+// <li>noProtect - no protection prayer is run (the damage-taken line's
+// pick, Andrew 2026-12-09); off = the best one the Prayer level allows.
 // <li>sunfireRunes - assumed for a fire spell (seeded from ownership
 // at each selection; the card plate overrides).
 // <li>multiView, multiStack - the Multi card (Andrew 2026-10-19): the
@@ -345,6 +347,7 @@ public synchronized ComputeParams computeParams() {
     p.riskBudgetGp = max(0, num("riskBudgetGp") - num("carriedGp"));
     p.antifirePotion = num("antifireMode") == 2;
     p.afire = num("antifireMode");
+    p.noProtect = flag("noProtect");
     // A combat achievement task's rules plus the player's own requirements
     // (ISS-01M5XC7XYMMEN3Q4QC6CGZFVPK).
     Rules taskRules = taskRules();
