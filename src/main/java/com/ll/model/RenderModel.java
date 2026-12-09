@@ -172,7 +172,7 @@ static double healOf(Pick r, boolean bis) {
 // The set's kill-time table vs this mob: the card's hit model, the
 // boss's heal off the set and the sustained spec (Kill).
 static Kill killTime(Pick r, Result shown, int hp, boolean bis) {
-    double[] dist = bis ? r.gameHitDist : r.hd;
+    var dist = bis ? r.gameHitDist : r.hd;
     double spec = bis ? r.gsda : r.sda;
     Kill k = dist != null ? Kill.table(hp, dist, shown.attackSpeed * 0.6, shown.dps, healOf(r, bis), spec, false)
         : Kill.table(hp, shown.accuracy, shown.maxHit, shown.attackSpeed, shown.dps, healOf(r, bis), spec);
@@ -222,7 +222,7 @@ static Map multi(Map<Style, Pick> results,
     for (Pick r : results == null ? List.<Pick>of() : results.values()) if (r != null && r.multiTools != null) tools = r.multiTools;
     if (tools == null) return null;
     Map out = new LinkedHashMap<>();
-    for (MultiTool tool : MultiTool.values()) {
+    for (var tool : MultiTool.values()) {
         Pick r = tools.get(tool.key);
         if (r != null) {
             Map node = styleNode(tool.style, r, rks, owned, sim);
@@ -383,7 +383,7 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
                     "bisMatch", owns && bi != null && !result.beaten.contains(slot)
                         && (bi.id == item.id || statEquivalent(bi, item))));
             }
-            IntFunction<String> lo = LOCATION.get();
+            var lo = LOCATION.get();
             if (lo != null) {
                 // Only FETCH-TRIP storages carry a dot (the classic
                 // rule: at-hand gear stays unmarked).
@@ -453,9 +453,7 @@ static List<Object> labels(List<Gear> items) {
 
 // Analogs count as best-available (any god's d'hide coif).
 static boolean statEquivalent(Gear a, Gear b) {
-    return a.slot == b.slot && a.speed == b.speed && a.twoh == b.twoh
-        && a.category.equals(b.category) && a.offensive.same(b.offensive)
-        && a.defensive.same(b.defensive) && a.bonuses.same(b.bonuses);
+    return a.slot == b.slot && a.category.equals(b.category) && a.same(b);
 }
 
 // Facts for the header assume icons: the label "Piety + Divine
@@ -504,7 +502,7 @@ static Map spec(Pick result, boolean bis) {
 static Map incoming(Taken incoming) {
     if (incoming == null) return null;
     List<Object> threats = new ArrayList<>();
-    for (StyleThreat threat : incoming.threats) {
+    for (var threat : incoming.threats) {
         threats.add(map("style", threat.style, "dps", threat.dps, "maxHit", threat.maxHit,
             "modeled", threat.modeled, "blocked", threat.blocked, "prayerFactor", threat.prayerFactor));
     }

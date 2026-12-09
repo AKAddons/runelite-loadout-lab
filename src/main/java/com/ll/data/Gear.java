@@ -23,7 +23,7 @@ static List<String> NOT_MELEE = new ArrayList<>();
 static List<String> MELEE_STAFF = new ArrayList<>();
 
 static {
-    JsonObject words = obj("gear_words.json");
+    var words = obj("gear_words.json");
     strings(words, "poweredStaff", POWERED);
     strings(words, "meleeDemonbane", MELEE_DEMONBANE);
     strings(words, "rangedWeapon", RANGED_WEAPON);
@@ -89,11 +89,11 @@ public static int markerBit(String marker) {
 // "Inactive" versions (uncharged crystal).
 public static int[] marks(Gear[] items, boolean active) {
     int n = MARKER_LIST.size();
-    int[] m = new int[2 + n / 32];
+    var m = new int[2 + n / 32];
     m[0] = n;
     for (Gear item : items) {
         if (item == null || active && "inactive".equals(item.ver)) continue;
-        int[] im = item.marks;
+        var im = item.marks;
         if (im[0] < n) {
             im = new int[m.length];
             im[0] = n;
@@ -109,10 +109,10 @@ public Gear( int id, String name, String version, Slot slot, String category, in
     boolean standardGear, boolean tradeable, boolean members, Integer estimate, Stats offensive,
     Stats defensive, Stats bonuses, GearRequirements requirements) {
     this.id = id;
-    this.name = name == null ? "" : name;
-    this.version = version == null ? "" : version;
+    this.name = nz(name);
+    this.version = nz(version);
     this.slot = slot;
-    this.category = category == null ? "" : category;
+    this.category = nz(category);
     this.speed = speed;
     this.twoh = twoh;
     this.standardGear = standardGear;
@@ -149,6 +149,12 @@ Gear priced(int price) {
         offensive, defensive, bonuses, requirements);
     copy.weight = weight;
     return copy;
+}
+
+// The same stats in the same hands at the same speed.
+public boolean same(Gear b) {
+    return twoh == b.twoh && speed == b.speed && offensive.same(b.offensive)
+        && defensive.same(b.defensive) && bonuses.same(b.bonuses);
 }
 
 public boolean isWeaponFor(Style style) {

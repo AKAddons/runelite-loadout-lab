@@ -179,4 +179,7 @@ re.bstaff	(air|water|earth|fire|lava|mud|mist|steam|dust|smoke) battlestaff
 re.mystic	mystic (air|water|earth|fire|lava|mud|mist|steam|dust|smoke) staff
 re.req	([a-z_:]+)(>=|<=|>|<)(.*)
 re.drain	[A-Za-z]+:[1-9][0-9]{0,3}
+re.num	-?[0-9]+(\.[0-9]+)?
+re.total	(?i)^(\d+)\s*total.*
+re.pct	[+-]?[0-9.]+%?
 loot.bag	Wilderness: the looting bag stores loot as you fight

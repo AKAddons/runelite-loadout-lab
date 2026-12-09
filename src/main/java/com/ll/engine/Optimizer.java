@@ -97,7 +97,7 @@ public Result wearGodItems(Tables data, Req request, Result result, List<String>
     var pass = new Pass(data, request);
     Result current = result;
     for (String god : gods) {
-        Set<String> before = coveredGods(current.kit);
+        var before = coveredGods(current.kit);
         if (before.contains(god)) continue;
         before.retainAll(gods);
         List<Gear> options = keep(data.gearItems, item ->
@@ -115,7 +115,7 @@ public Result wearGodItems(Tables data, Req request, Result result, List<String>
                 continue;
             }
             Kit trial = current.kit.with(slot, item);
-            Set<String> after = coveredGods(trial);
+            var after = coveredGods(trial);
             if (!after.containsAll(before) || !after.contains(god)) continue; // would uncover another route god
             if (pass.risk != null && pass.risk.exceedsCap(trial, null)) continue;
             if (request.setRules != null && !request.setRules.holds(trial)) continue;
@@ -471,7 +471,7 @@ public List<Result> optimize(Tables data, Req request) {
     // A task's one style (Mage of the Ruins): every other style has no set.
     Rules rules = request.setRules;
     if (rules != null && !rules.allowsStyle(request.style)) return List.of();
-    List<Result> results = optimize(data, request, preparePools(data, request));
+    var results = optimize(data, request, preparePools(data, request));
     // The fold-in doubles the search, so it runs only where its
     // mechanism exists: the salve amulet (undead-only) is the one
     // bonus that DOMINATES the exclusive slayer-helm boost and
@@ -498,7 +498,7 @@ public List<Result> optimize(Tables data, Req request) {
 // (no recompute needed).
 List<Result> guaranteeTaskMonotone(Tables data, Req request, List<Result> onTask) {
     Req offRequest = request.withSlayerTask(false);
-    List<Result> ot = optimize(data, offRequest, preparePools(data, offRequest));
+    var ot = optimize(data, offRequest, preparePools(data, offRequest));
     if (ot.isEmpty()) return onTask;
     List<Result> merged = new ArrayList<>(onTask);
     Set<String> seen = new HashSet<>();
@@ -557,8 +557,8 @@ public CandidatePools preparePools(Tables data, Req request) {
 // optimize() over prebuilt pools - see preparePools for the contract.
 public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
     if (request.monster == null || request.style == null || request.getLevels() == null) return List.of();
-    List<Spell> spells = pools.spells;
-    List<Gear> weapons = pools.weapons;
+    var spells = pools.spells;
+    var weapons = pools.weapons;
     // No weapon: manual casting (Trying to fit in: no Vampyrium weapon is a
     // staff), or bare fists (The Fremennik Way).
     if (request.setRules != null && request.setRules.emptyHanded(request.style)) {
@@ -592,8 +592,8 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
     // unconstrained hunt and let the mechanics note explain the gap. A
     // pin on the slot outranks - the player's explicit choice.
     Map<Slot, Set<Integer>> required = new EnumMap<>(Slot.class);
-    for (RequiredGear.Rule rule : RequiredGear.rulesFor(request.monster, request.waivers)) {
-        Set<Integer> acceptable = rule.ids(data);
+    for (var rule : RequiredGear.rulesFor(request.monster, request.waivers)) {
+        var acceptable = rule.ids(data);
         if (request.pinnedFor(rule.slot) == null && !onlyIds(pools.slotCandidates.get(rule.slot), acceptable).isEmpty()) required.put(rule.slot, acceptable);
     }
     // The monster-side incoming constants for a defense-weighted beam,
@@ -643,7 +643,7 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
         // Set rules (ISS-01M5XA7NVZYGVR3EVTM05XHXKP): each slot still to fill
         // bounds what it can add, so a partial set dies only when no choice
         // left could meet a rule; the last slot's bound is 0 - exact.
-        RuleBounds bounds = request.setRules == null || request.setRules.rules.isEmpty() ? null
+        var bounds = request.setRules == null || request.setRules.rules.isEmpty() ? null
             : new RuleBounds(request.setRules, pools, ammoCandidates, weapon);
         // Beam trials never reach the panel - skip the counted-bonus
         // bookkeeping until the final rescore below.
@@ -652,7 +652,7 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
         for (Slot slot : SLOTS) {
             slotIndex++;
             List<SearchState> next = new ArrayList<>();
-            List<Gear> candidates = candidatesForSlotWithWeapon(
+            var candidates = candidatesForSlotWithWeapon(
                 slot == AMMO ? ammoCandidates : pools.slotCandidates.get(slot), weapon, slot);
             if (dfs && slot == SHIELD) {
                 // Dragonfire gear mode: the shield MUST protect (no empty slot).
@@ -663,7 +663,7 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
                 candidates = onlyIds(candidates, required.get(slot));
                 if (candidates.isEmpty()) break; // cannot comply on this line - it dies
             }
-            for (SearchState state : states) {
+            for (var state : states) {
                 Gear held = state.gear.get(slot);
                 for (Gear item : candidates) {
                     // A seeded line keeps the piece it started with.
@@ -710,7 +710,7 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
             // is score-sorted). With no rule naming items every line counts
             // 0, so nothing past the cut stays; % only guards the array.
             if (request.setRules != null) {
-                int[] levels = new int[99];
+                var levels = new int[99];
                 for (int i = 0; i < next.size(); i++) if (levels[request.setRules.namedProgress(Kit.adopting(next.get(i).gear)) % 99]++ < 8 && i >= BEAM_WIDTH) states.add(next.get(i));
             }
             if (states.isEmpty()) break;
@@ -719,7 +719,7 @@ public List<Result> optimize(Tables data, Req request, CandidatePools pools) {
         // Rescore the survivors WITH counted bonuses - these are the
         // results the panel can show.
         calculator.setCollectCounted(true);
-        for (SearchState state : states) {
+        for (var state : states) {
             Kit kit = Kit.adopting(state.gear);
             if (request.setRules != null && !request.setRules.holds(kit)) continue;
             String signature = signature(kit);
@@ -760,7 +760,7 @@ static class SpellContext {
 
     boolean[] allowedFor(Req request, Kit kit) {
         Gear weapon = kit.weapon();
-        boolean[] allowed = allowedByWeapon.get(weapon);
+        var allowed = allowedByWeapon.get(weapon);
         if (allowed == null) {
             allowed = new boolean[spells.size()];
             for (int i = 0; i < allowed.length; i++) allowed[i] = spellAllowed(request, kit, spells.get(i));
@@ -835,7 +835,7 @@ Result bsr(Req request, Kit kit, SpellContext context) {
     boolean ps = powered(kit.weapon());
     if (ps) best = Result.better(best, calculator.calculate(request, kit));
     if (!ps) {
-        boolean[] allowed = context.allowedFor(request, kit);
+        var allowed = context.allowedFor(request, kit);
         for (int i = 0; i < allowed.length; i++) if (allowed[i]) best = Result.better(best, calculator.calculate(context.spellRequests[i], kit));
     }
     // No legal spell for this staff/book: no result - a spell-less
@@ -844,7 +844,7 @@ Result bsr(Req request, Kit kit, SpellContext context) {
 }
 
 static List<Spell> spellsFor(Tables data, Req request) {
-    List<Spell> all = spellsForUnfiltered(data, request);
+    var all = spellsForUnfiltered(data, request);
     // Yours-side honesty (field report 2026-08-27): never autocast a
     // spell whose blood/soul/death/wrath runes the bank does not hold.
     // Runs before the mob whitelists so a nibbler/Salarin lock cannot
@@ -899,7 +899,7 @@ static List<Spell> pruneDominatedElementals(List<Spell> spells, Req request) {
     // An amulet of air/water/earth/fire in the pool lifts one element
     // only: keep a cell per element then.
     boolean pe = elementAmuletInPool(request);
-    int[] best = new int[pe ? 16 : 4];
+    var best = new int[pe ? 16 : 4];
     Arrays.fill(best, -1);
     for (Spell spell : spells) {
         if (!isPlainElemental(spell)) {
@@ -965,7 +965,7 @@ List<Gear> candidates(Tables data, Req request, Slot slot, int limit, Gear fw) {
     // Required slayer protection rides the same rescue: a mirror shield
     // or earmuffs would die at the score cut, and the beam's enforcement
     // needs them present in the pool.
-    Set<Integer> rk = request.pinnedFor(slot) == null
+    var rk = request.pinnedFor(slot) == null
         ? RequiredGear.requiredIds(request.monster, data, request.waivers).get(slot) : null;
     boolean atl = slot != WEAPON && atlatlInPlay(data, request);
     // Vampyres (ISS-01M5RM2A7FFR9XWKATPX877TDD): Efaritay's aid has no
@@ -1307,7 +1307,7 @@ static boolean spellAllowed(Req request, Kit kit, Spell spell) {
     if (sn.contains("Demonbane") && (request.monster == null || !request.monster.is("demon"))) return false;
     if ("Crumble Undead".equals(sn) && (request.monster == null || !request.monster.is("undead"))) return false;
     // A book's own list (ancient, arceuus) before a spell's.
-    List<String> staves = SPELL_STAVES.getOrDefault(spell.spellbook, SPELL_STAVES.get(sn));
+    var staves = SPELL_STAVES.getOrDefault(spell.spellbook, SPELL_STAVES.get(sn));
     return staves == null || !weapon.contains("harmonised") && staves.stream().anyMatch(weapon::contains);
 }
 
@@ -1322,7 +1322,7 @@ static boolean allowedByMode(Req request, Gear item) {
     String g = GauntletRules.family(request.monster);
     if (g != null) return GauntletRules.allowed(g, item);
     boolean owned = request.oi.owns(item.id) || request.isDream(item.id);
-    CandidateMode mode = request.candidateMode;
+    var mode = request.candidateMode;
     if (!item.tradeable) {
         // ALL_STANDARD means "everything obtainable in the game" - untradeables
         // (fire cape, void, barrows gloves...) count without being owned.
@@ -1409,7 +1409,7 @@ static class StatKey {
 
     public boolean equals(Object other) {
         if (!(other instanceof StatKey)) return false;
-        StatKey that = (StatKey) other;
+        var that = (StatKey) other;
         return hash == that.hash && twoh == that.twoh && category.equals(that.category) && Arrays.equals(stats, that.stats);
     }
 

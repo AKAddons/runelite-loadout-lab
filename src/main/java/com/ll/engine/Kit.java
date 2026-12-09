@@ -41,9 +41,9 @@ public Kit(EnumMap<Slot, Gear> gear, boolean adoptMarker) {
 
     // Summed into an int array, not Stats.plus chains - the chain
     // allocated ~3 blocks per worn item per trial (top allocation site).
-    int[] off = new int[9];
-    int[] def = new int[9];
-    int[] bon = new int[9];
+    var off = new int[9];
+    var def = new int[9];
+    var bon = new int[9];
     // Long, then capped: one capped price plus anything would wrap negative,
     // which Result shows as free.
     long totalCost = 0;
@@ -94,7 +94,7 @@ Kit withQuiverAmmo(Gear carried) {
 // A copy with one slot changed (null empties it); the quiver's
 // carried ammo rides along.
 public Kit with(Slot slot, Gear item) {
-    EnumMap<Slot, Gear> copy = copyOf(gear);
+    var copy = copyOf(gear);
     if (item == null) {
         copy.remove(slot);
     } else copy.put(slot, item);
@@ -130,7 +130,7 @@ boolean wears(String marker, boolean active) { return wears(Gear.markerBit(marke
 // The hot form: the marker's bit resolved once by the caller
 // (Calc's constants and rule rows), no map lookup per check.
 boolean wears(int bit, boolean active) {
-    int[] m = active ? activeMarks : marks;
+    var m = active ? activeMarks : marks;
     if (m == null || m[0] <= bit) {
         m = Gear.marks(worn, active);
         if (active) activeMarks = m;

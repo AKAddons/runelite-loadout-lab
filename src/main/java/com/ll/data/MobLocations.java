@@ -11,7 +11,7 @@ static JsonObject ALL = Json.object("mob_locations.json");
 
 // The mob's spawn points, or null when nobody placed it.
 public static int[] of(String name) {
-    JsonElement points = ALL.get(name.toLowerCase());
+    var points = ALL.get(name.toLowerCase());
     return points == null ? null : Json.ints(points.getAsJsonArray());
 }
 }

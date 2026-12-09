@@ -10,7 +10,7 @@ static List<String> FAMILIES = new ArrayList<>();
 static List<String> EXCEPT = new ArrayList<>();
 
 static {
-    JsonObject root = Json.obj("degradable_gear.json");
+    var root = Json.obj("degradable_gear.json");
     Json.strings(root, "families", FAMILIES);
     Json.strings(root, "except", EXCEPT);
 }

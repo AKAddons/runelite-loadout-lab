@@ -21,9 +21,9 @@ static Map<String, BufferedImage> BAKED = new ConcurrentHashMap<>();
 
 static BufferedImage baked(String name, int size) {
     return BAKED.computeIfAbsent(name, n -> {
-        try (InputStream in = StatIcons.class.getResourceAsStream(n)) {
+        try (var in = StatIcons.class.getResourceAsStream(n)) {
             if (in != null) {
-                BufferedImage img = ImageIO.read(in);
+                var img = ImageIO.read(in);
                 if (img != null) return img;
             }
         } catch (IOException ignored) {

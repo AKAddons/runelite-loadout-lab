@@ -94,8 +94,8 @@ public static PrayerBonuses bestAvailable(Levels levels, Prayers unl) {
 // picker (field direction 2026-07-21: "I don't use Piety against every
 // mob"). Factors mirror bestAvailable's cascade exactly.
 public static String[] optionsFor(Style style) {
-    Object[][] picks = picksFor(style);
-    String[] names = new String[picks.length];
+    var picks = picksFor(style);
+    var names = new String[picks.length];
     for (int i = 0; i < picks.length; i++) names[i] = (String) picks[i][0];
     return names;
 }
@@ -105,12 +105,12 @@ public static String[] optionsFor(Style style) {
 static Map<String, Object[][]> PICKS = new HashMap<>();
 
 static {
-    JsonObject root = Json.obj("prayer_picks.json");
+    var root = Json.obj("prayer_picks.json");
     for (String style : new String[]{"melee", "ranged", "magic"}) {
-        JsonArray rows = root.getAsJsonArray(style);
-        Object[][] picks = new Object[rows.size()][];
+        var rows = root.getAsJsonArray(style);
+        var picks = new Object[rows.size()][];
         for (int i = 0; i < picks.length; i++) {
-            JsonArray row = rows.get(i).getAsJsonArray();
+            var row = rows.get(i).getAsJsonArray();
             picks[i] = new Object[]{row.get(0).getAsString(), row.get(1).getAsDouble(), row.get(2).getAsDouble(),
                 row.get(3).getAsInt(), row.get(4).getAsInt()};
         }
@@ -124,7 +124,7 @@ static Object[][] picksFor(Style style) { return PICKS.get(Names.lower(style.nam
 // this style's replaced by the named tier (the other styles' values are
 // irrelevant to a single-style request). Unknown names fall back.
 public static PrayerBonuses forPick(Style style, String pick, PrayerBonuses fallback) {
-    for (Object[] row : picksFor(style)) {
+    for (var row : picksFor(style)) {
         if (!row[0].equals(pick)) continue;
         // The fallback's six factors with this style's pair replaced.
         double[] f = {fallback.meleeAccuracy, fallback.meleeStrength, fallback.rangedAccuracy,
@@ -163,7 +163,7 @@ public String nameFor(Style style) {
 // {Defence, Magic} a boss rolls against under the style's named prayer:
 // Piety +25% Defence, Augury +25% both (ISS-01M6415DFFW34P8QY468GA74KY).
 public static int[] defending(Style style, String prayer, int defence, int magic) {
-    for (Object[] row : picksFor(style)) if (row[0].equals(prayer)) return new int[]{defence * (int) row[3] / 100, magic * (int) row[4] / 100};
+    for (var row : picksFor(style)) if (row[0].equals(prayer)) return new int[]{defence * (int) row[3] / 100, magic * (int) row[4] / 100};
     return new int[]{defence, magic};
 }
 }

@@ -66,7 +66,7 @@ void open(Mob mob, Result shown, int dartId, String assumes,
                     log.warn("wiki calc shortlink HTTP {}", r.code());
                     return;
                 }
-                JsonObject body = gson.fromJson(r.body().string(), JsonObject.class);
+                var body = gson.fromJson(r.body().string(), JsonObject.class);
                 if (body == null || !body.has("data")) {
                     log.warn("wiki calc shortlink: unexpected response shape");
                     return;
@@ -134,7 +134,7 @@ static Map payload(Mob mob, Result shown, int dartId,
     }
     Map kit = map("name", "Loadout Lab", "skills", skillsMap(real),
         "boosts", boostsMap(boost, real, live), "equipment", equipment, "prayers", prayers, "buffs", buffs);
-    Map<String, String> style = styleOf(shown.attackType);
+    var style = styleOf(shown.attackType);
     String spell = shown.getSpellName();
     if (style != null && "Autocast".equals(style.get("stance")) && (spell == null || spell.isEmpty())) {
         // A powered staff: its attackType wears the "magic: <name>"

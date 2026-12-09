@@ -25,7 +25,7 @@ static Map<String, String> QUEST_BY_NAME = new HashMap<>();
 static {
     // Fail-loud on purpose: a silently empty table would quietly drop
     // every quest reward out of the obtainable-gear pool.
-    JsonObject root = Json.obj(RESOURCE);
+    var root = Json.obj(RESOURCE);
     for (var entry : root.entrySet()) QUEST_BY_NAME.put(Names.lower(entry.getKey()), entry.getValue().getAsJsonObject().get("quest").getAsString());
 }
 

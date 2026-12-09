@@ -53,7 +53,7 @@ public boolean accept(Map data) {
         Object storageItems = ((Map<?, ?>) storage).get("items");
         if (!(storageItems instanceof List)) continue;
         Object category = ((Map<?, ?>) storage).get("category");
-        Map<Integer, Integer> family = nextFamilies.computeIfAbsent(
+        var family = nextFamilies.computeIfAbsent(
             category instanceof String ? (String) category : "world", k -> new HashMap<>());
         for (Object item : (List<?>) storageItems) {
             mergeItem(item, next);

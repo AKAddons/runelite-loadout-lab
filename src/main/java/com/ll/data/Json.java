@@ -22,7 +22,7 @@ static Gson gson;
 public static void use(Gson g) { gson = g; }
 
 public static Gson gson() {
-    if (gson == null) for (GsonSource s : ServiceLoader.load(GsonSource.class)) gson = s.gson();
+    if (gson == null) for (var s : ServiceLoader.load(GsonSource.class)) gson = s.gson();
     if (gson == null) throw new IllegalStateException("no Gson handed to JsonResources");
     return gson;
 }
@@ -34,11 +34,14 @@ static Map<String, String> TEXT = tsv("/com/ll/render/text.tsv");
 
 public static String text(String key) { return TEXT.get(key); }
 
+// A null string as the empty one.
+public static String nz(String s) { return s == null ? "" : s; }
+
 // key<TAB>value rows of a resource ('#' lines are comments; a value keeps
 // its edge spaces - a sentence fragment joins its neighbours).
 public static Map<String, String> tsv(String name) {
     Map<String, String> out = new LinkedHashMap<>();
-    try (InputStream in = Json.class.getResourceAsStream(name)) {
+    try (var in = Json.class.getResourceAsStream(name)) {
         if (in != null) {
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\r?\n")) {
                 int tab = line.indexOf('\t');
@@ -55,23 +58,23 @@ public static Map<String, String> tsv(String name) {
 public static <T> T read(String resource, Class<T> type) { return read(resource, (Type) type); }
 
 public static <T> T read(String resource, Type type) {
-    try (InputStream in = Json.class.getResourceAsStream(resource)) {
+    try (var in = Json.class.getResourceAsStream(resource)) {
         if (in == null) throw new IllegalStateException("Missing resource " + resource);
-        InputStream src = resource.endsWith(".gz") ? new GZIPInputStream(in) : in;
+        var src = resource.endsWith(".gz") ? new GZIPInputStream(in) : in;
         return gson().fromJson(new InputStreamReader(src, StandardCharsets.UTF_8), type);
     } catch (IOException ex) { throw new IllegalStateException("Could not load " + resource, ex); }
 }
 
 // The parsed resource, or null when missing/malformed.
 static JsonElement parse(String resource) {
-    try (InputStream in = Json.class.getResourceAsStream(resource)) {
+    try (var in = Json.class.getResourceAsStream(resource)) {
         return new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8));
     } catch (Exception e) { return null; }
 }
 
 // The parsed root object, or null when missing/malformed.
 public static JsonObject object(String resource) {
-    JsonElement root = parse(resource);
+    var root = parse(resource);
     return root != null && root.isJsonObject() ? root.getAsJsonObject() : null;
 }
 
@@ -80,7 +83,7 @@ public static JsonObject object(String resource) {
 // change results (rather than merely degrade a display), which is the one
 // case the fail-soft object() above must not be used for.
 public static JsonObject obj(String resource) {
-    JsonObject root = object(resource);
+    var root = object(resource);
     if (root == null) throw new IllegalStateException("Could not load " + resource);
     return root;
 }
@@ -101,7 +104,7 @@ static <T> void each(JsonObject root, String key, Function<JsonElement, T> read,
 
 // A JSON int array as an int[].
 public static int[] ints(JsonArray array) {
-    int[] out = new int[array.size()];
+    var out = new int[array.size()];
     for (int i = 0; i < out.length; i++) out[i] = array.get(i).getAsInt();
     return out;
 }

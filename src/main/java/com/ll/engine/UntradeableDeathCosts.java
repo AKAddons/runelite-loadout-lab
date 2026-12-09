@@ -39,12 +39,12 @@ static Map<String, Integer> CATEGORY_BY_NAME = new HashMap<>();
 static Map<String, Long> FRICTION_BY_NAME = new HashMap<>();
 
 static {
-    JsonObject root = Json.object(RESOURCE);
+    var root = Json.object(RESOURCE);
     if (root == null) {
         throw new IllegalStateException("Could not load " + RESOURCE);
     } {
         for (var entry : root.entrySet()) {
-            JsonObject row = entry.getValue().getAsJsonObject();
+            var row = entry.getValue().getAsJsonObject();
             String name = Names.lower(entry.getKey());
             COST_BY_NAME.put(name, row.get("costGp").getAsLong());
             CATEGORY_BY_NAME.put(name, row.get("category").getAsInt());

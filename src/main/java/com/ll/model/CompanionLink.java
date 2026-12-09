@@ -19,7 +19,7 @@ public void setStatusListener(Consumer<Boolean> statusListener) { this.statusLis
 
 // Compute-in-flight signal - drives the renderer's waiting state.
 public void publishStatus(boolean computing) {
-    Consumer<Boolean> listener = statusListener;
+    var listener = statusListener;
     if (listener != null) listener.accept(computing);
 }
 

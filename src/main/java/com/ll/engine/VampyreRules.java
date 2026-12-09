@@ -19,7 +19,7 @@ static Map<String, List<String>> NAMES = new HashMap<>();
 static Map<String, Integer> N = new HashMap<>();
 
 static {
-    JsonObject data = obj("vampyre_weapons.json");
+    var data = obj("vampyre_weapons.json");
     for (String key : List.of("silver", "silverRanged", "bane2", "bane3")) strings(data, key, NAMES.computeIfAbsent(key, k -> new ArrayList<>()));
     intMap(data, "numbers", N);
 }

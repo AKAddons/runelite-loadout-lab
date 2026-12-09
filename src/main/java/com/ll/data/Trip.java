@@ -65,11 +65,11 @@ static Set<String> POISONOUS = new HashSet<>();
 static Set<String> NO_CANNON = new HashSet<>();
 
 static {
-    JsonObject root = object("trip_supplies.json");
+    var root = object("trip_supplies.json");
     if (root != null) {
         for (String category : CATEGORY_KEYS) {
             List<Option> options = new ArrayList<>();
-            JsonArray arr = root.getAsJsonArray(category);
+            var arr = root.getAsJsonArray(category);
             if (arr != null) {
                 for (Row o : gson().fromJson(arr, Row[].class)) {
                     options.add(new Option(o.key, o.name, o.ids, o.detect, "utility".equals(o.placement), o.wildyOnly,

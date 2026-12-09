@@ -36,7 +36,7 @@ public static class Rule {
     // (standard-gear rows only; variants fold via the candidate
     // pool's own canonicalization).
     public Set<Integer> ids(Tables data) {
-        Set<Integer> out = resolved;
+        var out = resolved;
         if (out != null) return out;
         out = new LinkedHashSet<>();
         for (String spec : itemSpecs) {
@@ -112,17 +112,17 @@ static {
     // Fail LOUD (the name_rules pattern): a silently empty table would
     // drop every requirement with no visible error.
     Root root = read("required_gear.json", Root.class);
-    for (RuleRow row : root.rules) {
+    for (var row : root.rules) {
         var rule = new Rule(Slot.valueOf(row.slot), row.note, row.items, row.waivedBy, row.soft);
         for (String m : row.monsters) BY_NAME.computeIfAbsent(m, k -> new ArrayList<>()).add(rule);
     }
     if (BY_NAME.isEmpty()) throw new IllegalStateException("required_gear.json loaded empty");
     WARD.addAll(root.ward);
     for (var table : List.of(root.carried, root.swaps)) {
-        for (CarriedRow row : table) {
+        for (var row : table) {
             List<String> names = new ArrayList<>();
             List<int[]> ids = new ArrayList<>();
-            for (ItemRow item : row.items) {
+            for (var item : row.items) {
                 names.add(item.name);
                 ids.add(item.ids);
             }
@@ -140,17 +140,17 @@ public static List<Carried> swaps(Mob monster) {
 // Every swap id for the monster, each rule's best first.
 public static List<Integer> swapIds(Mob monster) {
     List<Integer> out = new ArrayList<>();
-    for (Carried rule : swaps(monster)) {
-        for (int[] ids : rule.ids) for (int id : ids) out.add(id);
+    for (var rule : swaps(monster)) {
+        for (var ids : rule.ids) for (int id : ids) out.add(id);
     }
     return out;
 }
 
 // What a carried swap is for, or "carried swap" for any other bench item.
 public static String swapNote(int id) {
-    for (List<Carried> rules : SWAPS_BY_NAME.values()) {
-        for (Carried rule : rules) {
-            for (int[] ids : rule.ids) for (int i : ids) if (i == id) return rule.note;
+    for (var rules : SWAPS_BY_NAME.values()) {
+        for (var rule : rules) {
+            for (var ids : rule.ids) for (int i : ids) if (i == id) return rule.note;
         }
     }
     return "carried swap";
@@ -191,7 +191,7 @@ public static Map<Slot, Set<Integer>> requiredIds(Mob monster, Tables data, Set<
 public static List<Map> carriedPicks(Mob monster, IntPredicate owns) {
     List<Map> out = new ArrayList<>();
     if (monster == null) return out;
-    for (Carried rule : CARRIED_BY_NAME.getOrDefault(monster.norm, List.of())) {
+    for (var rule : CARRIED_BY_NAME.getOrDefault(monster.norm, List.of())) {
         int pick = -1;
         for (int i = 0; i < rule.ids.size() && pick < 0; i++) {
             for (int id : rule.ids.get(i)) {

@@ -26,9 +26,9 @@ Stash(Map<String, int[]> byChartText) { this.byChartText = byChartText; }
 // Load the vendored table from resources; throws on a broken bundle.
 public static Stash load() {
     Map<String, int[]> units = new HashMap<>();
-    try (InputStream in = Stash.class.getResourceAsStream("stash-units.tsv")) {
+    try (var in = Stash.class.getResourceAsStream("stash-units.tsv")) {
         if (in == null) throw new IOException("stash-units.tsv missing from resources");
-        BufferedReader reader = new BufferedReader( new InputStreamReader(in, StandardCharsets.UTF_8));
+        var reader = new BufferedReader( new InputStreamReader(in, StandardCharsets.UTF_8));
         String line;
         while ((line = reader.readLine()) != null) {
             if (line.isEmpty() || line.startsWith("#")) continue;

@@ -39,14 +39,14 @@ public synchronized void loadScope(String scope) {
 
 public synchronized void reload() { load(); }
 
-final void load() {
+void load() {
     ids.clear();
     Set<Integer> stored = ScopedKeys.parse(gson, ScopedKeys.read(cfg, CONFIG_GROUP, ws, lk),
         new TypeToken<Set<Integer>>(){}.getType());
     if (stored != null) ids.addAll(stored);
 }
 
-final void save() { cfg.setConfiguration(CONFIG_GROUP, key(), gson.toJson(ids)); }
+void save() { cfg.setConfiguration(CONFIG_GROUP, key(), gson.toJson(ids)); }
 
 public synchronized boolean toggle(int itemId) {
     boolean added = !ids.remove(itemId) && ids.add(itemId);

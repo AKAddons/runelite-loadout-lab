@@ -72,11 +72,6 @@ public static class Taken {
     // The attacks the number leaves out, for the card's tooltip.
     public List<String> gaps;
 
-    Taken(double tot, double unprayed, String protectPrayer,
-        List<StyleThreat> threats, String overrideNote, String coverage, List<String> gaps) {
-        this(tot, unprayed, 0, protectPrayer, threats, overrideNote, coverage, gaps);
-    }
-
     Taken(double tot, double unprayed, double healing, String protectPrayer,
         List<StyleThreat> threats, String overrideNote, String coverage, List<String> gaps) {
         this.tot = tot;
@@ -170,7 +165,7 @@ static class Prepared {
 
     // The beam's constants: the request's mob at the levels its prayer defends with.
     static Prepared of(Req r) {
-        int[] dm = PrayerBonuses.defending(r.style, r.prayers.nameFor(r.style), r.levels.defence, r.levels.magic);
+        var dm = PrayerBonuses.defending(r.style, r.prayers.nameFor(r.style), r.levels.defence, r.levels.magic);
         return new Prepared(r.monster, BossOverrides.overridesFor(r.monster), dm[0], dm[1], r.afire, r.noProtect ? -1 : r.levels.prayer);
     }
 
@@ -202,7 +197,7 @@ static class Prepared {
         Map<String, int[]> fl = null;
         this.defenceLevel = defenceLevel;
         magicEffective = magicEffectiveLevel(defenceLevel, ml);
-        Offence off = monster.offence;
+        var off = monster.offence;
         // An entry with no attacks (a downtime or uptime alone) keeps the
         // corpus styles as the damage model.
         overridden = override != null && !override.attacks.isEmpty();
@@ -335,7 +330,7 @@ static class Prepared {
     // Typeless attacks have no defence roll: they always hit; a chained
     // hit lands only when the hit before it did.
     void fillDps(Kit kit, double[] dps, boolean[] which, int[] row) {
-        double[] land = new double[kinds.length];
+        var land = new double[kinds.length];
         fillLand(kit, land);
         for (int i = 0; i < kinds.length; i++) if (which[i]) dps[i] = land[i] * (maxHit(i, row) / 2.0) * (hits == null ? 1 : hits[i]) / (speeds[i] * 0.6);
     }
@@ -355,10 +350,10 @@ static class Prepared {
     // the picked prayer (a blocked hit heals nothing).
     double healRate(Kit kit) {
         if (healPerLand == null || revenant && wearsChargedEthereum(kit)) return 0;
-        double[] land = new double[kinds.length];
+        var land = new double[kinds.length];
         fillLand(kit, land);
-        double[] dps = new double[kinds.length];
-        int[] row = dragonfireRow(kit);
+        var dps = new double[kinds.length];
+        var row = dragonfireRow(kit);
         fillDps(kit, dps, live, row);
         int prayer = bestPrayer(dps, row);
         double heal = 0;
@@ -388,8 +383,8 @@ static class Prepared {
     // curated maxHit. Ties go to the prayer whose first positive saving
     // came first in the curated attack order (deterministic).
     int bestPrayer(double[] dps, int[] row) {
-        double[] saved = new double[prayerNames.length];
-        int[] order = new int[saved.length];
+        var saved = new double[prayerNames.length];
+        var order = new int[saved.length];
         int count = 0;
         for (int i = 0; i < kinds.length; i++) {
             // An avoidable attack is dodged by the standard play - no saving;
@@ -433,8 +428,8 @@ static class Prepared {
     // math, same order, none of the display allocations.
     double tot(Kit kit) {
         if (revenant && wearsChargedEthereum(kit)) return 0;
-        double[] dps = new double[kinds.length];
-        int[] row = dragonfireRow(kit);
+        var dps = new double[kinds.length];
+        var row = dragonfireRow(kit);
         fillDps(kit, dps, live, row);
         double total = 0;
         if (!overridden) {
@@ -451,9 +446,9 @@ static class Prepared {
     // lists it, the prayer, both totals, the coverage and the names the
     // number leaves out. The same rates tot() scores.
     Taken result(Kit kit) {
-        if (!overridden && kinds.length == 0) return new Taken(0, 0, null, List.of(), null, NONE, List.of());
-        double[] dps = new double[kinds.length];
-        int[] row = dragonfireRow(kit);
+        if (!overridden && kinds.length == 0) return new Taken(0, 0, 0, null, List.of(), null, NONE, List.of());
+        var dps = new double[kinds.length];
+        var row = dragonfireRow(kit);
         fillDps(kit, dps, priced, row);
         List<StyleThreat> threats = new ArrayList<>();
         List<String> gaps = new ArrayList<>();
@@ -481,7 +476,7 @@ static class Prepared {
             }
             // A monster whose styles are all "None" does not attack: modeled, 0.
             String coverage = !gaps.isEmpty() ? (modeled == 0 ? NONE : PARTIAL) : FULL;
-            return new Taken(total, u, prayer, threats, null, coverage, gaps);
+            return new Taken(total, u, 0, prayer, threats, null, coverage, gaps);
         }
         // D-2 path: the curated attack list replaces the uniform model;
         // the protection prayer blocks the class that saves the most.
@@ -610,7 +605,7 @@ static int modeledCount(List<String> styles, Offence off) {
 static int maxHitFor(int kind, Offence off, boolean singleFamily) {
     Family family = familyOf(kind);
     if (family != null) {
-        MaxHits listed = off.listedMaxHits;
+        var listed = off.listedMaxHits;
         int max = listed.of(family);
         if (max < 0 && singleFamily) max = listed.of(GENERAL);
         if (max > 0) return max;
@@ -665,10 +660,10 @@ public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, in
 public static Taken calculate(Mob monster, Kit kit, int defenceLevel, int ml, int afire, int prayer) {
     // Bracelet of ethereum (charged): revenants deal NO damage while it
     // is worn - an absolute rule that outranks every other model.
-    if (monster.isRevenant() && wearsChargedEthereum(kit)) return new Taken(0, 0, null, List.of(), text("bracelet.ethereum"), FULL, List.of());
+    if (monster.isRevenant() && wearsChargedEthereum(kit)) return new Taken(0, 0, 0, null, List.of(), text("bracelet.ethereum"), FULL, List.of());
     // The wiki cannot price it yet: say why instead of a bare "?".
     String unpriced = BossOverrides.unpricedReason(monster);
-    if (unpriced != null) return new Taken(0, 0, null, List.of(), unpriced, NONE, List.of());
+    if (unpriced != null) return new Taken(0, 0, 0, null, List.of(), unpriced, NONE, List.of());
     Prepared model = new Prepared(monster, BossOverrides.overridesFor(monster), defenceLevel, ml, afire, prayer);
     Taken taken = model.result(kit);
     if (taken.protectPrayer == null) taken.low = model.low;

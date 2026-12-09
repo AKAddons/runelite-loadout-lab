@@ -190,7 +190,7 @@ public void onPluginMessage(PluginMessage event) {
     // thread; the parse is pure and the snapshot swap volatile, so only
     // the provenance-label refresh marshals (to the EDT).
     if (DwmsLink.DWMS_NAMESPACE.equals(event.getNamespace()) && RESPONSE_NAME.equals(event.getName())) {
-        DwmsLink link = dl;
+        var link = dl;
         if (link != null) {
             // The live snapshot feeds the next compute via the ownership
             // fingerprint; nothing on screen shows it directly anymore
@@ -225,7 +225,7 @@ public void onPluginMessage(PluginMessage event) {
 @Subscribe
 public void onMenuOpened(MenuOpened event) {
     if (data == null || cmd == null || navButton == null || !config.npcRightClickEntry()) return;
-    for (MenuEntry entry : event.getMenuEntries()) {
+    for (var entry : event.getMenuEntries()) {
         NPC npc = entry.getNpc();
         if (npc == null || npc.getName() == null) continue;
         String name = npc.getName();
@@ -304,15 +304,15 @@ protected void startUp() {
             stashUnits = Stash.load();
         } catch (RuntimeException ex) { log.warn(text("stash.unit"), ex); }
         Tables loaded = new DataService().load();
-        Set<Integer> degradable = Degradable.ids(loaded);
+        var degradable = Degradable.ids(loaded);
         invokeLater(() -> {
             data = loaded;
             mp.setDegradableIds(degradable);
             optimizerService = new Service(loaded);
             cmd = new Engine( loaded, new PageState(), this::compute, companionLink);
             cmd.setCounts(() -> {
-                List<Map> ei = rows(exclusions.snapshot());
-                List<Map> si = rows(dreams.snapshot());
+                var ei = rows(exclusions.snapshot());
+                var si = rows(dreams.snapshot());
                 List<Map> fi = new ArrayList<>();
                 alwaysFilter.all().forEach((id, name) -> fi.add(row(id, name, null)));
                 return Json.map("excluded", ei.size(), "simmed", si.size(),
@@ -419,7 +419,7 @@ protected void startUp() {
                 if (engine != null) engine.execute(n, a);
             };
             ItemPicker picker = (prompt, onPicked) -> itemSearchView().search(prompt, onPicked);
-            ResultCards cards = new ResultCards(im, spriteManager, sink, picker);
+            var cards = new ResultCards(im, spriteManager, sink, picker);
             monsterIcons = new MonsterIcons(okHttpClient);
             cards.setMonsterIcons(monsterIcons, () -> config.fetchMonsterIcons());
 
@@ -438,12 +438,12 @@ protected void startUp() {
             internalSurface.setDisplayGates( () -> config.loadingAnimation(), () -> config.showWildyRisk(),
                 () -> config.showPvpWorldChip(), () -> config.hideCompletedCa());
             companionLink.setPageListener(() -> {
-                RenderSurface surface = internalSurface;
+                var surface = internalSurface;
                 if (surface != null) surface.onModelChanged();
                 refreshHostedView();
             });
             companionLink.setStatusListener(computing -> {
-                RenderSurface surface = internalSurface;
+                var surface = internalSurface;
                 if (surface != null) surface.setComputing(computing);
             });
             cmd.setStoreOps(new Engine.StoreOps() {
@@ -611,7 +611,7 @@ public void onConfigChanged(ConfigChanged event) {
         // (2026-09-18): a just-installed state - settings back to their
         // defaults and the page back to empty as well. Bank memory is
         // not a customisation and stays.
-        for (ScopedStore store : stores) store.clear();
+        for (var store : stores) store.clear();
         LoadoutLabConfig.unsetAll(cfg, config);
         engine.clearForIdentityChange();
     }
@@ -658,7 +658,7 @@ Map<String, String> buildSupplyDefaults() {
 // The RuneLite config profile changed: config-backed stores re-read.
 @Subscribe
 public void onProfileChanged(ProfileChanged event) {
-    for (ScopedStore store : stores) store.reload();
+    for (var store : stores) store.reload();
     resetForIdentityChange();
 }
 
@@ -711,7 +711,7 @@ public void onGameStateChanged(GameStateChanged event) {
         f2pWorld = f2p;
         // PvP / High Risk worlds seed the PvP mode the same way: forced
         // only on a flip, so a manual pick survives region loads.
-        EnumSet<WorldType> types = client.getWorldType();
+        var types = client.getWorldType();
         int pvp = PvpRisk.worldMode(types.contains(WorldType.PVP), types.contains(WorldType.HIGH_RISK));
         boolean pvpFlipped = lastPvpWorld == null || lastPvpWorld != pvp;
         lastPvpWorld = pvp;
@@ -748,7 +748,7 @@ public void onItemContainerChanged(ItemContainerChanged event) {
     if (source == null) return;
     if (!LIVE_SOURCES.contains(source)) {
         // The per-tick drain still does the coalesced ledger write.
-        ItemContainer container = event.getItemContainer();
+        var container = event.getItemContainer();
         if (container != null) pendingScans.put(source, itemsOf(container));
     }
     dirtySources.add(source);
@@ -794,13 +794,13 @@ public void onGameTick(GameTick event) {
     }
     boolean lc = false;
     for (Source source : EnumSet.copyOf(dirtySources)) {
-        Map<Integer, Integer> pending = pendingScans.remove(source);
+        var pending = pendingScans.remove(source);
         if (pending != null) {
             lc |= ledger.update(source, pending);
             dirtySources.remove(source);
             continue;
         }
-        ItemContainer c = client.getItemContainer(source.containerId());
+        var c = client.getItemContainer(source.containerId());
         if (c == null) {
             dirtySources.remove(source);
             continue;
@@ -848,13 +848,13 @@ void varScan(Source source, Map<Integer, Integer> items) {
 // The pouch's runes by item id (field report 2026-10-10: runes
 // moved into the pouch vanished and Fire Wave fell off the magic set).
 Map<Integer, Integer> scanRunePouch() {
-    int[] types = new int[POUCH_TYPES.length];
-    int[] quantities = new int[POUCH_TYPES.length];
+    var types = new int[POUCH_TYPES.length];
+    var quantities = new int[POUCH_TYPES.length];
     for (int i = 0; i < POUCH_TYPES.length; i++) {
         types[i] = client.getVarbitValue(POUCH_TYPES[i]);
         quantities[i] = client.getVarbitValue(POUCH_QUANTITIES[i]);
     }
-    EnumComposition runes = client.getEnum(EnumID.RUNEPOUCH_RUNE);
+    var runes = client.getEnum(EnumID.RUNEPOUCH_RUNE);
     return RunePouchScan.items(types, quantities, type -> runes == null ? 0 : runes.getIntValue(type));
 }
 
@@ -877,7 +877,7 @@ void scanStashChart() {
         stashChartSeen = false;
         return;
     }
-    Stash units = stashUnits;
+    var units = stashUnits;
     if (stashChartSeen || units == null) return;
     stashChartSeen = true;
     Map<Integer, Integer> items = new HashMap<>();
@@ -887,7 +887,7 @@ void scanStashChart() {
         List<Cell> cells = Arrays.stream(tier.getChildren()).filter(Objects::nonNull)
             .map(child -> new Stash.Cell(child.getType(), child.getText())).collect(Collectors.toList());
         for (String name : Stash.filledNames(cells, ci == 14)) {
-            int[] ids = units.itemsFor(name);
+            var ids = units.itemsFor(name);
             if (ids == null) continue;
             for (int id : ids) items.merge(id, 1, Integer::sum);
         }
@@ -916,7 +916,7 @@ boolean owns(int ii) {
 boolean ownsCanonical(int ii) {
     if (data == null) return ledger != null && oi().containsKey(ii);
     int fingerprint = ownedFingerprint();
-    Set<Integer> cache = canonicalOwnedCache;
+    var cache = canonicalOwnedCache;
     if (cache == null || canonicalOwnedFingerprint != fingerprint) {
         cache = data.canonicalizeOwned(oi()).keySet();
         canonicalOwnedCache = cache;
@@ -941,7 +941,7 @@ volatile Set<Integer> supplyUnlocks = Set.of();
 volatile boolean uim;
 
 public Map<Integer, Integer> oi() {
-    Map<Integer, Integer> owned = ledger.owned();
+    var owned = ledger.owned();
     potionStorage.forEach((id, n) -> owned.merge(id, n, Integer::sum));
     // With the Connections toggle off, DWMS-tracked storages do not
     // count as owned (the stores stay loaded for a live re-enable).
@@ -1037,10 +1037,10 @@ String itemLabel(int ii) {
 // the roster path's base, with per-mob exclusions layered on top
 // inside the optimizer.
 Map<Style, Set<Integer>> excludedByStyle(int mi) {
-    Set<Integer> global = exclusions.snapshot();
+    var global = exclusions.snapshot();
     EnumMap<Style, Set<Integer>> bs = new EnumMap<>(Style.class);
     for (Style style : Style.concreteValues()) {
-        Set<Integer> mob = mp.exclusionsFor(mi, style.name());
+        var mob = mp.exclusionsFor(mi, style.name());
         if (mob.isEmpty()) {
             bs.put(style, global);
             continue;
@@ -1063,7 +1063,7 @@ Map<Integer, Map<Style, Set<Integer>>> perMobExclusions( List<Mob> mobs) {
     for (Mob mob : mobs) {
         var bs = new EnumMap<Style, Set<Integer>>(Style.class);
         for (Style style : Style.concreteValues()) {
-            Set<Integer> per = mp.exclusionsFor(mob.profileId(), style.name());
+            var per = mp.exclusionsFor(mob.profileId(), style.name());
             if (!per.isEmpty()) bs.put(style, per);
         }
         if (!bs.isEmpty()) bm.put(mob.profileId(), bs);
@@ -1083,7 +1083,7 @@ Set<Integer> withMaxCape(ComputeParams p, Set<Integer> sims) {
 }
 
 Set<Integer> dreamsWithMobSims(Mob monster) {
-    Set<Integer> global = dreams.snapshot();
+    var global = dreams.snapshot();
     Set<Integer> local = mp == null ? Set.of() : mp.simsFor(monster.profileId());
     if (local.isEmpty()) return global;
     Set<Integer> merged = new HashSet<>(global);
@@ -1096,7 +1096,7 @@ Map<Integer, Set<Integer>> perMobSims(List<Mob> mobs) {
     Map<Integer, Set<Integer>> bm = new HashMap<>();
     if (mp == null) return bm;
     for (Mob mob : mobs) {
-        Set<Integer> sims = mp.simsFor(mob.profileId());
+        var sims = mp.simsFor(mob.profileId());
         if (!sims.isEmpty()) bm.put(mob.profileId(), sims);
     }
     return bm;
@@ -1139,7 +1139,7 @@ void askDwms() {
 // same way the optimizer counts them). Fire-and-forget like the DWMS
 // side: no reply while the stores are down (plugin shutting down).
 void respondWithStorages(String target) {
-    CollectionLedger cl = ledger;
+    var cl = ledger;
     if (cl == null) return;
     // Canonicalization needs the item cache; before the login screen
     // exists, ship raw ids rather than crash (DWMS guards the same way).
@@ -1240,7 +1240,7 @@ void setBankFilter(Set<Integer> itemIds, int[] layout) {
     bankFilter = equivalents(itemIds);
     clientThread.invokeLater(() -> {
         tagManager.registerTag(TAG, ii -> {
-            Set<Integer> ids = bankFilter;
+            var ids = bankFilter;
             return ids != null && ids.contains(ii);
         });
         if (layout != null) {
@@ -1485,7 +1485,7 @@ static final int[] CA_VARPS = {3116, 3117, 3118, 3119, 3120, 3121, 3122, 3123, 3
 @Subscribe
 public void onVarbitChanged(VarbitChanged event) {
     if (Arrays.stream(CA_VARPS).anyMatch(v -> v == event.getVarpId())) {
-        long[] words = new long[11];
+        var words = new long[11];
         for (int v = 0; v < 21; v++) words[v / 2] |= (client.getVarpValue(CA_VARPS[v]) & 0xffffffffL) << 32 * (v % 2);
         Engine engine = cmd;
         if (engine != null) engine.setCaDone(BitSet.valueOf(words)::get);
@@ -1511,7 +1511,7 @@ volatile int cachedLocationsFingerprint;
 String primaryLocationOf(int ii) {
     if (ledger == null || dl == null) return "";
     int fingerprint = ownedFingerprint();
-    ItemLocations found = cachedLocations;
+    var found = cachedLocations;
     if (found == null || cachedLocationsFingerprint != fingerprint) {
         found = new ItemLocations(ownedBySources(), data == null ? null : data::equivalentIds);
         cachedLocations = found;
@@ -1577,7 +1577,7 @@ void loadAllScopes() {
         // stores keep the last known character until the hash arrives.
         return;
     }
-    for (ScopedStore store : stores) store.loadScope(scope);
+    for (var store : stores) store.loadScope(scope);
 }
 
 // Every per-character store, ONE list (loadAllScopes, the profile

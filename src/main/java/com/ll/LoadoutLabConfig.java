@@ -87,7 +87,7 @@ default boolean skipDegradableDefault() { return false; }
 // tick included). The key list is RuneLite's own config descriptor -
 // the hub allows no reflection in plugin code.
 static void unsetAll(ConfigManager manager, Config config) {
-    for (ConfigItemDescriptor item : manager.getConfigDescriptor(config).getItems()) manager.unsetConfiguration("loadoutlab", item.key());
+    for (var item : manager.getConfigDescriptor(config).getItems()) manager.unsetConfiguration("loadoutlab", item.key());
 }
 
 @ConfigItem(

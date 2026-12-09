@@ -23,7 +23,7 @@ public BankHighlightOverlay(Supplier<Set<Integer>> highlighted) {
 }
 
 public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem) {
-    Set<Integer> ids = highlighted.get();
+    var ids = highlighted.get();
     if (ids == null || !ids.contains(itemId)) return;
     Rectangle bounds = widgetItem.getCanvasBounds();
     graphics.setColor(FILL);

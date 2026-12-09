@@ -121,7 +121,7 @@ static void onLeftClick(Component component, Runnable action) {
 // mouse, acting on a plain left click (a right click belongs to whatever
 // menu its row carries).
 static JLabel xLabel(String tip, Runnable action) {
-    JLabel x = label("x", new Color(0x969696));
+    var x = label("x", new Color(0x969696));
     x.setToolTipText(tip);
     x.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     x.addMouseListener(new MouseAdapter() {
@@ -143,7 +143,7 @@ static ImageIcon icon(Image image, int size) {
 
 // An antialiased copy of the graphics for a rounded paint; the caller disposes it.
 static Graphics2D smooth(Graphics g) {
-    Graphics2D gg = (Graphics2D) g.create();
+    var gg = (Graphics2D) g.create();
     gg.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
     return gg;
 }
@@ -161,7 +161,7 @@ static Timer once(int delay, ActionListener action) {
 // play.
 static ImageIcon crossedOut(Image image, int size) {
     var out = new BufferedImage( size, size, BufferedImage.TYPE_INT_ARGB);
-    Graphics2D g = out.createGraphics();
+    var g = out.createGraphics();
     g.setRenderingHint(KEY_INTERPOLATION, VALUE_INTERPOLATION_BILINEAR);
     g.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
     // The base icon, dimmed so the X reads as the foreground.

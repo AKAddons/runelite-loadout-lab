@@ -17,14 +17,14 @@ static int[][] TIERS;
 static String[] TIER_NAMES;
 
 static {
-    JsonObject root = Json.obj("blowpipe_darts.json");
+    var root = Json.obj("blowpipe_darts.json");
     List<String> names = new ArrayList<>();
     Json.strings(root, "names", names);
     TIER_NAMES = names.toArray(new String[0]);
-    JsonArray rows = root.getAsJsonArray("rows");
+    var rows = root.getAsJsonArray("rows");
     TIERS = new int[rows.size()][];
     for (int t = 0; t < rows.size(); t++) {
-        JsonArray row = rows.get(t).getAsJsonArray();
+        var row = rows.get(t).getAsJsonArray();
         TIERS[t] = new int[row.size()];
         for (int i = 0; i < row.size(); i++) TIERS[t][i] = row.get(i).getAsInt();
     }

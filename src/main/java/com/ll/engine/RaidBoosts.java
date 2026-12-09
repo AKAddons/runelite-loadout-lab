@@ -18,7 +18,7 @@ static Set<String> BLOOD = new HashSet<>();
 static Set<String> ARCHIVE = new HashSet<>();
 
 static {
-    JsonObject root = object("raid_boosts.json");
+    var root = object("raid_boosts.json");
     strings(root, "xeric", XERIC);
     strings(root, "amascut", AMASCUT);
     strings(root, "blood", BLOOD);

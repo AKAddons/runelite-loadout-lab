@@ -33,7 +33,7 @@ List<String> where(int itemId) {
 // ("STASH (via DWMS)" -> "STASH") and DWMS-only families bucketed as
 // "DWMS". "" when the location is unknown.
 public String primary(int itemId) {
-    List<String> where = where(itemId);
+    var where = where(itemId);
     if (where.isEmpty()) return "";
     String label = where.get(0);
     if (!label.endsWith(VIA_DWMS)) return label;

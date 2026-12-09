@@ -41,41 +41,41 @@ public static class Rule {
 }
 
 @Builder.Default
-final List<Rule> rules = List.of();
+List<Rule> rules = List.of();
 @Builder.Default
-final Set<String> banned = Set.of();
+Set<String> banned = Set.of();
 // Weapon names allowed; null = no name list.
-final Set<String> weapons;
+Set<String> weapons;
 // Weapon categories allowed (lowercase: "spear", "salamander"); null = none.
-final Set<String> weaponCategories;
+Set<String> weaponCategories;
 // A demonbane weapon is allowed (with the lists above, any one match does).
-final boolean demonbaneWeapon;
-final boolean bannedDemonbane;
-final boolean oneHanded;
+boolean demonbaneWeapon;
+boolean bannedDemonbane;
+boolean oneHanded;
 // No weapon at all: melee punches, magic casts manually.
-final boolean unarmed;
+boolean unarmed;
 // Magic may search an empty weapon slot, casting manually.
-final boolean noWeaponMagic;
+boolean noWeaponMagic;
 // The combat styles allowed (other styles get no set); null = every style.
-final Set<Style> styles;
+Set<Style> styles;
 // The one melee attack type ("stab", "crush"), or null.
-final String attackType;
+String attackType;
 // No prayer-restoring supplies (The Praying Mantis: pray, never restore).
-public final boolean noPrayerRestore;
+public boolean noPrayerRestore;
 // The one spellbook ("arceuus"), or null.
-public final String spellbook;
+public String spellbook;
 // Fragments a spell's name must contain (any one), or null.
-final List<String> spells;
+List<String> spells;
 // No item may need a level above this; 0 = no cap.
-final int levelCap;
+int levelCap;
 // The weapon must poison or envenom (A Slow Death, ISS-01M60HTYZT9DTZKDSFAGRNNK53).
-final boolean poisonWeapon;
+boolean poisonWeapon;
 // A free-to-play world: the page's F2P lock rides the task.
-public final boolean f2p;
+public boolean f2p;
 // Further weapon allow-lists and spell families, each of which must also
 // hold - what and() keeps apart, since one list is an OR within itself.
 @Builder.Default
-final List<Rules> also = List.of();
+List<Rules> also = List.of();
 
 public static Rules of(List<Rule> rules, Set<String> banned, Set<String> weapons) {
     return builder().rules(rules).banned(lower(banned)).weapons(weapons == null ? null : lower(weapons)).build();
@@ -119,7 +119,7 @@ public Rules and(Rules o) {
     all.addAll(o.rules);
     Set<String> bans = new HashSet<>(banned);
     bans.addAll(o.banned);
-    Set<Style> both = styles == null ? o.styles : o.styles == null ? styles : EnumSet.copyOf(styles);
+    var both = styles == null ? o.styles : o.styles == null ? styles : EnumSet.copyOf(styles);
     if (styles != null && o.styles != null) both.retainAll(o.styles);
     List<Rules> parts = new ArrayList<>(also);
     parts.addAll(o.also);

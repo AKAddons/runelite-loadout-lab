@@ -19,12 +19,12 @@ static Map<Integer, Integer> BY_ID = new HashMap<>();
 static Set<Integer> NO_DEATH_CHARGE = new HashSet<>();
 
 static {
-    JsonObject root = Json.obj( "defence_floors.json");
-    for (JsonElement e : root.getAsJsonArray("rules")) {
-        JsonObject row = e.getAsJsonObject();
+    var root = Json.obj( "defence_floors.json");
+    for (var e : root.getAsJsonArray("rules")) {
+        var row = e.getAsJsonObject();
         int floor = "base".equals(row.get("floor").getAsString()) ? BASE : row.get("floor").getAsInt();
         boolean charge = !row.has("deathCharge") || row.get("deathCharge").getAsBoolean();
-        for (JsonElement id : row.getAsJsonArray("ids")) {
+        for (var id : row.getAsJsonArray("ids")) {
             BY_ID.put(id.getAsInt(), floor);
             if (!charge) NO_DEATH_CHARGE.add(id.getAsInt());
         }

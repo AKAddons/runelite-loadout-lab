@@ -30,7 +30,7 @@ static {
 public static String bookFor(Mob monster) { return at(monster, 0); }
 
 static String at(Mob monster, int i) {
-    String[] entry = lookup(monster);
+    var entry = lookup(monster);
     return entry == null ? null : entry[i];
 }
 

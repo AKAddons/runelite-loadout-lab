@@ -55,7 +55,7 @@ public static List<String> chips(String requirements) {
 
 // A route's chips, as the editor writes them.
 public static String chipsFor(List<String> gods) {
-    StringBuilder out = new StringBuilder();
+    var out = new StringBuilder();
     for (String god : gods) out.append(out.length() == 0 ? "" : ";").append("god:").append(god).append(">=1");
     return out.toString();
 }

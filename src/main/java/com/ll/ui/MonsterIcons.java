@@ -15,6 +15,7 @@ import javax.imageio.ImageIO;
 import javax.swing.*;
 import net.runelite.client.RuneLite;
 import okhttp3.*;
+import static com.ll.data.Json.nz;
 
 // Async monster thumbnails for the mob rows: the OSRS wiki's infobox
 // render (Special:FilePath/&lt;file&gt;.png), fetched off the game threads
@@ -54,7 +55,7 @@ final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
 public ImageIcon get(String name, String version, int height, Runnable onReady) {
     String lower = key(name, version);
     String cacheKey = lower + "@" + height;
-    ImageIcon hit = cache.get(cacheKey);
+    var hit = cache.get(cacheKey);
     if (hit != null) return hit;
     if (failed.contains(lower)) return null;
     synchronized (waiting) {
@@ -66,7 +67,7 @@ public ImageIcon get(String name, String version, int height, Runnable onReady) 
     }
     worker.execute(() -> {
         try {
-            BufferedImage img = load(name, version, lower);
+            var img = load(name, version, lower);
             if (img == null) {
                 failed.add(lower);
             } else {
@@ -86,7 +87,7 @@ public ImageIcon get(String name, String version, int height, Runnable onReady) 
 BufferedImage load(String name, String version, String lower) throws IOException {
     var file = new File(DIR, lower.replaceAll("[^a-z0-9-]", "_") + ".png");
     if (file.isFile()) {
-        BufferedImage disk = ImageIO.read(file);
+        var disk = ImageIO.read(file);
         if (disk != null) return disk;
     }
     String wikiFile = wikiFile(name, version);
@@ -94,9 +95,9 @@ BufferedImage load(String name, String version, String lower) throws IOException
         log.debug("no corpus image for '{}' ({})", name, version);
         return null;
     }
-    BufferedImage img = fetch(wikiFile);
+    var img = fetch(wikiFile);
     if (img == null) return null;
-    try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+    try (var out = new ByteArrayOutputStream()) {
         ImageIO.write(img, "png", out);
         //noinspection ResultOfMethodCallIgnored
         DIR.mkdirs();
@@ -109,7 +110,7 @@ BufferedImage load(String name, String version, String lower) throws IOException
 // carries a version ("Abyssal demon (Catacombs of Kourend).png"), else
 // the name's first image. Null when the corpus does not name one.
 String wikiFile(String name, String version) {
-    Map<String, String> index = index();
+    var index = index();
     String exact = index.get(key(name, version));
     return exact != null ? exact : index.get(key(name, ""));
 }
@@ -121,15 +122,15 @@ static class Row {
 
 // Built once, on the worker thread, from the bundled corpus.
 Map<String, String> index() {
-    Map<String, String> local = files;
+    var local = files;
     if (local != null) return local;
     local = new HashMap<>();
     try {
         for (Row row : Json.read("monsters.json.gz", Row[].class)) {
-            String name = row.name == null ? "" : row.name;
-            String image = row.image == null ? "" : row.image;
+            String name = nz(row.name);
+            String image = nz(row.image);
             if (name.isEmpty() || image.isEmpty()) continue;
-            local.putIfAbsent(key(name, row.version == null ? "" : row.version), image);
+            local.putIfAbsent(key(name, nz(row.version)), image);
             // The panel asks with an empty version whenever the corpus
             // holds one form, and with a normalized label when it holds
             // several - the bare name backs both. Prefer the plain
@@ -152,7 +153,7 @@ Map<String, String> index() {
 }
 
 static String key(String name, String version) {
-    return ((name == null ? "" : name) + "|" + (version == null ? "" : version)) .toLowerCase(Locale.ROOT);
+    return (nz(name) + "|" + nz(version)).toLowerCase(Locale.ROOT);
 }
 
 BufferedImage fetch(String fileName) throws IOException {

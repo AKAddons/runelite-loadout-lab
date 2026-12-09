@@ -30,7 +30,7 @@ static Set<String> NAMES = new HashSet<>();
 static Set<String> EXCLUSIVE = new HashSet<>();
 
 static {
-    JsonObject root = Json.object( "wilderness_monsters.json");
+    var root = Json.object( "wilderness_monsters.json");
     Json.strings(root, "names", NAMES);
     Json.strings(root, "exclusive", EXCLUSIVE);
 }

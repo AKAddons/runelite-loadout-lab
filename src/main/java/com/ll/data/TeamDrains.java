@@ -29,7 +29,7 @@ public static Map<String, Integer> parse(String spec) {
 // The spec with one drain set to n, in its one spelling: keys in order,
 // zeroes and junk gone - what the page param holds and the Team row sends.
 public static String with(String spec, String key, int n) {
-    Map<String, Integer> next = parse(spec);
+    var next = parse(spec);
     next.put(key, n);
     var out = new StringJoiner(",");
     next.forEach((k, v) -> {
@@ -41,7 +41,7 @@ public static String with(String spec, String key, int n) {
 // The monster with the spec's drains on it; itself when there is nothing
 // to apply or it is already drained (apply to the undrained row only).
 public static Mob apply(Mob mob, String spec) {
-    Map<String, Integer> n = parse(spec);
+    var n = parse(spec);
     if (mob == null || n.isEmpty() || !mob.team.isEmpty()) return mob;
     int floor = DefenceFloors.floorFor(mob), base = mob.defence, def = base, magic = mob.magic;
     if (n.containsKey("accursed")) {

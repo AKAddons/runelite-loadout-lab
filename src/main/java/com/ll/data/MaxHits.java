@@ -39,7 +39,7 @@ static MaxHits parse(String raw) {
         .replaceAll("(?i)<br\\s*/?>", "\n").replaceAll("<[^>]*>", "\n").replace('*', '\n');
     for (String line : text.split("\n")) {
         // "32 total 4+8+20": the total is the hit; the parts are its pieces.
-        line = line.trim().replaceAll("(?i)^(\\d+)\\s*total.*", "$1");
+        line = line.trim().replaceAll(Json.text("re.total"), "$1");
         Matcher m = ENTRY.matcher(line);
         while (m.find()) record(max, m);
     }
@@ -53,7 +53,7 @@ static void record(int[] max, Matcher m) {
         value = "+".equals(m.group(2)) ? value + other : Math.max(value, other);
     }
     if (m.group(4) != null) value *= Integer.parseInt(m.group(4));
-    boolean[] families = new boolean[4];
+    var families = new boolean[4];
     boolean labelled = false;
     Matcher label = LABEL.matcher(m.group(5));
     while (label.find()) {

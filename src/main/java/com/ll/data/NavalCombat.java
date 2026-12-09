@@ -63,7 +63,7 @@ static {
     Root root = read("naval_combat.json", Root.class);
     ATTACK_TICKS = root.attackTicks;
     CREW_FORMULA_STALE = root.crewFormulaStale;
-    for (Cannon c : root.cannons) CANNONS.put(c.tier, c);
+    for (var c : root.cannons) CANNONS.put(c.tier, c);
     for (Ball b : root.cannonballs) BALLS.put(b.tier, b);
     BALL_ORDER.addAll(root.ballTierOrder);
     for (String m : root.navalMonsters) NAVAL.add(Names.lower(m));

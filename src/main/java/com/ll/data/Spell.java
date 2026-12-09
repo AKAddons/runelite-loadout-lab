@@ -2,6 +2,7 @@
 package com.ll.data;
 
 import lombok.Getter;
+import static com.ll.data.Json.nz;
 
 @Getter
 public class Spell {
@@ -18,11 +19,11 @@ public String word2;
 public String attack, amulet;
 
 public Spell(String name, int maxHit, int mag, String spellbook, String element) {
-    this.name = name == null ? "" : name;
+    this.name = nz(name);
     this.maxHit = maxHit;
     this.mag = mag;
-    this.spellbook = spellbook == null ? "" : spellbook;
-    this.element = element == null ? "" : element;
+    this.spellbook = nz(spellbook);
+    this.element = nz(element);
     // The elemental-class max hit re-derived these per DPS trial via
     // split() - a String[] allocation in the optimizer's hottest loop.
     // Null unless the name is exactly two words ("Fire Surge").

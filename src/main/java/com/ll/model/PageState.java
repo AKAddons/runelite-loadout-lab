@@ -104,9 +104,9 @@ static List<String> SNAPSHOT_KEYS = new ArrayList<>();
 static Set<String> VIEW_PARAMS = new HashSet<>();
 
 static {
-    JsonObject root = Json.obj("page_params.json");
+    var root = Json.obj("page_params.json");
     for (var e : root.getAsJsonObject("defaults").entrySet()) {
-        JsonPrimitive v = e.getValue().getAsJsonPrimitive();
+        var v = e.getValue().getAsJsonPrimitive();
         DEFAULTS.put(e.getKey(), v.isBoolean() ? v.getAsBoolean() : v.isNumber() ? (Object) v.getAsInt() : v.getAsString());
     }
     // The one default the engine owns (its uncapped sentinel), never the file.
@@ -222,7 +222,7 @@ public synchronized boolean setParam(String param, Object value) {
             } else if (current instanceof String) {
                 params.put(param, value instanceof String ? value : "");
             } else {
-                int[] clamp = CLAMPS.getOrDefault(param, new int[]{Integer.MIN_VALUE, Integer.MAX_VALUE});
+                var clamp = CLAMPS.getOrDefault(param, new int[]{Integer.MIN_VALUE, Integer.MAX_VALUE});
                 params.put(param, max(clamp[0], min(clamp[1], asInt(value, defaultInt(param)))));
             }
             return true;
@@ -243,7 +243,7 @@ static String operator(Object value, String material) {
 // "you" and already-sufficient crew pass through untouched.
 static String raiseCrewToGate(String operator, String material) {
     if ("you".equals(operator)) return operator;
-    Cannon cannon = NavalCombat.cannon(material);
+    var cannon = NavalCombat.cannon(material);
     int gate = cannon == null ? 1 : cannon.privateering;
     return "crew" + max(crewLevel(operator), gate);
 }
@@ -291,7 +291,7 @@ synchronized int toaInvocation() { return num("toaInvocation"); }
 // Prayer/boost pick per style: null value = Detect (remove),
 // "NONE" = explicitly none, else the option key.
 synchronized void setPick(boolean prayer, Style style, String value) {
-    Map<Style, String> picks = prayer ? prays : boostPicks;
+    var picks = prayer ? prays : boostPicks;
     if (value == null) {
         picks.remove(style);
     } else picks.put(style, value);
@@ -311,7 +311,7 @@ synchronized List<CombatAchievements.Task> caPicks() {
 synchronized Rules taskRules() {
     Rules all = null;
     List<Mob> on = rmobs != null ? rmobs : mob != null ? List.of(mob) : List.of();
-    for (CombatAchievements.Task t : caPicks()) all = all == null ? t.rulesFor(on) : all.and(t.rulesFor(on));
+    for (var t : caPicks()) all = all == null ? t.rulesFor(on) : all.and(t.rulesFor(on));
     return all;
 }
 
@@ -351,7 +351,7 @@ public synchronized ComputeParams computeParams() {
     // A combat achievement task's rules plus the player's own requirements
     // (ISS-01M5XC7XYMMEN3Q4QC6CGZFVPK).
     Rules taskRules = taskRules();
-    List<Rules.Rule> extra = Rules.parse(str("requirements"));
+    var extra = Rules.parse(str("requirements"));
     p.setRules = taskRules != null ? taskRules.plus(extra) : extra.isEmpty() ? null : Rules.of(extra, Set.of(), null);
     p.sunfireRunes = flag("sunfireRunes");
     p.multiView = flag("multiView");
@@ -370,7 +370,7 @@ public synchronized ComputeParams computeParams() {
     p.optimizeMode = str("optimizeMode");
     p.kourendElite = flag("kourendElite");
     p.gods = GwdProtection.chips(str("requirements"));
-    int[] sims = new int[SIM_KEYS.length];
+    var sims = new int[SIM_KEYS.length];
     boolean sim = false;
     for (int i = 0; i < sims.length; i++) {
         sims[i] = num(SIM_KEYS[i]);

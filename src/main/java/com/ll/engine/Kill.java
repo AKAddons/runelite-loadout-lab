@@ -12,7 +12,7 @@ import java.util.*;
 // the spec riding between attacks as expectations. The boss's own hit
 // variance is not in the table (v1). Times in seconds.
 @lombok.AllArgsConstructor
-public final class Kill {
+public class Kill {
 // The percentiles ("90% of runs fall between") and the all-max-hits
 // floor; infinite when the set cannot outpace the heal.
 public double p05;
@@ -61,14 +61,14 @@ public static Kill table(int hp, double[] dist, double interval, double dps, dou
     // Damage in buckets keeps the table small on big-hp bosses.
     int b = 1;
     while ((double) hp / b * (top / b + 1) > 60_000) b *= 2;
-    double[] hit = new double[top / b + 1];
+    var hit = new double[top / b + 1];
     for (int d = 0; d <= top; d++) hit[d / b] += dist[d];
     int attacks = (int) min(ceil(LIMIT * TICK / pace), ceil(3 * mean / pace) + 20);
     int size = (int) ceil((hp + attacks * max(0, drift)) / b) + hit.length + 2;
-    double[] alive = new double[size];
-    double[] next = new double[size];
+    var alive = new double[size];
+    var next = new double[size];
     alive[0] = 1;
-    double[] out = new double[LIMIT + 1];
+    var out = new double[LIMIT + 1];
     double dead = 0;
     int high = 0;
     for (int k = 1; k <= attacks && dead < 0.9995; k++) {
@@ -89,7 +89,7 @@ public static Kill table(int hp, double[] dist, double interval, double dps, dou
         if (threshold <= high) high = max(0, threshold - 1);
         dead += killed;
         out[min(LIMIT, (int) round(k * pace / TICK))] += killed;
-        double[] swap = alive;
+        var swap = alive;
         alive = next;
         next = swap;
     }
@@ -110,7 +110,7 @@ static Kill never(double perfect, boolean approximate) {
 }
 public Kill stretched(double share) {
     if (share >= 1 || share <= 0 || dist == null) return this;
-    double[] out = new double[LIMIT + 1];
+    var out = new double[LIMIT + 1];
     for (int t = 0; t < dist.length; t++) out[(int) min(LIMIT, round(t / share))] += dist[t];
     return new Kill(p05 / share, p50 / share, p95 / share, perfect / share, approximate, out, share);
 }
@@ -121,7 +121,7 @@ public Kill stretched(double share) {
 public Kill delayed(double seconds) {
     if (seconds <= 0 || dist == null) return this;
     int shift = (int) round(seconds / TICK);
-    double[] out = new double[LIMIT + 1];
+    var out = new double[LIMIT + 1];
     for (int t = 0; t < dist.length; t++) out[min(LIMIT, t + shift)] += dist[t];
     return new Kill(p05 + seconds, p50 + seconds, p95 + seconds, perfect + seconds, approximate, out, uptime);
 }
@@ -130,7 +130,7 @@ public Kill delayed(double seconds) {
 // (the mass folded into the last tick) reads infinite.
 public static Kill from(double[] dist, double perfect, boolean approximate) {
     double[] q = {0.05, 0.5, 0.95};
-    double[] out = new double[3];
+    var out = new double[3];
     double cum = 0;
     int qi = 0;
     for (int t = 0; t < dist.length && qi < 3; t++) {
@@ -152,8 +152,8 @@ public static Kill sum(List<Kill> members) {
         approximate |= member.approximate;
         if (member.dist == null) acc = null;
         if (acc == null) continue;
-        double[] m = trimmed(member.dist);
-        double[] out = new double[min(LIMIT + 1, acc.length + m.length - 1)];
+        var m = trimmed(member.dist);
+        var out = new double[min(LIMIT + 1, acc.length + m.length - 1)];
         for (int i = 0; i < acc.length; i++) {
             if (acc[i] == 0) continue;
             for (int j = 0; j < m.length; j++) out[min(LIMIT, i + j)] += acc[i] * m[j];
@@ -161,7 +161,7 @@ public static Kill sum(List<Kill> members) {
         acc = out;
     }
     if (acc == null) return never(perfect, approximate);
-    double[] dist = new double[LIMIT + 1];
+    var dist = new double[LIMIT + 1];
     System.arraycopy(acc, 0, dist, 0, acc.length);
     return from(dist, perfect, approximate);
 }

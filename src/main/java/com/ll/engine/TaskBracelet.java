@@ -27,7 +27,7 @@ public static Map<Style, Map<Slot, Integer>> overlay(
     out.putAll(pins);
     for (Style style : Style.concreteValues()) {
         var mine = new EnumMap<Slot, Integer>(Slot.class);
-        Map<Slot, Integer> had = pins.get(style);
+        var had = pins.get(style);
         if (had != null) mine.putAll(had);
         mine.putIfAbsent(Slot.HANDS, choice.itemId);
         out.put(style, mine);

@@ -21,7 +21,7 @@ static Map<String, List<String[][]>> SETS = new HashMap<>();
 static {
     for (String row : Json.tsv("costume-sets.tsv").values()) {
         String[][] set = Arrays.stream(row.split("\t")).map(slot -> slot.split("\\|")).toArray(String[][]::new);
-        for (String[] slot : set) for (String piece : slot) SETS.computeIfAbsent(piece, k -> new ArrayList<>()).add(set);
+        for (var slot : set) for (String piece : slot) SETS.computeIfAbsent(piece, k -> new ArrayList<>()).add(set);
     }
 }
 

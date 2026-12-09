@@ -27,7 +27,7 @@ static Font CELL_FONT = loadFont("DejaVuSansMono.ttf").deriveFont(9f);
 static List<String> PLAIN = List.of("Computing...");
 
 static Font loadFont(String resource) {
-    try (InputStream in = AsciiLoader.class.getResourceAsStream(resource)) {
+    try (var in = AsciiLoader.class.getResourceAsStream(resource)) {
         return Font.createFont(Font.TRUETYPE_FONT, in);
     } catch (Exception e) { return new Font(Font.MONOSPACED, Font.PLAIN, 12); }
 }
@@ -51,7 +51,7 @@ AsciiLoader() {
 // The boss's pool, or null when it has none.
 static List<List<String>> pool(String key) {
     if (key == null) return null;
-    InputStream in = AsciiLoader.class.getResourceAsStream(MOODS + key + ".txt");
+    var in = AsciiLoader.class.getResourceAsStream(MOODS + key + ".txt");
     return in == null ? null : load(in);
 }
 
@@ -59,7 +59,7 @@ static List<List<String>> pool(String key) {
 static void paintCells(Graphics2D g, String frame) {
     g.setFont(CELL_FONT);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-    char[] text = frame.toCharArray();
+    var text = frame.toCharArray();
     int x = 0, y = CELL_BASE;
     for (int i = 0; i < text.length; i++) {
         char c = text[i];
@@ -111,7 +111,7 @@ void setRunning(boolean running) {
     boolean repick = running && !Objects.equals(key, playingKey);
     if (running && (!timer.isRunning() || repick)) {
         String name = share(key != null && AsciiLoader.class.getResource(MOODS + key + ".txt") != null ? key : null, seasonal(LocalDate.now()), dice.getAsInt());
-        List<List<String>> pool = pool(name);
+        var pool = pool(name);
         frames = pool == null || pool.isEmpty() ? PLAIN : pool.get(mood(name, pool.size(), dice.getAsInt()));
         playingKey = key;
         tick = 0;
@@ -135,10 +135,10 @@ public void removeNotify() {
 // flask otherwise. How often it plays against the theme and a boss's own art: share().
 static String seasonal(LocalDate today) {
     String iso = today.toString();
-    try (BufferedReader r = new BufferedReader(new InputStreamReader(AsciiLoader.class.getResourceAsStream("holidays.tsv"), StandardCharsets.UTF_8))) {
+    try (var r = new BufferedReader(new InputStreamReader(AsciiLoader.class.getResourceAsStream("holidays.tsv"), StandardCharsets.UTF_8))) {
         String line;
         while ((line = r.readLine()) != null) {
-            String[] row = line.split("\t");
+            var row = line.split("\t");
             // A short row has no year and repeats every year.
             String day = row[0].length() == 5 ? iso.substring(5) : iso;
             if (day.compareTo(row[0]) >= 0 && day.compareTo(row[1]) <= 0) return row[2];
@@ -160,7 +160,7 @@ static List<List<String>> load(InputStream in) {
     List<List<String>> moods = new ArrayList<>();
     List<String> mood = new ArrayList<>();
     var frame = new StringBuilder();
-    try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+    try (var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
         String line;
         while ((line = reader.readLine()) != null) {
             boolean next = line.startsWith("==");

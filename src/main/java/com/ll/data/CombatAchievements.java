@@ -55,7 +55,7 @@ static class Root {
 static {
     for (Row t : read("combat_achievements.json", Root.class).tasks) {
         List<Rules.Rule> rules = new ArrayList<>();
-        if (t.rules != null) for (JsonArray a : t.rules) rules.add(new Rules.Rule(a.get(0).getAsString(), a.get(1).getAsString(), a.get(2).getAsDouble()));
+        if (t.rules != null) for (var a : t.rules) rules.add(new Rules.Rule(a.get(0).getAsString(), a.get(1).getAsString(), a.get(2).getAsDouble()));
         Set<Style> allowed = null;
         if (t.styles != null) {
             allowed = EnumSet.noneOf(Style.class);

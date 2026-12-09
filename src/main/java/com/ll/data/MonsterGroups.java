@@ -76,7 +76,7 @@ public static List<MonsterGroup> load(Tables data) {
                     // ranged 2, magic 4) so every combo stays distinct.
                     List<String> styles = new ArrayList<>();
                     if (member.immuneTo.isJsonArray()) {
-                        for (JsonElement e : member.immuneTo.getAsJsonArray()) styles.add(lower(e.getAsString()));
+                        for (var e : member.immuneTo.getAsJsonArray()) styles.add(lower(e.getAsString()));
                     } else styles.add(lower(member.immuneTo.getAsString()));
                     int mask = 0;
                     List<String> attributes = new ArrayList<>();

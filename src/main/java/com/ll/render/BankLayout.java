@@ -21,7 +21,7 @@ class BankLayout {
 static List<Map> tripStacks(Map mob, Map cardAssume,
     List<Map> supplies, List<Map> castRunes, List<Map> utilityRunes) {
     LinkedHashSet<Integer> ids = new LinkedHashSet<>();
-    for (List<Map> runes : List.of(castRunes, utilityRunes)) for (Map rune : runes) ids.add(id(rune, "id"));
+    for (var runes : List.of(castRunes, utilityRunes)) for (Map rune : runes) ids.add(id(rune, "id"));
     boolean casts = !ids.isEmpty();
     for (String key : new String[]{"castingPouch", "castingCape"}) {
         int id = id(mob, key);
@@ -65,7 +65,7 @@ static Map build(Map card, List<Map> extraStacks) {
     var carried = new LinkedHashSet<Integer>();
     Map quiver = map(card, "quiverAmmo");
     if (quiver != null) carried.add(id(quiver, "id"));
-    for (List<Map> stacks : List.of(list(card, "bench"), list(card, "runes"), extraStacks)) for (Map item : stacks) carried.add(id(item, "id"));
+    for (var stacks : List.of(list(card, "bench"), list(card, "runes"), extraStacks)) for (Map item : stacks) carried.add(id(item, "id"));
     carried.removeAll(ids);
     int k = 0;
     for (int id : carried) {
@@ -75,7 +75,7 @@ static Map build(Map card, List<Map> extraStacks) {
     }
     int maxPos = 0;
     for (int pos : place.keySet()) maxPos = Math.max(maxPos, pos);
-    int[] layout = new int[maxPos + 1];
+    var layout = new int[maxPos + 1];
     Arrays.fill(layout, -1);
     for (var entry : place.entrySet()) layout[entry.getKey()] = entry.getValue();
     return Json.map("ids", new ArrayList<>(ids), "layout", layout);

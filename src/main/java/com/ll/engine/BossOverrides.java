@@ -61,7 +61,7 @@ static {
 }
 
 static BossOverride parse(JsonObject json) {
-    BossOverride o = Json.gson().fromJson(json, BossOverride.class);
+    var o = Json.gson().fromJson(json, BossOverride.class);
     for (Attack a : o.attacks) {
         a.style = Names.lower(a.style);
         a.hits = Math.max(1, a.hits);
@@ -75,7 +75,7 @@ static BossOverride parse(JsonObject json) {
 static BossOverride overridesFor(Mob monster) { return lookup(OVERRIDES, monster); }
 
 static boolean heals(Mob monster) {
-    BossOverride override = overridesFor(monster);
+    var override = overridesFor(monster);
     return override != null && override.heals;
 }
 
@@ -85,7 +85,7 @@ static BossOverride NONE = new BossOverride();
 
 // The boss's override, or the no-op one: its uptime, downtime and note.
 public static BossOverride of(Mob monster) {
-    BossOverride override = overridesFor(monster);
+    var override = overridesFor(monster);
     return override == null ? NONE : override;
 }
 

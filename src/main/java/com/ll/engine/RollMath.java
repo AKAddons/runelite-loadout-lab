@@ -80,17 +80,10 @@ static double flatArmourHit(double accuracy, int minHit, int maxHit, int armour)
 
 // The best of several damage rolls on one landed hit (the Obligator's
 // Lunge): P(best = v) weights each roll's damage under the same flat
-// armour rule as flatArmourHit; best of one is that hit.
+// armour rule as flatArmourHit; best of one is that hit. The mean of
+// Dist.bestOf's table, so the number and the table cannot drift.
 static double bestOfExpected(double accuracy, int maxHit, int rolls, int armour) {
-    if (maxHit <= 0 || accuracy <= 0.0) return 0.0;
-    double total = 0;
-    double below = 0;
-    for (int v = 0; v <= maxHit; v++) {
-        double atMost = pow((v + 1.0) / (maxHit + 1.0), rolls);
-        total += (atMost - below) * (armour > 0 ? max(0, v - armour) : max(1, v) - armour);
-        below = atMost;
-    }
-    return accuracy * total;
+    return Dist.mean(Dist.bestOf(accuracy, maxHit, rolls, armour));
 }
 
 // 0 + 1 + ... + n; n below zero is an empty run.

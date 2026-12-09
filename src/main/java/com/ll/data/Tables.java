@@ -96,7 +96,7 @@ static Map<String, String> VERSION_TERMS = new HashMap<>();
 static Map<String, Integer> SWAP = new HashMap<>();
 
 static {
-    JsonObject aliases = Json.obj("search_aliases.json");
+    var aliases = Json.obj("search_aliases.json");
     Json.stringMap(aliases, "aliases", SEARCH_ALIASES);
     Json.stringMap(aliases, "version_terms", VERSION_TERMS);
     Json.intMap(Json.obj("swap_forms.json"), "swap", SWAP);
@@ -146,7 +146,7 @@ public List<Mob> searchMonsters(String query, int limit) {
 static boolean wordsMatch(String text, Mob monster) {
     String terms = VERSION_TERMS.get(Mob.normalizeQuery(monster.name)
         + "|" + Mob.normalizeQuery(monster.version));
-    String[] words = (monster.searchText() + (terms == null ? "" : " " + terms)).split(" +");
+    var words = (monster.searchText() + (terms == null ? "" : " " + terms)).split(" +");
     for (String typed : text.split(" +")) {
         if (typed.isEmpty()) continue;
         boolean found = false;

@@ -130,7 +130,7 @@ static <K, V> Map<K, V> copyOf(Map<K, V> m) {
 
 // One scope's inner collection of a scoped field, or null.
 <V> V inner(int mid, Function<Stored, Map<String, V>> field, String scope) {
-    Map<String, V> scoped = read(mid, field, null);
+    var scoped = read(mid, field, null);
     return scoped == null ? null : scoped.get(scope);
 }
 

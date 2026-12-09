@@ -62,7 +62,7 @@ static String moodKey(Map page) {
 static Map lmob(Map page) {
     int lens = id(firstParams(page), "lensIndex");
     for (Map entry : list(page, "entries")) {
-        List<Map> em = list(entry, "mobs");
+        var em = list(entry, "mobs");
         if (!em.isEmpty()) return em.get(min(max(lens, 0), em.size() - 1));
     }
     return null;
@@ -297,7 +297,7 @@ static JLabel pill(String text, boolean on, boolean po, String tooltip, Runnable
 // The Task chip: the slayer skill icon + "Task" (field ask
 // 2026-08-15), always the FIRST chip.
 JLabel taskPill(boolean on, boolean po, String tooltip, Runnable onClick) {
-    JLabel pill = pill("Task", on, po, tooltip, onClick);
+    var pill = pill("Task", on, po, tooltip, onClick);
     if (spriteManager != null) {
         spriteManager.getSpriteAsync(SpriteID.SKILL_SLAYER, 0, img -> invokeLater(() -> {
                 pill.setIcon(icon(img, 14));
@@ -320,7 +320,7 @@ static void paintPill(JLabel label, boolean on) {
 // The mode control's row: centered, with a thin divider below that
 // sets it apart from the chip row.
 static JPanel modeRowPanel() {
-    JPanel row = panel(midFlow(0, 4));
+    var row = panel(midFlow(0, 4));
     row.setBorder(createCompoundBorder( createEmptyBorder(2, 8, 4, 8), createMatteBorder(0, 0, 1, 0, MEDIUM_GRAY_COLOR)));
     row.setVisible(false);
     return row;
@@ -334,10 +334,10 @@ static JPanel modeTabs(String mode, CommandSink commands) {
         {"MAX_DPS", "Max DPS", text("mode.max")},
         {"BALANCED", "Balanced", text("mode.balanced")},
         {"TANKY", "Tanky", text("mode.tanky")}};
-    JPanel tabs = clear(leftFlow(0, 0));
+    var tabs = clear(leftFlow(0, 0));
     tabs.setBorder(new RoundedBorder(MEDIUM_GRAY_COLOR, 2, 4));
     List<JLabel> words = new ArrayList<>();
-    for (String[] option : options) {
+    for (var option : options) {
         if (!words.isEmpty()) {
             var bar = new JLabel("|");
             bar.setForeground(new Color(0x505050));
@@ -351,7 +351,7 @@ static JPanel modeTabs(String mode, CommandSink commands) {
         word.setForeground(option[0].equals(mode) ? CHIP_ON : CHIP_OFF);
         onClick(word, () -> {
             // Instant feedback; the arriving page confirms.
-            for (JLabel other : words) {
+            for (var other : words) {
                 other.setForeground(other == word ? CHIP_ON : CHIP_OFF);
                 other.repaint();
             }
@@ -457,11 +457,11 @@ JComponent requirementEditor() {
     // The stat, the comparison and the number on one line, Add below it
     // (Andrew 2026-10-27: "the free-form add section numerical part is not
     // able to be seen ... put the add button below the line").
-    JPanel row = panel(new GridBagLayout());
-    JComboBox<String> stat = wideCombo(REQ_NAMES);
+    var row = panel(new GridBagLayout());
+    var stat = wideCombo(REQ_NAMES);
     stat.setPrototypeDisplayValue("Stab");
     tt(stat, text("req.stat"));
-    ImageIcon[] icons = new ImageIcon[REQ_NAMES.length];
+    var icons = new ImageIcon[REQ_NAMES.length];
     stat.setRenderer(new DefaultListCellRenderer() {
         public Component getListCellRendererComponent(JList<?> list, Object v, int i, boolean sel, boolean focus) {
             super.getListCellRendererComponent(list, v, i, sel, focus);
@@ -478,7 +478,7 @@ JComponent requirementEditor() {
     JComboBox<String> op = new JComboBox<>(REQ_OPS);
     op.setPrototypeDisplayValue(">=");
     tt(op, text("req.op"));
-    JTextField value = new JTextField(3);
+    var value = new JTextField(3);
     tt(value, text("req.value"));
     stat.addActionListener(e -> {
         if (REQ_KEYS[stat.getSelectedIndex()].startsWith("god:")) {
@@ -488,12 +488,12 @@ JComponent requirementEditor() {
     });
     Runnable send = () -> {
         String v = reqValue(REQ_KEYS[stat.getSelectedIndex()], value.getText().trim());
-        if (!v.matches("-?[0-9]+(\\.[0-9]+)?")) return;
+        if (!v.matches(text("re.num"))) return;
         setRequirements(withRequirement(reqParts(), REQ_KEYS[stat.getSelectedIndex()], REQ_OPS[op.getSelectedIndex()], v));
         value.setText("");
     };
     value.addActionListener(e -> send.run());
-    JLabel add = small("Add", ACCENT);
+    var add = small("Add", ACCENT);
     onClick(add, send);
     var c = new GridBagConstraints();
     c.fill = GridBagConstraints.HORIZONTAL;
@@ -527,7 +527,7 @@ void statIcon(int k, ImageIcon[] icons, JComponent box) {
         }
         spriteManager.getSpriteAsync(REQ_ICONS[k][1], 0, badge -> {
             var img = new BufferedImage(18, 18, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = img.createGraphics();
+            var g = img.createGraphics();
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.drawImage(icon(base, 15).getImage(), 0, 0, null);
             g.drawImage(icon(badge, 10).getImage(), 8, 8, null);
@@ -539,8 +539,8 @@ void statIcon(int k, ImageIcon[] icons, JComponent box) {
 
 JComponent statsChip(Map params) {
     String mt = str(params, "myLevels");
-    String[] mine = mt == null ? new String[0] : mt.split("/");
-    String[] shown = new String[SIM_KEYS.length];
+    var mine = mt == null ? new String[0] : mt.split("/");
+    var shown = new String[SIM_KEYS.length];
     var levels = new StringBuilder();
     int sims = 0;
     for (int i = 0; i < SIM_KEYS.length; i++) {
@@ -553,9 +553,9 @@ JComponent statsChip(Map params) {
     boolean on = sims > 0 || cape;
     // Three columns (Att Str Def / Rng Mag Pray / HP) with every label as
     // wide as "Pray", so each box holds two digits and the boxes line up.
-    JPanel grid = panel(new GridLayout(0, 3, 6, 2));
+    var grid = panel(new GridLayout(0, 3, 6, 2));
     int labelWidth = small("Pray", LIGHT).getPreferredSize().width;
-    JTextField[] boxes = new JTextField[SIM_KEYS.length];
+    var boxes = new JTextField[SIM_KEYS.length];
     var cb = new JCheckBox("Max cape", cape);
     Runnable send = () -> {
         Map args = new HashMap<>();
@@ -570,8 +570,8 @@ JComponent statsChip(Map params) {
         boxes[i] = new JTextField(shown[i], 2);
         boxes[i].setToolTipText(SIM_NAMES[i] + " to sim (1-99)");
         boxes[i].addActionListener(e -> send.run());
-        JPanel cell = panel(new BorderLayout(3, 0));
-        JLabel name = small(SIM_NAMES[i], LIGHT);
+        var cell = panel(new BorderLayout(3, 0));
+        var name = small(SIM_NAMES[i], LIGHT);
         name.setPreferredSize(new Dimension(labelWidth, name.getPreferredSize().height));
         cell.add(name, WEST);
         cell.add(boxes[i], CENTER);
@@ -582,20 +582,20 @@ JComponent statsChip(Map params) {
     cb.setFocusable(false);
     tt(cb, text("sim.the"));
     cb.addActionListener(e -> send.run());
-    JLabel max = small("Max", ACCENT);
+    var max = small("Max", ACCENT);
     onClick(max, () -> {
-        for (JTextField box : boxes) box.setText("99");
+        for (var box : boxes) box.setText("99");
         cb.setSelected(true);
         send.run();
     });
-    JLabel ml = small("Mine", ACCENT);
+    var ml = small("Mine", ACCENT);
     onClick(ml, () -> {
         Map args = new HashMap<>();
         for (String arg : SIM_ARGS) args.put(arg, 0);
         args.put("maxCape", false);
         commands.send("sim-stats", args);
     });
-    JPanel foot = panel(leftFlow(8, 0));
+    var foot = panel(leftFlow(8, 0));
     foot.add(cb);
     foot.add(max);
     foot.add(ml);
@@ -633,13 +633,13 @@ boolean teamOpen;
 JPanel teamRow;
 
 static JPanel teamEditor(String spec, boolean demon, Consumer<String> send) {
-    Map<String, Integer> team = com.ll.data.TeamDrains.parse(spec);
+    var team = com.ll.data.TeamDrains.parse(spec);
     BiConsumer<String, Integer> set = (key, n) -> send.accept(com.ll.data.TeamDrains.with(spec, key, n));
-    JPanel grid = panel(new GridLayout(0, 2, 6, 2));
-    JPanel switches = panel(leftFlow(4, 2));
+    var grid = panel(new GridLayout(0, 2, 6, 2));
+    var switches = panel(leftFlow(4, 2));
     int labelWidth = small("Emberlight", LIGHT).getPreferredSize().width;
     for (int i = 0; i < TEAM.length; i++) {
-        String[] row = TEAM[i].split("\\|");
+        var row = TEAM[i].split("\\|");
         String key = row[0], tip = row[2];
         int n = team.getOrDefault(key, 0);
         if (i > 5) {
@@ -659,15 +659,15 @@ static JPanel teamEditor(String spec, boolean demon, Consumer<String> send) {
             input = hits;
         }
         tt(input, tip);
-        JPanel cell = panel(new BorderLayout(3, 0));
-        JLabel name = small(row[1], LIGHT);
+        var cell = panel(new BorderLayout(3, 0));
+        var name = small(row[1], LIGHT);
         name.setPreferredSize(new Dimension(labelWidth, name.getPreferredSize().height));
         tt(name, tip);
         cell.add(name, WEST);
         cell.add(input, CENTER);
         grid.add(cell);
     }
-    JPanel editor = panel(new BorderLayout(0, 2));
+    var editor = panel(new BorderLayout(0, 2));
     // Boxed like a card, so the row reads as one section (Andrew 2026-11-25).
     editor.setBorder(createCompoundBorder(createLineBorder(DARKER_GRAY_HOVER_COLOR, 1, true), createEmptyBorder(4, 6, 2, 6)));
     editor.add(grid, NORTH);
@@ -691,7 +691,7 @@ static boolean anyMob(Map page, Predicate<Map> test) {
 // zero, always visible; click = the manage menu + add-by-search.
 void pillChip(Map counts, String listKey, String sigil,
     Color[] palette, String removeVerb, String command, String ap, List<Map> sc) {
-    List<Map> items = list(counts, listKey);
+    var items = list(counts, listKey);
     var pill = new JLabel(sigil + items.size());
     boolean any = !items.isEmpty();
     pill.setForeground(any ? palette[0] : palette[1]);
@@ -737,7 +737,7 @@ void pillChip(Map counts, String listKey, String sigil,
 // collapses.
 JComponent valueChip(String label, boolean active, String tooltip, String currentText, Consumer<String> onCommit) {
     var flip = new CardLayout();
-    JPanel holder = panel(flip);
+    var holder = panel(flip);
     var field = new JTextField(currentText, 5);
     tt(field, tooltip);
     JLabel pill = pill(label, active, active, tooltip, () -> {
@@ -765,7 +765,7 @@ JMenuItem supplyChoice(String category, String key, String label, boolean select
 synchronized JComponent root() {
     if (root == null) {
         root = panel(new BorderLayout(0, 6));
-        JPanel top = column(DARK_GRAY_COLOR);
+        var top = column(DARK_GRAY_COLOR);
         countsRow = panel(new WrapLayout(FlowLayout.CENTER, 4, 2));
         top.add(countsRow);
         search = new JTextField();
@@ -783,7 +783,7 @@ synchronized JComponent root() {
         search.addActionListener(e -> {
             if (matchesBox.getComponentCount() > 0) {
                 Component first = matchesBox.getComponent(0);
-                for (MouseListener l : first.getMouseListeners()) {
+                for (var l : first.getMouseListeners()) {
                     l.mouseClicked(null);
                     return;
                 }
@@ -799,7 +799,7 @@ synchronized JComponent root() {
                 showMatches(matches);
             }));
         });
-        JPanel sa = panel(new BorderLayout(4, 0));
+        var sa = panel(new BorderLayout(4, 0));
         // Compact history arrows ride BESIDE the search (the classic
         // header pattern), not loose in the chip row.
 
@@ -813,16 +813,16 @@ synchronized JComponent root() {
         search.setOpaque(false);
         search.setBorder(createEmptyBorder(2, 4, 2, 2));
         sb.add(search, CENTER);
-        JPanel st = clear(new FlowLayout(FlowLayout.RIGHT, 2, 0));
+        var st = clear(new FlowLayout(FlowLayout.RIGHT, 2, 0));
         st.add(cs);
-        for (JButton arrow : new JButton[]{undoButton, redoButton}) {
+        for (var arrow : new JButton[]{undoButton, redoButton}) {
             arrow.setContentAreaFilled(false);
             arrow.setBorder(createEmptyBorder(2, 4, 2, 4));
             arrow.setForeground(CHIP_OFF);
             st.add(arrow);
         }
         sb.add(st, EAST);
-        JPanel sr = darker(new BorderLayout(4, 0));
+        var sr = darker(new BorderLayout(4, 0));
         sr.add(sb, CENTER);
         sa.add(sr, NORTH);
         matchesBox = column(DARKER_GRAY_COLOR);
@@ -849,17 +849,17 @@ synchronized JComponent root() {
         reqRow.setBorder(createEmptyBorder(2, 6, 4, 6));
         top.add(reqRow);
         root.add(top, NORTH);
-        JPanel ra = column(DARK_GRAY_COLOR);
+        var ra = column(DARK_GRAY_COLOR);
         cardArea = column(DARK_GRAY_COLOR);
         ra.add(cardArea);
         // The computing notice sits BELOW everything the pending page
         // shows (field report: between the chips and the mob list was weird).
         waitingSlot = panel(new BorderLayout());
         loader = new AsciiLoader();
-        JPanel lr = panel(midFlow(0, 4));
+        var lr = panel(midFlow(0, 4));
         lr.add(loader);
         waitingSlot.add(lr, CENTER);
-        JLabel computing = label("Computing...", CHIP_OFF);
+        var computing = label("Computing...", CHIP_OFF);
         computing.setHorizontalAlignment(SwingConstants.CENTER);
         waitingSlot.add(computing, SOUTH);
         waitingSlot.setVisible(false);
@@ -868,7 +868,7 @@ synchronized JComponent root() {
         // Footer actions (the classic position): below the results.
         footerRow = panel(new WrapLayout(FlowLayout.CENTER, 4, 2));
         pathRow = panel(midFlow(4, 2));
-        JPanel south = panel(new BorderLayout());
+        var south = panel(new BorderLayout());
         south.add(pathRow, NORTH);
         south.add(footerRow, CENTER);
         root.add(south, SOUTH);
@@ -1009,7 +1009,7 @@ synchronized void repaint() {
             crow.add(taskPill(flag(params, "onTask"), !flag(params, "onTask"), text("chip.task.tip"),
                 () -> commands.set("onTask", !flag(params, "onTask"))));
         }
-        for (String[] entry : CHIPS) {
+        for (var entry : CHIPS) {
             // Thralls hide under the F2P lock AND for a sea lens (thrall
             // resurrections cannot be cast on a boat - confirmed
             // 2026-08-31; a chip that does nothing is noise).
@@ -1021,7 +1021,7 @@ synchronized void repaint() {
             boolean on = flag(params, entry[1]);
             // Off, the thralls chip says why the seed left it off
             // (ISS-01M66SMW3WR8JHTW6FQQC7MAP6).
-            List<Map> es = list(page, "entries");
+            var es = list(page, "entries");
             String why = on || es.isEmpty() || !"thralls".equals(entry[1]) ? null : str(es.get(0), "thrallsWhy");
             crow.add(pill(entry[0], on, entry[0] + (on ? " on" : " off") + (why == null ? "" : " - " + why),
                 () -> commands.set(entry[1], !on)));
@@ -1065,7 +1065,7 @@ synchronized void repaint() {
             // Lit while any drain is set; the hover says what they did to the shown mob.
             String team = str(params, "team");
             boolean drains = team != null && !team.isEmpty();
-            List<Map> shown = list(page, "entries");
+            var shown = list(page, "entries");
             String note = shown.isEmpty() ? null : str(shown.get(0), "teamNote");
             teamRow.removeAll();
             teamRow.add(teamEditor(team, anyMob(page, m -> flag(m, "demon")), spec -> commands.set("team", spec)), CENTER);
@@ -1101,10 +1101,10 @@ synchronized void repaint() {
         int swaps = id(params, "maxSwaps");
         // The classic inventory control is a SLIDER over the bench
         // size - every value reachable, not four presets.
-        JPanel ib = panel(new BorderLayout(4, 0));
-        JLabel il = label("Inv " + swaps, LIGHT);
+        var ib = panel(new BorderLayout(4, 0));
+        var il = label("Inv " + swaps, LIGHT);
         ib.add(il, WEST);
-        JSlider invSlider = new JSlider(0, 16, max(0, min(16, swaps)));
+        var invSlider = new JSlider(0, 16, max(0, min(16, swaps)));
         invSlider.setPreferredSize(new Dimension(88, 18));
         invSlider.setBackground(DARK_GRAY_COLOR);
         invSlider.setFocusable(false);
@@ -1128,7 +1128,7 @@ synchronized void repaint() {
         // the inventory slider, not the main chips (Andrew 2026-10-27: "we
         // shouldn't show the featherweight figher in the main chips but rather
         // in the requirements area below the slider").
-        JPanel reqChips = panel(new WrapLayout(FlowLayout.LEFT, 4, 2));
+        var reqChips = panel(new WrapLayout(FlowLayout.LEFT, 4, 2));
         // Several tasks at once, ANDed (Andrew 2026-10-27).
         String picked = str(params, "caPicks");
         List<String> picks = new ArrayList<>(picked == null || picked.isEmpty() ? List.of() : List.of(picked.split(",")));
@@ -1149,17 +1149,17 @@ synchronized void repaint() {
             // A red x, so removing reads apart from the green "on" (Andrew 2026-10-27).
             reqChips.add(pill("<html>" + reqLabel(part).replace("<", "&lt;").replace(">", "&gt;")
                 + text("font.color2"), true, "Requirement - click to remove it", () -> {
-                List<String> rest = reqParts();
+                var rest = reqParts();
                 rest.remove(part);
                 setRequirements(rest);
             }));
         }
         boolean reqOpen = flag(params, "reqOpen");
-        JComponent editor = requirementEditor();
+        var editor = requirementEditor();
         editor.setVisible(reqOpen);
         // Opens at once, mid-compute too: the page republish waits on the
         // compute (Andrew 2026-10-27: "can't add a requirement mid search").
-        JLabel[] plus = new JLabel[1];
+        var plus = new JLabel[1];
         plus[0] = pill("+ Requirement", reqOpen, text("ask.for"), () -> {
             boolean open = !editor.isVisible();
             editor.setVisible(open);
@@ -1241,7 +1241,7 @@ synchronized void repaint() {
     }
     if (rosterArea != null) {
         rosterArea.removeAll();
-        JPanel roster = cards.renderRoster(page);
+        var roster = cards.renderRoster(page);
         if (roster != null) rosterArea.add(roster, CENTER);
         rosterArea.setVisible(roster != null);
     }
@@ -1256,7 +1256,7 @@ synchronized void repaint() {
     } else if (!busy && !anyEntry(page, "pending")) {
         // The empty state says what to do - never beside the
         // computing notice.
-        JLabel hint = label(text("hint.empty"), CHIP_OFF);
+        var hint = label(text("hint.empty"), CHIP_OFF);
         hint.setBorder(createEmptyBorder(12, 8, 12, 8));
         hint.setAlignmentX(0.5f);
         cardArea.add(hint);

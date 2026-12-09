@@ -40,12 +40,12 @@ static List<MeleeStyle> ALL = BY_CATEGORY.getOrDefault(FALLBACK, List.of());
 
 static Map<String, List<MeleeStyle>> load() {
     Map<String, List<MeleeStyle>> table = new HashMap<>();
-    JsonObject root = Json.object(RESOURCE);
+    var root = Json.object(RESOURCE);
     if (root == null) return table;
     for (var entry : root.entrySet()) {
         List<MeleeStyle> styles = new ArrayList<>();
-        for (JsonElement element : entry.getValue().getAsJsonArray()) {
-            JsonObject style = element.getAsJsonObject();
+        for (var element : entry.getValue().getAsJsonArray()) {
+            var style = element.getAsJsonObject();
             styles.add(new MeleeStyle(style.get("attackType").getAsString(), style.get("attackStance").getAsInt(),
                 style.get("strengthStance").getAsInt()));
         }
@@ -62,7 +62,7 @@ static List<MeleeStyle> melee(Gear weapon) {
     // keeps a missing resource from returning null here and NPE-ing
     // Calc: an absent row falls back to ALL, and ALL itself
     // defaults to an empty list.
-    List<MeleeStyle> styles = BY_CATEGORY.get( weapon == null ? "Unarmed" : weapon.category);
+    var styles = BY_CATEGORY.get( weapon == null ? "Unarmed" : weapon.category);
     return styles != null ? styles : ALL;
 }
 }

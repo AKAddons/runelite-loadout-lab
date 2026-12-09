@@ -24,6 +24,7 @@ import static com.ll.engine.ExtraDps.*;
 import static java.lang.Math.*;
 import static java.util.stream.Collectors.*;
 import static javax.swing.SwingUtilities.*;
+import static com.ll.data.Json.nz;
 
 // Executes contract commands (docs/COMPANION_CONTRACT.md) against the
 // core-owned {@link PageState} and publishes the resulting page. This
@@ -157,7 +158,7 @@ volatile Supplier<Map<String, String>> supplyDefaults;
 volatile String liveSpellbook = "";
 
 public void setLiveSpellbook(String liveSpellbook) {
-    String next = liveSpellbook == null ? "" : liveSpellbook;
+    String next = nz(liveSpellbook);
     boolean changed = !next.equals(this.liveSpellbook);
     this.liveSpellbook = next;
     if (changed) republish();
@@ -294,8 +295,8 @@ boolean recorded(String description, Runnable apply, Runnable revert) {
 
 boolean record(Command cmd) {
     Map before = link.lastPage();
-    List<Mob> beforeMobs = lmobs;
-    List<Map<Style, Pick>> beforePerMob = lastPerMob;
+    var beforeMobs = lmobs;
+    var beforePerMob = lastPerMob;
     boolean ok = history.execute(cmd);
     if (ok) {
         undoPages.push(new Snapshot(restorable(before) ? before : null, beforeMobs, beforePerMob));
@@ -336,8 +337,8 @@ static {
 // Handle one contract command; returns false for an unknown or
 // malformed command (refused loudly at the seam, never guessed).
 public boolean execute(String name, Map args) {
-    StoreOps ops = storeOps;
-    switch (name == null ? "" : name) {
+    var ops = storeOps;
+    switch (nz(name)) {
         case "select": {
             Integer ei = intArg(args, "id");
             if (ei != null) {
@@ -366,10 +367,10 @@ public boolean execute(String name, Map args) {
             // Groups first on an exact-ish name hit, else single mobs -
             // mirrors the classic search's dropdown priorities loosely;
             // a group named like the query opens the roster.
-            MonsterGroup group = groupFor(query);
+            var group = groupFor(query);
             Mob next = null;
             if (group == null) {
-                List<Mob> matches = data.searchMonsters(query, 1);
+                var matches = data.searchMonsters(query, 1);
                 if (matches.isEmpty()) return false;
                 next = matches.get(0);
                 if (next.id == (state.mob() == null ? -1 : state.mob().id)) {
@@ -382,14 +383,14 @@ public boolean execute(String name, Map args) {
         case "add-mob": {
             String query = str(args, "query", null);
             if (query == null || query.isBlank() || !state.hasSelection()) return false;
-            List<Mob> matches = data.searchMonsters(query, 1);
+            var matches = data.searchMonsters(query, 1);
             if (matches.isEmpty()) return false;
             Mob added = matches.get(0);
-            List<Mob> current = selectedMobs();
+            var current = selectedMobs();
             if (current.stream().anyMatch(m -> m.id == added.id)) return false;
             List<Mob> combined = new ArrayList<>(current);
             combined.add(added);
-            Object[] prevSel = state.selectionSnapshot();
+            var prevSel = state.selectionSnapshot();
             return recorded("Add " + added.name + " to result",
                 () -> state.selectRoster(combined, "Custom roster", false), () -> state.restoreSelection(prevSel));
         }
@@ -410,14 +411,14 @@ public boolean execute(String name, Map args) {
             // follow the row it was on, and undo puts both back.
             Integer index = intArg(args, "index");
             Object delta = arg(args, "delta");
-            List<Mob> current = state.rmobs();
+            var current = state.rmobs();
             if (index == null || !(delta instanceof Number) || current == null) return false;
             int at = index;
             int to = at + ((Number) delta).intValue();
             if (at < 0 || at >= current.size() || to < 0 || to >= current.size() || to == at) return false;
             List<Mob> reordered = new ArrayList<>(current);
             reordered.add(to, reordered.remove(at));
-            Object[] prevSel = state.selectionSnapshot();
+            var prevSel = state.selectionSnapshot();
             int lens = intParam("lensIndex");
             int movedLens = lens == at ? to : lens == to ? at : lens;
             boolean raid = flag("raidSelection");
@@ -438,14 +439,14 @@ public boolean execute(String name, Map args) {
             // A single-mob view shows its own row with an X (field ask
             // 2026-08-22) - there is no roster behind it, so the lone
             // selection stands in as a one-mob list.
-            List<Mob> current = selectedMobs();
+            var current = selectedMobs();
             if (index == null || current == null) return false;
             int at = index;
             if (at < 0 || at >= current.size()) return false;
             Mob removed = current.get(at);
             List<Mob> remaining = new ArrayList<>(current);
             remaining.remove(at);
-            Object[] prevSel = state.selectionSnapshot();
+            var prevSel = state.selectionSnapshot();
             return record(of("Remove " + removed.name + " from result", () -> {
                 if (remaining.isEmpty()) {
                     // Removing the last mob returns to the start state, exactly as
@@ -471,8 +472,8 @@ public boolean execute(String name, Map args) {
             // "sim as any stat, defaulted to your current ones. lower or
             // higher should work too"): the seven levels (0 = your own) and
             // the max cape tick as ONE action - one recompute, one undo step.
-            int[] next = new int[PageState.SIM_KEYS.length];
-            int[] prev = new int[next.length];
+            var next = new int[PageState.SIM_KEYS.length];
+            var prev = new int[next.length];
             for (int i = 0; i < next.length; i++) {
                 Integer level = intArg(args, SIM_ARGS[i]);
                 next[i] = level == null ? 0 : max(0, min(99, level));
@@ -554,9 +555,9 @@ public boolean execute(String name, Map args) {
             return true;
         }
         case "wiki-calc": {
-            WikiCalcOpener opener = wikiCalcOpener;
-            List<Mob> mobs = lmobs;
-            List<Map<Style, Pick>> pm = shownPicks();
+            var opener = wikiCalcOpener;
+            var mobs = lmobs;
+            var pm = shownPicks();
             if (opener == null || mobs == null || pm == null) return false;
             Mob mob = shownMob();
             int at = -1;
@@ -612,7 +613,7 @@ public boolean execute(String name, Map args) {
         case "detect-antifire": {
             // The dragonfire plate's Detect best (Andrew 2026-10-18): the
             // selection-time detection, run again on demand.
-            List<Mob> selected = selectedMobs();
+            var selected = selectedMobs();
             if (antifireResolver == null || selected == null) return false;
             seedAntifire(selected);
             recompute();
@@ -740,7 +741,7 @@ public boolean execute(String name, Map args) {
             // whole group but not pin a melee chest for mob that has a range
             // swap"): sim it on every member - each member's own answer
             // decides whether it wears it - one undo step, no pin.
-            List<Mob> group = state.rmobs();
+            var group = state.rmobs();
             Integer itemId = intArg(args, "itemId");
             if (ops == null || group == null || group.isEmpty() || itemId == null) return false;
             int id = itemId;
@@ -869,9 +870,7 @@ public boolean execute(String name, Map args) {
             if (ops == null) return false;
             Object ids = arg(args, "ids");
             if (ids instanceof List) {
-                Set<Integer> ii = new HashSet<>();
-                for (Object id : (List<?>) ids) if (id instanceof Number) ii.add(((Number) id).intValue());
-                ops.showInBank(ii);
+                ops.showInBank(ints(ids));
                 bankTools = true;
             } else ops.showInBank(null);
             return true;
@@ -881,10 +880,9 @@ public boolean execute(String name, Map args) {
             Object ids = arg(args, "ids");
             Object layout = arg(args, "layout");
             if (ids instanceof List && layout instanceof List) {
-                Set<Integer> ii = new LinkedHashSet<>();
-                for (Object id : (List<?>) ids) if (id instanceof Number) ii.add(((Number) id).intValue());
-                List<?> slots = (List<?>) layout;
-                int[] positions = new int[slots.size()];
+                Set<Integer> ii = ints(ids);
+                var slots = (List<?>) layout;
+                var positions = new int[slots.size()];
                 for (int i = 0; i < slots.size(); i++) positions[i] = slots.get(i) instanceof Number ? ((Number) slots.get(i)).intValue() : -1;
                 ops.filterBank(ii, positions);
                 bankTools = true;
@@ -897,7 +895,7 @@ public boolean execute(String name, Map args) {
             // Warden's book because the Book of the Dead landed after the
             // selection): thralls and Death Charge re-seed, unless the
             // player set the chip since the selection.
-            Supplier<Map> seeder = assumptionSeeder;
+            var seeder = assumptionSeeder;
             if (seeder != null) seed(seeder.get(), RESEEDED);
             recompute(true);
             return true;
@@ -930,8 +928,8 @@ public boolean execute(String name, Map args) {
             } finally {
                 restoringSnapshot = false;
             }
-            ArrayDeque<Snapshot> from = iu ? undoPages : redoPages;
-            ArrayDeque<Snapshot> to = iu ? redoPages : undoPages;
+            var from = iu ? undoPages : redoPages;
+            var to = iu ? redoPages : undoPages;
             if (!ok) {
                 if (hadEntry && !from.isEmpty()) from.pop();
                 return false;
@@ -985,8 +983,8 @@ void recompute(boolean silent) {
     cancelled = false;
     if (restoringSnapshot) return;
     Mob mob = state.mob();
-    List<Mob> roster = state.rmobs();
-    RosterCompute rp = rosterCompute;
+    var roster = state.rmobs();
+    var rp = rosterCompute;
     if (mob == null && (roster == null || rp == null)) return;
     if (!silent) {
         // Publish the PARAMS immediately (field report 2026-08-12: the
@@ -999,7 +997,7 @@ void recompute(boolean silent) {
         publishPending();
         link.publishStatus(true);
     }
-    ComputeParams p = state.computeParams();
+    var p = state.computeParams();
     p.thralls = membersFlag("thralls");
     p.raid = flag("raidSelection");
     List<Mob> computed = roster != null ? roster : List.of(mob);
@@ -1049,7 +1047,7 @@ String teamNote() {
 
 // The curated groups, loaded once from the corpus.
 List<MonsterGroup> groups() {
-    List<MonsterGroup> loaded = groups;
+    var loaded = groups;
     if (loaded == null) {
         loaded = MonsterGroups.load(data);
         groups = loaded;
@@ -1062,7 +1060,7 @@ List<MonsterGroup> groups() {
 MonsterGroup groupFor(String query) {
     String q = query.toLowerCase();
     if (q.length() < 3) return null;
-    for (MonsterGroup candidate : groups()) {
+    for (var candidate : groups()) {
         String name = candidate.getName().toLowerCase();
         if (name.contains(q) || q.contains(name)) return candidate;
     }
@@ -1094,9 +1092,9 @@ public void onResults(Mob mob, Map<Style, Pick> results) {
 static Object arg(Map args, String key) { return args == null ? null : args.get(key); }
 
 void republishReordered() {
-    List<Mob> order = state.rmobs();
-    List<Mob> had = lmobs;
-    List<Map<Style, Pick>> pm = lastPerMob;
+    var order = state.rmobs();
+    var had = lmobs;
+    var pm = lastPerMob;
     if (order == null || had == null || pm == null || had.size() != order.size()
         || pm.size() != had.size() || !new HashSet<>(had).equals(new HashSet<>(order))) {
         recompute();
@@ -1116,8 +1114,8 @@ public void onRosterResults(List<Mob> mobs, List<Map<Style, Pick>> pm, String bo
     if (cancelled) return;
     lmobs = mobs;
     lastPerMob = pm;
-    groupBook = book == null ? "" : book;
-    bookReason = reason == null ? "" : reason;
+    groupBook = nz(book);
+    bookReason = nz(reason);
     link.publishStatus(false);
     republish();
 }
@@ -1146,8 +1144,8 @@ static String cureCategory(Mob mob) {
 // The mob's resolved cure choice ("" when it neither poisons nor
 // envenoms); Cure Me under another book falls back to Detect best.
 String antivenomMode(Mob mob) {
-    Supplier<Map<String, String>> ds = supplyDefaults;
-    StoreOps ops = storeOps;
+    var ds = supplyDefaults;
+    var ops = storeOps;
     String category = cureCategory(mob);
     if (mob == null || ops == null || ds == null || category.isEmpty()) return "";
     String mode = ops.mobs().supplyOverrides(mob.profileId()).getOrDefault(category,
@@ -1166,7 +1164,7 @@ boolean cureMe(List<Mob> mobs) { return mobs != null && mobs.stream().anyMatch(t
 boolean arceuusBlocked(Mob mob) {
     if (cureMe(mob)) return true;
     String fb = mob == null ? null : bookFor(mob);
-    Supplier<Map<String, String>> defaults = supplyDefaults;
+    var defaults = supplyDefaults;
     boolean swap = flag("spellbookSwap") || defaults != null && "SPELLBOOK_SWAP".equals(defaults.get().get("arceuusAccess"));
     return fb != null && !fb.isEmpty() && !"arceuus".equals(fb) && !swap;
 }
@@ -1208,6 +1206,13 @@ static String str(Map args, String key, String fallback) {
 
 boolean flag(String key) { return Boolean.TRUE.equals(state.pn().get(key)); }
 
+// A command's list of ids as a set, in the order given.
+static Set<Integer> ints(Object ids) {
+    Set<Integer> out = new LinkedHashSet<>();
+    for (Object id : (List<?>) ids) if (id instanceof Number) out.add(((Number) id).intValue());
+    return out;
+}
+
 // An integer page param (every int param is always present).
 int intParam(String key) { return ((Number) state.pn().get(key)).intValue(); }
 
@@ -1220,7 +1225,7 @@ List<Mob> selectedMobs() {
 // seeded at every selection and again on demand (nothing when the
 // plugin has not wired a resolver).
 void seedAntifire(List<Mob> selected) {
-    Function<List<Mob>, Integer> resolve = antifireResolver;
+    var resolve = antifireResolver;
     if (resolve != null) state.setParam("antifireMode", resolve.apply(selected));
 }
 
@@ -1228,7 +1233,7 @@ void seedAntifire(List<Mob> selected) {
 // 2026-10-19); the plate's pick holds until the next selection
 // or Detect best.
 void seedSunfire() {
-    IntPredicate owns = ownedCheck;
+    var owns = ownedCheck;
     state.setParam("sunfireRunes", owns != null && owns.test(SUNFIRE) || simmedIds().contains(SUNFIRE));
 }
 
@@ -1237,7 +1242,7 @@ void seedSunfire() {
 // seed the plate), so the seeds and the page's simmed set share it.
 Set<Integer> simmedIds() {
     Set<Integer> ids = new HashSet<>();
-    Supplier<Map> supplier = counts;
+    var supplier = counts;
     Object sim = supplier == null ? null : supplier.get().get("simmedItems");
     if (sim instanceof List) {
         for (Object item : (List<?>) sim) {
@@ -1289,7 +1294,7 @@ boolean oneTrip(List<Mob> mobs) {
 // A raid on a book other than Arceuus casts no summons: its trip packs
 // none of their runes (the "runes for thralls" half of the report).
 boolean raidBookElsewhere() {
-    List<Mob> mobs = lmobs;
+    var mobs = lmobs;
     return flag("raidSelection") && mobs != null && mobs.size() > 1 && !groupBook.isEmpty() && !"arceuus".equals(groupBook);
 }
 
@@ -1398,7 +1403,7 @@ public static Set<String> SHIP_PERSISTED = Set.of( "cannonCount", "cannon1Materi
 boolean applyParam(String key, Object value) {
     if (!state.setParam(key, value)) return false;
     if (SHIP_PERSISTED.contains(key)) {
-        StoreOps ops = storeOps;
+        var ops = storeOps;
         if (ops != null) {
             // Persist what the state SETTLED on (clamps applied), not the
             // raw input - undo re-applies through here too, so the store
@@ -1442,7 +1447,7 @@ boolean bankTools;
 void clearResults() {
     lmobs = null;
     lastPerMob = null;
-    StoreOps ops = storeOps;
+    var ops = storeOps;
     if (bankTools && ops != null) {
         bankTools = false;
         ops.filterBank(null, null);
@@ -1459,7 +1464,7 @@ void publishPending() {
         invokeLater(this::publishPending);
         return;
     }
-    List<Mob> mobs = selectedMobs();
+    var mobs = selectedMobs();
     if (mobs == null) return;
     Map entry = entry(mobs, Collections.nCopies(mobs.size(), Map.of()));
     entry.put("params", state.pn());
@@ -1491,7 +1496,7 @@ boolean setView(boolean worn, boolean bis) {
 
 // The Worn view: your equipped gear in the Yours seat, in only the styles it can attack in.
 List<Map<Style, Pick>> shownPicks() {
-    List<Map<Style, Pick>> pm = lastPerMob;
+    var pm = lastPerMob;
     if (pm == null || !flag("viewingWorn") || flag("viewingBis")) return pm;
     List<Map<Style, Pick>> out = new ArrayList<>();
     for (var picks : pm) out.add(Pick.wornSeat(picks));
@@ -1504,8 +1509,8 @@ void republish() {
         invokeLater(this::republish);
         return;
     }
-    List<Mob> mobs = lmobs;
-    List<Map<Style, Pick>> pm = shownPicks();
+    var mobs = lmobs;
+    var pm = shownPicks();
     if (mobs == null || pm == null) return;
     Map params = state.pn();
     // The classic wilderness gate: exclusives are ALWAYS in (field
@@ -1534,7 +1539,7 @@ void republish() {
     arceuusStandDown((List<?>) entry.get("mobs"), spellbooks,
         membersFlag("thralls") || !state.f2pLocked() && intParam("deathCharge") > 0);
     entry.put("params", params);
-    List<Map> supplies = suppliesNode(mobs);
+    var supplies = suppliesNode(mobs);
     entry.put("supplies", supplies);
     decorateProfiles(entry, supplies);
     entry.put("raidSelection", flag("raidSelection"));
@@ -1544,8 +1549,8 @@ void republish() {
         // Each sea row carries its own cannon dps (zero while the
         // player mans a cannon - the gear is not attacking then).
         boolean manned = "cannon".equals(shipNode.get("station"));
-        List<?> bm = (List<?>) shipNode.get("byMob");
-        List<?> mobNodes = (List<?>) entry.get("mobs");
+        var bm = (List<?>) shipNode.get("byMob");
+        var mobNodes = (List<?>) entry.get("mobs");
         for (int i = 0; bm != null && i < mobNodes.size() && i < bm.size(); i++) {
             Map mobNode = (Map) mobNodes.get(i);
             mobNode.put("shipDps", manned ? 0.0 : bm.get(i));
@@ -1622,7 +1627,7 @@ static final int SCROLL_BOOK = 21389;
 // runes (not castable, the item stays); None drops it.
 void offering(List<Map> out, Mob stats, String holds, String item,
     String spellKey, int magic, String spell) {
-    Supplier<Map<String, String>> d = supplyDefaults;
+    var d = supplyDefaults;
     String mode = d == null ? null : d.get().get(holds);
     if (mode == null || mode.startsWith("DETECT") || stats == null || !LootContainers.drops(stats, holds)) return;
     boolean cast = spellKey.equals(mode) && arceuus.test(magic) && !arceuusBlocked(stats);
@@ -1642,7 +1647,7 @@ List<Map> caTasks() {
         : state.mob() != null ? List.of(state.mob()) : List.of();
     Set<Integer> seen = new HashSet<>();
     for (Mob mob : mobs) {
-        for (CombatAchievements.Task t : CombatAchievements.tasksFor(mob)) {
+        for (var t : CombatAchievements.tasksFor(mob)) {
             if (!seen.add(t.getId())) continue; // a group's members share a task once
             Map node = new LinkedHashMap<>(Map.of("id", t.getId(), "name", t.getName(), "tier", t.getTier(), "desc", t.getDesc()));
             if (caDone.test(t.getId())) node.put("done", true);
@@ -1664,7 +1669,7 @@ public boolean set(String param, Object value) {
 // Shared by query- and id-resolved selects: the undoable command
 // with detect-antifire at selection, exactly like the classic.
 boolean selectResolved(Mob mp, MonsterGroup groupPick) {
-    Object[] prev = state.selectionSnapshot();
+    var prev = state.selectionSnapshot();
     boolean hadSelection = state.hasSelection();
     return record(of("vs " + (groupPick != null ? groupPick.getName() : mp.label()), () -> {
         if (groupPick != null) {
@@ -1743,7 +1748,7 @@ boolean selectResolved(Mob mp, MonsterGroup groupPick) {
         state.setParam("maxSwaps", groupPick != null && groupPick.getInventory() > 0 ? groupPick.getInventory()
                 : !gg.isEmpty() ? 2 + gg.size() : selected.size() > 1 ? 4 : 1 + swaps(selected.get(0)).size());
         touched.clear();
-        Supplier<Map> seeder = assumptionSeeder;
+        var seeder = assumptionSeeder;
         if (seeder != null) seed(seeder.get(), null);
         recompute();
         return true;
@@ -1762,7 +1767,7 @@ public List<Map> searchOptions(String query) {
     List<Map> options = new ArrayList<>();
     String q = query == null ? "" : query.trim();
     if (q.length() < 2) return options;
-    for (MonsterGroup group : MonsterGroups.search(groups(), q, 3)) options.add(map("label", group.label(), "group", group.getName()));
+    for (var group : MonsterGroups.search(groups(), q, 3)) options.add(map("label", group.label(), "group", group.getName()));
     for (Mob m : data.searchMonsters(q, 25)) {
         Map node = map("label", m.label(), "id", m.id);
         if (nav(m.name)) node.put("naval", true);
@@ -1777,10 +1782,10 @@ public List<Map> searchOptions(String query) {
 // Every supply category with its label, current DEFAULT and option
 // list - the grey chip's menu (global defaults, not per-mob).
 List<Map> supplyCatalog() {
-    Supplier<Map<String, String>> supplier = supplyDefaults;
+    var supplier = supplyDefaults;
     List<Map> out = new ArrayList<>();
     if (supplier == null) return out;
-    Map<String, String> defaults = supplier.get();
+    var defaults = supplier.get();
     for (String category : CATEGORY_KEYS) {
         String label = label(category);
         if (label != null) out.add(catalogNode(category, label, defaults, optionNodes(options(category), false)));
@@ -1821,11 +1826,11 @@ static List<Map> optionNodes(List<Option> all, boolean hideCureMe) {
 // The combination-rune preference: the panel's choice, with
 // DETECT meaning "combine when you own combination runes".
 boolean combineRunes() {
-    Supplier<Map<String, String>> supplier = supplyDefaults;
+    var supplier = supplyDefaults;
     String choice = supplier == null ? null : supplier.get().get("comboRunes");
     if ("ALWAYS".equals(choice)) return true;
     if ("NONE".equals(choice)) return false;
-    IntPredicate owns = ownedCheck;
+    var owns = ownedCheck;
     return owns != null && Arrays.stream(comboRuneIds()).anyMatch(owns);
 }
 
@@ -1884,12 +1889,12 @@ static List<Object[]> dropPinsOf(StoreOps ops, int mi, int itemId) {
     ops.mobs().allPins(mi).forEach((scope, slots) -> slots.forEach((slot, pinned) -> {
         if (pinned == itemId) dropped.add(new Object[]{scope, slot});
     }));
-    for (Object[] pin : dropped) ops.mobs().unpin(mi, (String) pin[0], (Slot) pin[1]);
+    for (var pin : dropped) ops.mobs().unpin(mi, (String) pin[0], (Slot) pin[1]);
     return dropped;
 }
 
 static void restorePins(StoreOps ops, int mi, int itemId, List<Object[]> dropped) {
-    for (Object[] pin : dropped) ops.mobs().pin(mi, (String) pin[0], (Slot) pin[1], itemId);
+    for (var pin : dropped) ops.mobs().pin(mi, (String) pin[0], (Slot) pin[1], itemId);
 }
 
 // A sim went: the item's pins on this mob go with it unless the item
@@ -1905,7 +1910,7 @@ List<Object[]> dropPinsIfNotYours(StoreOps ops, int mi, int itemId) {
 boolean clearPins(StoreOps ops, Mob mob) {
     int mi = mob.id;
     String mn = mob.name;
-    Map<String, Map<Slot, Integer>> pins = ops.mobs().allPins(mi);
+    var pins = ops.mobs().allPins(mi);
     int count = pins.values().stream().mapToInt(Map::size).sum();
     if (count == 0) return false;
     return recorded("Clear pins (" + count + ") - " + mn,
@@ -1917,7 +1922,7 @@ Mob shownMob() { return state.mob() != null ? state.mob() : lmob(); }
 
 // The lens-selected mob (supply overrides key off its profile).
 Mob lmob() {
-    List<Mob> roster = state.rmobs();
+    var roster = state.rmobs();
     return roster == null ? state.mob() : lensOf(roster);
 }
 
@@ -1970,22 +1975,22 @@ static Map<String, List<String>> wildyCarriedFates(int pouch, boolean cape, List
 }
 
 List<Map> suppliesNode(List<Mob> mobs) {
-    Supplier<Map<String, String>> ds = supplyDefaults;
-    StoreOps ops = storeOps;
-    IntPredicate owns = ownedCheck;
+    var ds = supplyDefaults;
+    var ops = storeOps;
+    var owns = ownedCheck;
     Mob lensed = lmob();
     List<Map> nodes = new ArrayList<>();
     // The dragonfire assumption is a supply too (Andrew 2026-10-18: "when
     // the super antifire is selected it should be put into the inventory").
     int antifire = intParam("antifireMode");
     if (antifire > 0 && mobs.stream().anyMatch(Dragonfire::breathesFire)) {
-        int[] doses = antifire == 2 ? Dragonfire.SUPERS : Dragonfire.REGULAR_ANTIFIRE_IDS;
+        var doses = antifire == 2 ? Dragonfire.SUPERS : Dragonfire.REGULAR_ANTIFIRE_IDS;
         nodes.add(map("category", "antifire", "name", antifire == 2 ? "Super antifire potion" : "Antifire potion", "itemId", doses[0],
             "ids", Arrays.stream(doses).boxed().collect(toList()), "options", List.of()));
     }
     if (ds == null || ops == null || owns == null || lensed == null) return nodes;
-    Map<String, String> defaults = ds.get();
-    Map<String, String> overrides = ops.mobs().supplyOverrides(lensed.profileId());
+    var defaults = ds.get();
+    var overrides = ops.mobs().supplyOverrides(lensed.profileId());
     // At sea the BOAT takes the hits (Andrew 2026-09-02): a sea-only
     // trip packs repair kits and nothing edible; a mixed roster keeps
     // the land categories for its land half.
@@ -2019,16 +2024,16 @@ List<Map> suppliesNode(List<Mob> mobs) {
         // The Praying Mantis: pray, but never restore (ISS-01M601Z57QM43W7SHNHCRMWDCE).
         Rules tr = state.taskRules();
         if (PRAYER_RESTORE.equals(category) && tr != null && tr.noPrayerRestore) continue;
-        List<Option> fit = fitting(category, mobs, unl);
+        var fit = fitting(category, mobs, unl);
         Option pick = option(category, mode);
         if (pick == null && mode.startsWith("DETECT") || pick != null && !fit.contains(pick)) pick = detectBest(fit, owns, pvpDeathTrip());
         if (pick == null) continue;
-        List<Map> options = optionNodes(fit, ob);
+        var options = optionNodes(fit, ob);
         // A kit names every item and gets a cell each (field 2026-09-08:
         // the holy symbol was filter-only); doses share one cell.
         boolean kit = pick.names.length == pick.ids.length && pick.names.length > 1;
         for (int i = 0; i < (kit ? pick.ids.length : 1); i++) {
-            int[] doses = kit ? pick.cells != null ? pick.cells[i] : new int[]{pick.ids[i]} : pick.ids;
+            var doses = kit ? pick.cells != null ? pick.cells[i] : new int[]{pick.ids[i]} : pick.ids;
             int id = pick.ids.length > 0 ? pick.ids[i] : 0;
             // A scroll held only in the master scroll book shows as the book
             // (ISS-01M5VDZXT4W4D5DP468R5R7NSW, Andrew 2026-10-25: "when we know this it should be the
@@ -2058,7 +2063,7 @@ List<Map> utilityRunesFor(Map mob) {
     // The slayer item the kill needs - listed even when not owned
     // (Andrew 2026-10-22: "show them as necessary even when the player
     // doesn't own those items").
-    IntPredicate owns = ownedCheck;
+    var owns = ownedCheck;
     out.addAll(carriedPicks(stats, owns == null ? id -> false : owns));
     // The loot containers you own that this monster's drops warrant
     // (Andrew 2026-10-22: "killerwatts have a predominant herb drop table").
@@ -2106,7 +2111,7 @@ List<Map> utilityRunesFor(Map mob) {
 }
 
 static void addRunes(List<Map> out, String spell, String why) {
-    List<Map> runes = costFor(spell, null, null);
+    var runes = costFor(spell, null, null);
     if (runes == null) return;
     for (Map rune : runes) {
         rune.put("why", why);
@@ -2118,7 +2123,7 @@ static void addRunes(List<Map> out, String spell, String why) {
 // the trio lists, the utility casts) to each mob node so renderers
 // can show and edit it.
 void decorateProfiles(Map entry, List<Map> supplies) {
-    StoreOps ops = storeOps;
+    var ops = storeOps;
     Object mobsNode = entry.get("mobs");
     if (ops == null || !(mobsNode instanceof List)) return;
     Mob lensed = lmob();
@@ -2136,7 +2141,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                 // the ability to break down the ashes into prayer").
                 mob.put("demonicOffering", lensed != null && arceuus.test(84) && LootContainers.drops(lensed, "ashes"));
                 mob.put("wardOfArceuus", arceuus.test(73) && ward(lensed));
-                Supplier<Map<String, String>> sd = supplyDefaults;
+                var sd = supplyDefaults;
                 mob.put("sinisterOffering", sd != null && "SINISTER_OFFERING".equals(sd.get().get("bones"))
                     && arceuus.test(92) && lensed != null && LootContainers.drops(lensed, "bones"));
                 mob.put("skipDegradable", ops.skipDegradable(mid));
@@ -2144,7 +2149,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                 mob.put("arceuusBlocked", arceuusBlocked(lensed));
                 mob.put("antivenom", antivenomMode(lensed));
                 mob.put("cureCategory", cureCategory(lensed));
-                List<Map> utility = utilityRunesFor(mob);
+                var utility = utilityRunesFor(mob);
                 mob.put("utilityRunes", utility);
                 // The casting kit: divine rune pouch > rune pouch when
                 // owned; the Magic cape (t preferred) for the book
@@ -2153,7 +2158,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                 // unlocked pouch is LOST on a pvp death, so only the
                 // trouver-locked variants are ever recommended there -
                 // locked divine, locked regular, or no pouch at all.
-                IntPredicate owns = ownedCheck;
+                var owns = ownedCheck;
                 // The pouch is named whenever ownership is known, so an
                 // autocast-only trip carries it too (ISS-01M5VC3V5DCEEDGVNMC37VHJ2K: Save
                 // setup puts the runes in it); the card offers it only
@@ -2166,7 +2171,7 @@ void decorateProfiles(Map entry, List<Map> supplies) {
                     // Carried-kit fates (Andrew 2026-08-31): the inventory
                     // joins the lost/kept lists - see wildyCarriedFates.
                     if (wt) {
-                        Map<String, List<String>> fates = wildyCarriedFates(pouch, owns.test(9763) || owns.test(9762),
+                        var fates = wildyCarriedFates(pouch, owns.test(9763) || owns.test(9762),
                             supplies.stream().map(s -> "" + s.get("name")).collect(toList()), !utility.isEmpty());
                         eachCard(List.of(mob), (side, card) -> {
                             Object rn = card.get("risk");
@@ -2294,7 +2299,7 @@ Map shipNode(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     if (detect) {
         // Best BANKED ball every carried cannon can fire - never a ball
         // the bank does not hold (the 0.4.1 rule, applied to ammo).
-        IntPredicate owns = ownedCheck;
+        var owns = ownedCheck;
         String best = null;
         for (Ball ball : balls()) if (everyone.test(ball.tier) && owns != null && owns.test(ball.itemId)) best = ball.tier;
         if (best == null) {
@@ -2334,10 +2339,10 @@ Map shipNode(List<Mob> mobs, List<Map<Style, Pick>> pm) {
     List<Map> cn = new ArrayList<>();
     boolean ac = false;
     double total = 0;
-    double[] bm = new double[mobs.size()];
+    var bm = new double[mobs.size()];
     for (int i = 0; i < count; i++) {
         String tier = ct.get(i);
-        Cannon cannon = cannon(tier);
+        var cannon = cannon(tier);
         if (cannon == null) continue;
         String operator = i == 0 ? op1 : op2;
         boolean pf = "you".equals(operator);
@@ -2412,7 +2417,7 @@ Map withHistory(Map page) {
     page.put("caTasks", caTasks());
     page.put("history", map("canUndo", history.canUndo(), "canRedo", history.canRedo(),
         "undoLabel", history.peekUndoDescription(), "redoLabel", history.peekRedoDescription()));
-    Supplier<Map> supplier = counts;
+    var supplier = counts;
     if (supplier != null) page.put("counts", supplier.get());
     return page;
 }

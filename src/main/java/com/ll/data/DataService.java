@@ -133,10 +133,10 @@ static class GearRow {
 }
 
 List<Gear> loadGear() {
-    GearRow[] rows = read(GEAR_RESOURCE, GearRow[].class);
-    Map<Integer, Map<String, Integer>> sr = loadSkillRequirements();
+    var rows = read(GEAR_RESOURCE, GearRow[].class);
+    var sr = loadSkillRequirements();
     List<Gear> result = new ArrayList<>(rows.length);
-    for (GearRow row : rows) {
+    for (var row : rows) {
         Slot slot = Slot.fromJson(nz(row.slot));
         if (slot == null) continue;
         if (isLeaguesReward(row.name, row.examine)) continue;
@@ -153,8 +153,6 @@ List<Gear> loadGear() {
     result.sort(Comparator.comparing(Gear::getName).thenComparingInt(Gear::getId));
     return result;
 }
-
-static String nz(String s) { return s == null ? "" : s; }
 
 // Upstream's curated isStandardGear flag marks these permanent main-game
 // upgrades as non-standard (audited 2026-07-05): the Avernic treads
@@ -197,7 +195,7 @@ static class ReqRow {
 
 Map<Integer, Map<String, Integer>> loadSkillRequirements() {
     Map<Integer, Map<String, Integer>> result = new HashMap<>();
-    for (ReqRow row : read(REQUIREMENTS_RESOURCE, ReqRow[].class)) {
+    for (var row : read(REQUIREMENTS_RESOURCE, ReqRow[].class)) {
         Map<String, Integer> levels = new LinkedHashMap<>();
         for (var entry : row.skills.entrySet()) if (entry.getValue() != null) levels.put(entry.getKey(), Math.max(1, entry.getValue()));
         if (!levels.isEmpty()) result.put(row.id, levels);
@@ -207,7 +205,7 @@ Map<Integer, Map<String, Integer>> loadSkillRequirements() {
 
 static GearRequirements requirementsFor(int id, String name, String version, Map<Integer, Map<String, Integer>> sr) {
     Map<String, Integer> skills = sr.getOrDefault(id, Map.of());
-    Set<String> quests = questsFor(name, version);
+    var quests = questsFor(name, version);
     return skills.isEmpty() && quests.isEmpty() ? GearRequirements.NONE : new GearRequirements(skills, quests);
 }
 
@@ -222,7 +220,7 @@ static List<Mob> normalizeQuestVersions(List<Mob> monsters) {
     Map<String, List<Mob>> bn = new LinkedHashMap<>();
     for (Mob monster : monsters) bn.computeIfAbsent(monster.norm, k -> new ArrayList<>()).add(monster);
     List<Mob> out = new ArrayList<>(monsters.size());
-    for (List<Mob> group : bn.values()) {
+    for (var group : bn.values()) {
         boolean pairWithPostQuest = group.size() == 2 && group.stream()
             .anyMatch(m -> Names.lower(m.version).contains("post-quest"));
         for (Mob monster : group) {
@@ -284,7 +282,7 @@ static class MonsterRow {
 }
 
 List<Mob> loadMonsters() {
-    MonsterRow[] rows = read(MONSTER_RESOURCE, MonsterRow[].class);
+    var rows = read(MONSTER_RESOURCE, MonsterRow[].class);
     // The wiki data lists one row per SPAWN - Tormented Demon (1)..(4)
     // are four combat-identical rows. Collapse same-name rows whose
     // combat-relevant stats match, and drop the version label entirely
@@ -293,7 +291,7 @@ List<Mob> loadMonsters() {
     Map<String, Set<String>> skbn = new HashMap<>();
     // Collapsed groups display the HIGHEST combat level among their spawns.
     Map<String, Integer> mlbg = new HashMap<>();
-    for (MonsterRow row : rows) {
+    for (var row : rows) {
         if (row.echo()) continue;
         String nk = Names.lower(row.name);
         String sk = row.statKey();
@@ -303,7 +301,7 @@ List<Mob> loadMonsters() {
 
     Set<String> emitted = new HashSet<>();
     List<Mob> result = new ArrayList<>(rows.length);
-    for (MonsterRow row : rows) {
+    for (var row : rows) {
         if (row.echo()) continue;
         String nk = Names.lower(row.name);
         String groupKey = nk + "|" + row.statKey();
@@ -368,7 +366,7 @@ static class SpellRow {
 
 List<Spell> loadSpells() {
     List<Spell> result = new ArrayList<>();
-    for (SpellRow row : read(SPELL_RESOURCE, SpellRow[].class)) {
+    for (var row : read(SPELL_RESOURCE, SpellRow[].class)) {
         String name = nz(row.name);
         if (row.max_hit <= 0 && !"Magic Dart".equals(name)) continue;
         // Effect-only spells (leagues echoes, boss mechanics - e.g.
@@ -382,18 +380,18 @@ List<Spell> loadSpells() {
 }
 
 // Casting level for a spell name; unknown names fall back to 1.
-static int spellLevel(String name) { return RULES.spellLevels.getOrDefault(name == null ? "" : name, 1); }
+static int spellLevel(String name) { return RULES.spellLevels.getOrDefault(nz(name), 1); }
 
 // A gear row's offensive or defensive block (only the defensive one names light, standard and heavy).
 static Stats parseDefensive(Map<String, Integer> m) {
     if (m == null) return Stats.ZERO;
-    int[] c = combat(m);
+    var c = combat(m);
     return new Stats(c[0], c[1], c[2], c[3], c[4], 0, v(m, "light", 0), v(m, "standard", 0), v(m, "heavy", 0));
 }
 
 static Defences parseMonsterDefences(Map<String, Integer> m) {
     if (m == null) return Defences.ZERO;
-    int[] c = combat(m);
+    var c = combat(m);
     return new Defences(c[0], c[1], c[2], c[3], c[4], v(m, "flat_armour", 0), v(m, "light", 0), v(m, "standard", 0), v(m, "heavy", 0));
 }
 
@@ -422,9 +420,9 @@ static boolean knownSlayerMonster(String name) {
 // order. LinkedHashSet, so a quest named by two rules keeps the position of
 // its first match - the same behaviour the old requireIf chain had.
 static Set<String> questsFor(String name, String version) {
-    String item = ((name == null ? "" : name) + " " + (version == null ? "" : version)) .toLowerCase(Locale.ROOT);
+    String item = ((nz(name)) + " " + (nz(version))) .toLowerCase(Locale.ROOT);
     Set<String> quests = new LinkedHashSet<>();
-    for (QuestRule rule : RULES.questRules) {
+    for (var rule : RULES.questRules) {
         for (String term : rule.terms) {
             if (item.contains(term)) {
                 quests.add(rule.quest);

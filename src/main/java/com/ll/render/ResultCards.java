@@ -25,6 +25,7 @@ import javax.swing.plaf.basic.BasicLabelUI;
 import java.util.regex.*;
 import static java.awt.BorderLayout.*;
 import static java.lang.String.*;
+import static javax.swing.Box.createVerticalStrut;
 
 // The first rich renderer over the render-model: per mob, per style,
 // the Yours and Best-in-game sides as compact cards - dps headline,
@@ -70,7 +71,7 @@ JButton degradesButton(Map mob, Map card) {
     for (Object slot : gear == null ? List.of() : gear.values()) if (slot instanceof Map && flag((Map) slot, "degrades")) n++;
     boolean skip = flag(mob, "skipDegradable");
     if (!degradableChip.getAsBoolean() || (n == 0 && !skip)) return null;
-    JButton button = sigilButton("*" + n, skip, skip ? new Color(0xE6B45A) : new Color(0x968C78),
+    var button = sigilButton("*" + n, skip, skip ? new Color(0xE6B45A) : new Color(0x968C78),
         new Color(0xBE9646), skip ? text("degrade.skip") : n + text("degrade.burn"));
     button.addActionListener(e -> commands.send("toggle-degradable"));
     return button;
@@ -99,7 +100,7 @@ JButton iconButton(int itemId, boolean blocked) {
 }
 
 Icon sailingIconSmall() {
-    Supplier<BufferedImage> supplier = sailingIcon;
+    var supplier = sailingIcon;
     BufferedImage img = supplier == null ? null : supplier.get();
     return img == null ? null : icon(img, 14);
 }
@@ -155,7 +156,7 @@ List<Map> supplies = List.of();
 void capture(Map page) {
     supplies = List.of();
     for (Map entryNode : list(page, "entries")) {
-        List<Map> found = list(entryNode, "supplies");
+        var found = list(entryNode, "supplies");
         if (!found.isEmpty()) supplies = found;
     }
     assumeOptions = map(page, "assumeOptions");
@@ -172,31 +173,31 @@ JPanel renderRoster(Map page) {
     boolean bis = flag(pp, "viewingBis");
     int lens = id(pp, "lensIndex");
     for (Map entry : list(page, "entries")) {
-        List<Map> mobs = list(entry, "mobs");
+        var mobs = list(entry, "mobs");
         if (mobs.isEmpty()) continue;
         double rosterThralls = num(map(entry, "thralls"), "dps");
-        JPanel box = column(DARKER_GRAY_COLOR);
+        var box = column(DARKER_GRAY_COLOR);
         int shownLens = min(max(lens, 0), mobs.size() - 1);
         for (int i = 0; i < mobs.size(); i++) {
             box.add(lensRow(mobs.get(i), tab, bis, i, mobs.size(), i == shownLens, rosterThralls));
-            if (i < mobs.size() - 1) box.add(Box.createVerticalStrut(2));
+            if (i < mobs.size() - 1) box.add(createVerticalStrut(2));
         }
         // The trip's combined kill time rides the +Mob row, right-justified
         // (Andrew 2026-10-30: "next to the +mob/reload button").
         Map trip = map(entry, bis ? "bisTripKillTime" : "tripKillTime");
         if (addMob != null || trip != null) {
-            JPanel ar = clear(new BorderLayout());
-            JPanel buttons = clear(leftFlow(0, 2));
+            var ar = clear(new BorderLayout());
+            var buttons = clear(leftFlow(0, 2));
             if (addMob != null) buttons.add(addMob);
             if (reload != null) buttons.add(reload);
             ar.add(buttons, WEST);
             if (trip != null) {
-                String[] tl = tripLine(trip);
-                JLabel t = statLine(tl[0], tl[1], TEXT);
+                var tl = tripLine(trip);
+                var t = statLine(tl[0], tl[1], TEXT);
                 t.setBorder(createEmptyBorder(0, 0, 0, 6));
                 ar.add(t, EAST);
             }
-            box.add(Box.createVerticalStrut(2));
+            box.add(createVerticalStrut(2));
             box.add(ar);
         }
         return box;
@@ -211,12 +212,12 @@ JPanel render(Map page) {
     capture(page);
     String tab = effectiveTab(page);
     boolean bis = flag(pp, "viewingBis");
-    JPanel column = column(DARK_GRAY_COLOR);
+    var column = column(DARK_GRAY_COLOR);
     int lens = id(pp, "lensIndex");
     for (Map entry : list(page, "entries")) {
         if (flag(entry, "pending")) continue;
         double td2 = num(map(entry, "thralls"), "dps");
-        List<Map> mobs = list(entry, "mobs");
+        var mobs = list(entry, "mobs");
         rosterView = mobs.size() > 1;
         if (mobs.isEmpty()) continue;
         int shownLens = min(max(lens, 0), mobs.size() - 1);
@@ -233,7 +234,7 @@ JPanel render(Map page) {
         boolean manned = "cannon".equals(str(ship, "station"));
         double sd = naval && !manned ? num(ship, "dps") : 0;
         column.add(mobCard(shown, tab, bis, td2, sd, naval ? ship : null, naval));
-        column.add(Box.createVerticalStrut(8));
+        column.add(createVerticalStrut(8));
     }
     return column;
 }
@@ -294,14 +295,14 @@ JPanel lensRow(Map mob, String tab, boolean bis, int index,
     // card header below owns level and hp. The tooltip keeps the
     // full label for disambiguation.
     String cleanName = name == null ? "" : name.replaceFirst(" - lvl \\d+$", "");
-    JLabel label = small(cleanName, selected ? edge : TEXT);
+    var label = small(cleanName, selected ? edge : TEXT);
     if (monsterIcons != null && iconsEnabled.getAsBoolean()) {
         // The mob's wiki render rides the row; text-only until it
         // loads (or when the wiki has no picture for it).
         String mn = str(mob, "name");
         String mv = str(mob, "version");
         ImageIcon mi = monsterIcons.get(mn, mv, 20, () -> {
-            ImageIcon ready = monsterIcons.get(mn, mv, 20, null);
+            var ready = monsterIcons.get(mn, mv, 20, null);
             if (ready != null) {
                 label.setIcon(ready);
                 label.setIconTextGap(6);
@@ -336,7 +337,7 @@ JPanel lensRow(Map mob, String tab, boolean bis, int index,
         }
     }
     if (st != null) {
-        JPanel ns = clear(new BorderLayout(4, 0));
+        var ns = clear(new BorderLayout(4, 0));
         ns.add(label, CENTER);
         ns.add(st, EAST);
         row.add(ns, CENTER);
@@ -344,17 +345,17 @@ JPanel lensRow(Map mob, String tab, boolean bis, int index,
 
     // The aligned right block: [icon dps] x - the icon rides right,
     // snug against its number.
-    JPanel columns = clear(new BorderLayout(2, 0));
+    var columns = clear(new BorderLayout(2, 0));
 
-    JLabel icon = square(18);
+    var icon = square(18);
     if (bestStyle != null && spriteManager != null) {
         seatSprite(icon, id(map(styles, bestStyle), "styleSprite"), 0);
         tt(icon, "Best style: " + bestStyle);
     }
-    JPanel id2 = clear(new FlowLayout(FlowLayout.RIGHT, 3, 0));
+    var id2 = clear(new FlowLayout(FlowLayout.RIGHT, 3, 0));
     id2.add(icon);
 
-    JLabel dl2 = small(dps, selected ? Color.WHITE : new Color(0xAAAAAA));
+    var dl2 = small(dps, selected ? Color.WHITE : new Color(0xAAAAAA));
     id2.add(dl2);
     columns.add(id2, CENTER);
 
@@ -426,7 +427,7 @@ static boolean hasId(List<Object> ids, int id) {
 // the cannons.
 JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     double sd, Map ship, boolean naval) {
-    JPanel card = column(CARD);
+    var card = column(CARD);
     card.setBorder(createCompoundBorder( createLineBorder( bis ? ACCENT : DARKER_GRAY_HOVER_COLOR, 1, true),
         createEmptyBorder(8, 8, 8, 8)));
     var title = new JLabel(str(mob, "label"));
@@ -445,10 +446,10 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         // Title CENTER (yields when narrow), hp EAST (survives) -
         // WEST/CENTER clipped the title and pushed hp out entirely
         // (field screenshot 2026-08-21: 'Duke Sucellus (Awa... lvl 1').
-        JPanel tr = darker(new BorderLayout(8, 0));
+        var tr = darker(new BorderLayout(8, 0));
         title.setMinimumSize(new Dimension(20, 18));
         tr.add(title, CENTER);
-        JPanel hpSeat = clear(leftFlow(4, 2));
+        var hpSeat = clear(leftFlow(4, 2));
         if (nt != null) hpSeat.add(nt);
         if (mobHp > 0) {
             // hp rides the header, muted (field ask 2026-08-21).
@@ -465,8 +466,8 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     }
     // The side this card shows - every row below reads it.
     Map shown = map(node, bis ? "bis" : "yours");
-    card.add(Box.createVerticalStrut(6));
-    JPanel hr = darker(midFlow(4, 0));
+    card.add(createVerticalStrut(6));
+    var hr = darker(midFlow(4, 0));
     hr.add(styleHeader(tab, node));
     // Assume icons ride the header (the vertical-space rule): the
     // prayer sprite + boost potion icon, tooltip carries the words.
@@ -536,7 +537,7 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         if (standDown != null) {
             // Andrew 2026-10-19: Water Surge with thralls on is not a
             // castable setup; the card says so and folds no thrall.
-            JLabel caveat = small(text("thralls.and") + standDown, new Color(0xDCAA5A));
+            var caveat = small(text("thralls.and") + standDown, new Color(0xDCAA5A));
             tt(caveat, text("standdown.tip"));
             card.add(left(caveat));
         }
@@ -545,7 +546,7 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     if (naval && ship != null && !list(ship, "cannons").isEmpty()) card.add(left(shipBreakdown(ship, shown)));
     // The classic style strip sits BELOW the gear view: one tab per
     // style carrying its icon and that style's shown dps.
-    JPanel ts = styleStrip();
+    var ts = styleStrip();
     for (String style : (Iterable<String>) styles.keySet()) {
         Map styleNode = map(styles, style);
         double td = num(styleNode, bis ? "bisTabDps" : "tabDps");
@@ -557,17 +558,17 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         }
         boolean hs = td > 0;
         boolean isSelected = style.equals(tab);
-        JPanel tc = darker(new BorderLayout(2, 0));
+        var tc = darker(new BorderLayout(2, 0));
         tc.setPreferredSize(new Dimension(64, 26));
         tc.setOpaque(isSelected);
         tc.setBorder(new RoundedBorder(isSelected ? ACCENT : MEDIUM_GRAY_COLOR, 1, 2));
         var icon = new JLabel();
         int styleItem = id(styleNode, "styleItem");
         if (styleItem > 0) {
-            AsyncBufferedImage img = im.getImage(styleItem);
+            var img = im.getImage(styleItem);
             onImage(img, () -> icon.setIcon(icon(img, 16)));
         } else seatSprite(icon, id(styleNode, "styleSprite"), 16);
-        JLabel dl2 = label(hs ? format("%.2f", td) : "-", isSelected ? Color.WHITE : MID);
+        var dl2 = label(hs ? format("%.2f", td) : "-", isSelected ? Color.WHITE : MID);
         dl2.setFont(dl2.getFont().deriveFont(Font.BOLD, 12f));
         dl2.setHorizontalAlignment(SwingConstants.CENTER);
         tc.add(icon, WEST);
@@ -596,18 +597,18 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     if (!present.isEmpty()) {
         // "When we show a legend for colors only show for the colors
         // shown" (the classic rule).
-        JPanel legend = darker(leftFlow(6, 0));
+        var legend = darker(leftFlow(6, 0));
         legend.add(statLine("Stored:", "Gear that needs a fetch trip", MID));
         for (var source : present.entrySet()) legend.add(statLine(source.getKey(), "Fetch from " + source.getKey(), source.getValue()));
-        card.add(Box.createVerticalStrut(4));
+        card.add(createVerticalStrut(4));
         card.add(left(legend));
     }
-    card.add(Box.createVerticalStrut(6));
+    card.add(createVerticalStrut(6));
     card.add(ts);
     // The classic view swap sits directly UNDER the tabs: two
     // bordered sides, the active one bright, with the gap readout
     // pushed to the right.
-    JPanel vr = darker(new BorderLayout());
+    var vr = darker(new BorderLayout());
     vr.setBorder(createEmptyBorder(4, 2, 2, 2));
     vr.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
     // Three view buttons fill the row (Andrew 2026-12-09: the percent was
@@ -615,7 +616,7 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     // the line below.
     boolean three = flag(node, "worn");
     int pad = three ? 8 : 12;
-    JPanel sides = darker(midFlow(three ? 2 : 6, 0));
+    var sides = darker(midFlow(three ? 2 : 6, 0));
     boolean worn = !bis && flag(pp, "viewingWorn") && three;
     if (three) sides.add(viewSide("Worn", worn, text("worn.tip"), pad, () -> view(true, false)));
     sides.add(viewSide("Yours", !bis && !worn, "Your best owned set", pad, () -> view(false, false)));
@@ -628,20 +629,20 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         double mine = num(node, "tabDps");
         double ceiling = num(node, "bisTabDps");
         if (ceiling > 0) {
-            JLabel gap = small(format(text("bis"), min(100.0, 100.0 * mine / ceiling)), MID);
+            var gap = small(format(text("bis"), min(100.0, 100.0 * mine / ceiling)), MID);
             tt(gap, text("gap.tip"));
             if (three) card.add(centre(gap));
             else vr.add(gap, EAST);
         }
     }
-    List<Map> bench = list(shown, "bench");
-    List<Map> runes = list(shown, "runes");
-    List<Map> ur = list(mob, "utilityRunes");
+    var bench = list(shown, "bench");
+    var runes = list(shown, "runes");
+    var ur = list(mob, "utilityRunes");
     boolean pouchRides = id(mob, "castingPouch") > 0 && (!runes.isEmpty() || anyRune(ur));
     if (!bench.isEmpty() || pouchRides) {
         // 24px icons on a WRAPPING row - eight carried items fit
         // (field report: only 4 of 8 visible at full item size).
-        JPanel ir = darker(new WrapLayout(FlowLayout.CENTER, 2, 1));
+        var ir = darker(new WrapLayout(FlowLayout.CENTER, 2, 1));
         ir.add(small("Inventory:", null));
         Map protection = map(shown, "protection");
         Map swapNotes = map(shown, "swapNotes");
@@ -659,14 +660,14 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
             ir.add(smallItemCell(pi, (pi == 27281 || pi == 27509
                     ? "Divine rune pouch" : "Rune pouch") + text("carries.the")));
         }
-        card.add(Box.createVerticalStrut(4));
+        card.add(createVerticalStrut(4));
         card.add(left(ir));
     }
     // The potion this card assumes is a supply to bring (Andrew
     // 2026-09-02) - unless the raid hands it out.
     int bi = assume == null || flag(assume, "boostSupplied") ? -1 : id(assume, "boostItem");
     if (!supplies.isEmpty() || !runes.isEmpty() || !ur.isEmpty() || bi > 0) {
-        JPanel supplyRow = darker(new WrapLayout(FlowLayout.CENTER, 2, 1));
+        var supplyRow = darker(new WrapLayout(FlowLayout.CENTER, 2, 1));
         supplyRow.add(small("Supplies:", null));
         // One icon per rune TYPE (field call: no triple blood runes)
         // - the tooltip collects every reason it rides.
@@ -685,14 +686,14 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
             supplyRow.add(smallItemCell(bi, (plus > 0 ? text.substring(plus + 3) : text) + " " + text("supply.boost")));
         }
         for (Map supply : supplies) {
-            JLabel cell = smallItemCell(id(supply, "itemId"), str(supply, "name") + " - right-click to change");
+            var cell = smallItemCell(id(supply, "itemId"), str(supply, "name") + " - right-click to change");
             cell.setComponentPopupMenu(supplyMenu(str(supply, "category"), list(supply, "options")));
             supplyRow.add(cell);
         }
-        card.add(Box.createVerticalStrut(4));
+        card.add(createVerticalStrut(4));
         card.add(left(supplyRow));
     }
-    JPanel trioRow = darker(midFlow(4, 0));
+    var trioRow = darker(midFlow(4, 0));
     trioRow.add(trioButton(mob, "+", "mobSims", SIM_PALETTE, "Simmed for this mob", "remove-mob-sim", "sim-for-mob",
         text("sim.item")));
     trioRow.add(trioButton(mob, "-", "mobExclusions", EXCLUDE_PALETTE,
@@ -701,19 +702,19 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         "Bank-filter supplies for this mob", "remove-mob-filter", "add-mob-filter", text("trio.filter.add")));
     // The pins, visible at last (ISS-01M5HJ84ADBHWB2302G66WW2G4): a
     // tried swap pins its item, and a hidden pin outlived its sim.
-    JPanel tr2 = darker(midFlow(4, 0));
+    var tr2 = darker(midFlow(4, 0));
     tr2.add(trioButton(mob, "^", "mobPins", new Color[]{PIN_BADGE, new Color(0x8C8264), new Color(0xA89458)},
         "Pinned for this mob", "remove-mob-pin", "pin-for-mob", "Pin an item for this mob"));
-    JButton degrades = degradesButton(mob, shown);
+    var degrades = degradesButton(mob, shown);
     if (degrades != null) tr2.add(degrades);
-    card.add(Box.createVerticalStrut(4));
+    card.add(createVerticalStrut(4));
     // Centred, not left() - field ask 2026-08-20. Two rows (Andrew
     // 2026-10-22: "so those 5 options aren't all on the same line"):
     // sims, exclusions, filters; then pins and degrade.
     card.add(centre(trioRow));
-    card.add(Box.createVerticalStrut(2));
+    card.add(createVerticalStrut(2));
     card.add(centre(tr2));
-    card.add(Box.createVerticalStrut(4));
+    card.add(createVerticalStrut(4));
     JToggleButton sb = bankToggle("Show in bank", text("bank.show.tip"), "bank-show", () -> {
         List<Integer> ids = new ArrayList<>();
         Map gm = map(shown, "gear");
@@ -724,7 +725,7 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         return Map.of("ids", ids);
     });
     sb.setMargin(new Insets(1, 6, 1, 6));
-    JPanel bankRow = darker(midFlow(4, 0));
+    var bankRow = darker(midFlow(4, 0));
     bankRow.add(sb);
     Map bp = BankLayout.build(shown, BankLayout.tripStacks(mob, assume, supplies, runes, ur));
     if (bp != null) {
@@ -744,15 +745,15 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
     note.setBorder(createLineBorder(new Color(0x625A3E)));
     tt(note, text("note.tip"));
     note.addActionListener(e -> commands.send("set-note", Map.of("text", note.getText())));
-    card.add(Box.createVerticalStrut(4));
+    card.add(createVerticalStrut(4));
     if (hasNote) {
         card.add(centre(note));
     } else {
         // A ghost until there is something to say - the open post-it
         // field shouted for attention it rarely deserved.
-        JLabel addNote = small("+ note", new Color(0x78735F));
+        var addNote = small("+ note", new Color(0x78735F));
         tt(addNote, "Add a note for this mob");
-        JPanel nh = centre(addNote);
+        var nh = centre(addNote);
         onClick(addNote, () -> {
             nh.removeAll();
             nh.add(note);
@@ -772,8 +773,8 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
 // picker. Operators live inside each cannon's rack.
 JPanel cannonStrip(Map ship) {
     int count = id(pp, "cannonCount");
-    List<Map> cn = list(ship, "cannons");
-    JPanel strip = darker(midFlow(6, 0));
+    var cn = list(ship, "cannons");
+    var strip = darker(midFlow(6, 0));
     strip.add(cannonButton(0, cn.isEmpty() ? null : cn.get(0)));
     strip.add(ammoButton(ship));
     if (count > 1) strip.add(cannonButton(1, cn.size() > 1 ? cn.get(1) : null));
@@ -823,7 +824,7 @@ static String two(double value) { return format(Locale.ROOT, "%.2f", value); }
 
 JPanel shipBreakdown(Map ship, Map shownSide) {
     boolean full = breakdownShown.getAsBoolean();
-    JLabel ledger = small(tripLedger(ship, shownSide, full), null);
+    var ledger = small(tripLedger(ship, shownSide, full), null);
     // Notes stay short (Andrew 2026-09-03: "player manning cannon causes
     // text cutoff") - the why lives here, with the show/hide.
     tt(ledger, ("cannon".equals(str(ship, "station")) ? text("ledger.manning") : text("ledger.parts"))
@@ -839,16 +840,16 @@ JPanel shipBreakdown(Map ship, Map shownSide) {
 JButton cannonButton(int index, Map node) {
     String param = "cannon" + (index + 1) + "Material";
     String tier = str(pp, param);
-    Cannon cannon = cannon(tier == null ? "bronze" : tier);
+    var cannon = cannon(tier == null ? "bronze" : tier);
     String blocked = str(node, "blocked");
-    JButton button = iconButton(cannon.itemId, blocked != null);
+    var button = iconButton(cannon.itemId, blocked != null);
     String fired = str(node, "firedBy");
     tt(button, "Cannon " + (index + 1) + ": " + cap(cannon.tier) + ("player".equals(fired) ? " - you" : " - crew")
         + (blocked != null ? ". " + blocked : ""));
     button.addActionListener(e -> {
         var menu = new JPopupMenu();
-        JPanel rack = rack(4);
-        for (Cannon option : cannons()) {
+        var rack = rack(4);
+        for (var option : cannons()) {
             rack.add(pickCell(menu, new ImageIcon(im.getImage(option.itemId)),
                 cap(option.tier) + " cannon (Sailing " + option.sailing + ")", option.tier.equals(cannon.tier), 38,
                 () -> commands.set(param, option.tier)));
@@ -881,7 +882,7 @@ JButton ammoButton(Map ship) {
     String ab = str(ship, "ammoBlocked");
     String shownTier = resolved != null ? resolved : detect ? "bronze" : pick;
     Ball ball = ball(shownTier == null ? "bronze" : shownTier);
-    JButton button = iconButton(ball.itemId, ab != null);
+    var button = iconButton(ball.itemId, ab != null);
     tt(button, "Cannonballs: " + (ab != null ? ab
             : detect ? "Detect best - " + cap(ball.tier) + " (best banked)" : cap(ball.tier)) + " - one tier for every cannon");
     button.addActionListener(e -> {
@@ -891,7 +892,7 @@ JButton ammoButton(Map ship) {
         var menu = new JPopupMenu();
         menu.add(check("Detect best in bank", detect, () -> commands.set("cannonAmmo", "detect")));
         menu.addSeparator();
-        JPanel rack = rack(4);
+        var rack = rack(4);
         for (Ball option : balls()) {
             boolean everyone = true;
             for (String t : tiers) everyone &= canFire(t, option.tier);
@@ -909,9 +910,9 @@ JButton ammoButton(Map ship) {
 // palette = {active, muted, active border} (the trio's shared sigil colours).
 JButton trioButton(Map mob, String sigil, String lk, Color[] palette,
     String noun, String removeCommand, String addCommand, String ap) {
-    List<Map> items = list(mob, lk);
+    var items = list(mob, lk);
     boolean any = !items.isEmpty();
-    JButton button = sigilButton(sigil + items.size(), any, any ? palette[0] : palette[1], palette[2], noun + " - click to manage");
+    var button = sigilButton(sigil + items.size(), any, any ? palette[0] : palette[1], palette[2], noun + " - click to manage");
     button.addActionListener(e -> {
         var menu = new JPopupMenu();
         for (Map item : items) {
@@ -951,7 +952,7 @@ void view(boolean worn, boolean bis) {
 // One side of the classic view swap: the active side wears a bright
 // accent edge and white text, the other a quiet outline.
 static JLabel viewSide(String text, boolean selected, String tooltip, int pad, Runnable onClick) {
-    JLabel side = label(text, selected ? Color.WHITE : new Color(0x969696));
+    var side = label(text, selected ? Color.WHITE : new Color(0x969696));
     side.setFont(side.getFont().deriveFont(Font.BOLD, 14f));
     side.setBorder(new RoundedBorder(selected ? ACCENT : MEDIUM_GRAY_COLOR, 5, pad));
     tt(side, tooltip);
@@ -1076,7 +1077,7 @@ JLabel bookPlate(Map shownCard, Map mob) {
 
 static BufferedImage toBuffered(Image image) {
     var out = new BufferedImage( 18, 18, BufferedImage.TYPE_INT_ARGB);
-    Graphics2D g = out.createGraphics();
+    var g = out.createGraphics();
     g.drawImage(image, 0, 0, null);
     g.dispose();
     return out;
@@ -1143,8 +1144,8 @@ JPopupMenu pickerMenu(String tab, String command, String picksKey, String detect
     menu.add(check(noneLabel, "NONE".equals(current), () -> sendPick(command, tab, "NONE")));
     if (!cells.isEmpty()) {
         menu.addSeparator();
-        JPanel grid = rack(5);
-        for (String[] cell : cells) {
+        var grid = rack(5);
+        for (var cell : cells) {
             grid.add(pickCell(menu, iconOf.apply(cell[0]), cell[0], cell[1] != null && cell[1].equals(current),
                 size, () -> sendPick(command, tab, cell[1])));
         }
@@ -1159,7 +1160,7 @@ JPopupMenu pickerMenu(String tab, String command, String picksKey, String detect
 // ask 2026-08-22) - the runes follow the choice, the dps never does.
 void showBookMenu(Component anchor, String db, boolean swapOn) {
     var menu = new JPopupMenu();
-    JPanel books = rack(2);
+    var books = rack(2);
     boolean any = db == null || db.isEmpty();
     String direct = any ? "standard" : db;
     books.add(pickCell(menu, cachedSprite(bookSprite(direct)),
@@ -1177,7 +1178,7 @@ void showBookMenu(Component anchor, String db, boolean swapOn) {
 // shared by the prayer and boost pickers): icon or initial, accent
 // plate on the pick, hover ring, click picks and closes.
 JLabel pickCell(JPopupMenu menu, Icon icon, String tooltip, boolean picked, int size, Runnable onPick) {
-    JLabel cell = pickedCell(size, picked);
+    var cell = pickedCell(size, picked);
     if (icon != null) {
         cell.setIcon(icon);
     } else {
@@ -1211,7 +1212,7 @@ void sendPick(String command, String tab, String value) {
 // A sprite icon from the shared cache (primed async; a menu opened
 // before the load shows it on its next open).
 Icon cachedSprite(int spriteId) {
-    ImageIcon icon = spriteIconCache.get(spriteId);
+    var icon = spriteIconCache.get(spriteId);
     if (icon != null) return icon;
     var fresh = new ImageIcon( new BufferedImage(15, 15, BufferedImage.TYPE_INT_ARGB));
     spriteIconCache.put(spriteId, fresh);
@@ -1322,7 +1323,7 @@ static int stepsShown(Map ladder) { return list(ladder, "up").size(); }
 // A page control at the strip's edge: a click turns the page, view state
 // like the open slot (never an action in the history).
 JLabel pager(String name, String glyph, String tip, int page) {
-    JLabel label = label(glyph, TEXT);
+    var label = label(glyph, TEXT);
     label.setName(name);
     tt(label, tip);
     label.setBorder(createEmptyBorder(0, 4, 0, 4));
@@ -1378,7 +1379,7 @@ static JPanel centered(JComponent inner) {
             // A card wider than the side panel's viewport would centre the
             // strip off screen to the right (Andrew 2026-10-22: "still seeing
             // the ladder view off-center"): centre on the visible span.
-            JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, parent);
+            var viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, parent);
             if (viewport != null && viewport.getView() != null && viewport.getExtentSize().width > 0) {
                 Point at = SwingUtilities.convertPoint(parent, 0, 0, viewport.getView());
                 int vl = viewport.getViewPosition().x;
@@ -1417,7 +1418,7 @@ static class RoundPanel extends JPanel {
     }
 
     protected void paintComponent(Graphics g) {
-        Graphics2D gg = smooth(g);
+        var gg = smooth(g);
         gg.setColor(fill);
         gg.fillRoundRect(0, 0, getWidth(), getHeight(), arc, arc);
         gg.dispose();
@@ -1435,7 +1436,7 @@ static class LadderBar extends JComponent {
     }
 
     protected void paintComponent(Graphics g) {
-        Graphics2D gg = smooth(g);
+        var gg = smooth(g);
         gg.setColor(color);
         // Overdraw past the bottom so only the top corners round.
         gg.fillRoundRect(0, 0, getWidth(), getHeight() + 6, 6, 6);
@@ -1453,14 +1454,14 @@ JPanel ladderColumn(Map rung, String slot, double mg, Color color, boolean nerAv
             round(BAR_MID + (BAR_MID - 6) * num(rung, "gain") / mg)));
     var bar = new LadderBar(color, height);
     bar.setName("bar:" + id);
-    JPanel bars = clear(new BorderLayout());
-    JPanel bottom = clear(midFlow(0, 0));
+    var bars = clear(new BorderLayout());
+    var bottom = clear(midFlow(0, 0));
     bottom.add(bar);
     bars.add(bottom, SOUTH);
     bars.setPreferredSize(new Dimension(LADDER_COLUMN, 2 * BAR_MID + 1));
     bars.setBorder(createMatteBorder(0, 0, 1, 0, LADDER_BASELINE));
 
-    JLabel cell = square(32);
+    var cell = square(32);
     cell.setName("rung:" + id);
     cell.setOpaque(true);
     cell.setBackground(CELL_BG);
@@ -1529,7 +1530,7 @@ JPanel ladderColumn(Map rung, String slot, double mg, Color color, boolean nerAv
         cell.setComponentPopupMenu(menu);
     }
 
-    JLabel label = small(worn ? shortDelta(str(rung, "base")) : same ? "=" : shortDelta(change), color);
+    var label = small(worn ? shortDelta(str(rung, "base")) : same ? "=" : shortDelta(change), color);
     label.setName("value:" + id);
     label.setHorizontalAlignment(SwingConstants.CENTER);
     // Balanced's second number: the damage-taken change (worn: its own).
@@ -1539,12 +1540,12 @@ JPanel ladderColumn(Map rung, String slot, double mg, Color color, boolean nerAv
         label2.setHorizontalAlignment(SwingConstants.CENTER);
     }
 
-    JPanel column = worn ? new RoundPanel(LADDER_WORN_BG, 8) : new JPanel();
+    var column = worn ? new RoundPanel(LADDER_WORN_BG, 8) : new JPanel();
     column.setOpaque(false);
     if (worn) column.setName("worn-mark");
     column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
     column.setBorder(createEmptyBorder(0, 0, 2, 0));
-    for (JComponent part : label2 == null ? new JComponent[]{bars, cell, label}
+    for (var part : label2 == null ? new JComponent[]{bars, cell, label}
         : new JComponent[]{bars, cell, label, label2}) {
         // BoxLayout stretches to the maximum size - pin the cell and the
         // bar column so they keep their square / full height.
@@ -1555,14 +1556,14 @@ JPanel ladderColumn(Map rung, String slot, double mg, Color color, boolean nerAv
         part.setAlignmentX(Component.CENTER_ALIGNMENT);
         column.add(part);
     }
-    column.add(Box.createVerticalStrut(2));
+    column.add(createVerticalStrut(2));
     return column;
 }
 
 // The strip's narrow label: the number only ("+0.21", "4.20").
 static String shortDelta(String delta) {
     if (delta == null) return "";
-    Matcher m = Pattern.compile("[+-]?[0-9.]+%?").matcher(delta);
+    Matcher m = Pattern.compile(text("re.pct")).matcher(delta);
     return m.find() ? m.group() : delta;
 }
 
@@ -1647,7 +1648,7 @@ static String[] tripLine(Map trip) {
 }
 
 JLabel statIconLine(String text, String tooltip, Color color, int spriteId) {
-    JLabel line = statLine(text, tooltip, color);
+    var line = statLine(text, tooltip, color);
     if (spriteId > 0) {
         onSprite(spriteId, img -> {
             line.setIcon(icon(img, 14));
@@ -1660,7 +1661,7 @@ JLabel statIconLine(String text, String tooltip, Color color, int spriteId) {
 
 // A stat line with a PAINTED classic icon in the fixed column.
 static JLabel paintedStatLine(String text, String tooltip, Color color, Icon icon) {
-    JLabel line = statLine(text, tooltip, color);
+    var line = statLine(text, tooltip, color);
     line.setIcon(new StatIcons.FixedWidthIcon(icon));
     line.setIconTextGap(2);
     return line;
@@ -1669,7 +1670,7 @@ static JLabel paintedStatLine(String text, String tooltip, Color color, Icon ico
 // A column stat line led by an async item image, scaled to 16px and
 // seated in the fixed-width column (the coin stack rides this too).
 static JLabel statImageLine(AsyncBufferedImage img, String text, String tooltip, Color color) {
-    JLabel line = statLine(text, tooltip, color);
+    var line = statLine(text, tooltip, color);
     onImage(img, () -> {
         line.setIcon(new StatIcons.FixedWidthIcon(new ImageIcon( img.getScaledInstance(-1, 16, Image.SCALE_SMOOTH))));
         line.setIconTextGap(2);
@@ -1720,14 +1721,14 @@ JLabel poisonPlate(Map mob, boolean bis) {
     Map chosen = byCategory(supplies, category);
     boolean none = "NONE".equals(mode);
     String name = chosen != null ? str(chosen, "name") : none ? "none" : "Detect best - none banked";
-    JLabel plate = plate("Poison", name, bis,
+    var plate = plate("Poison", name, bis,
         () -> supplyMenu(category, list(byCategory(list(pageWide, "supplyCatalog"), category), "options")));
     if ("CURE_ME".equals(mode)) {
         plate.setIcon(cachedSprite(SpriteID.SPELL_CURE_ME));
     } else if (!none) {
         // Detect best with nothing banked (field 2026-09-09: the grey
         // dash read as an empty box): the potion, crossed out.
-        AsyncBufferedImage img = im.getImage(chosen != null ? id(chosen, "itemId")
+        var img = im.getImage(chosen != null ? id(chosen, "itemId")
             : "antipoison".equals(category) ? 5952 : 12913);
         boolean missing = chosen == null;
         onImage(img, () -> plate.setIcon(missing
@@ -1778,10 +1779,10 @@ JLabel optionPlate(String what, String[] names, String[] labels, int[] items, in
 // A header plate: a 24px square, "<what>: <name>" with the click hint
 // on the Yours side, where its menu (built once) drops from it.
 static JLabel plate(String what, String name, boolean bis, Supplier<JPopupMenu> menu) {
-    JLabel plate = square(24);
+    var plate = square(24);
     tt(plate, what + ": " + name + (bis ? "" : " - click to change"));
     if (!bis) {
-        JPopupMenu built = menu.get();
+        var built = menu.get();
         onClick(plate, () -> show(built, plate));
     }
     return plate;
@@ -1796,20 +1797,20 @@ static Map byCategory(List<Map> rows, String category) {
 // An item image scaled into a 24px frame (the raw 36x32 overflowed it,
 // field 2026-08-21); the onLoaded re-seat is the async-image contract.
 void seatItem(JLabel target, int itemId) {
-    AsyncBufferedImage img = im.getImage(itemId);
+    var img = im.getImage(itemId);
     onImage(img, () -> target.setIcon(new ImageIcon(img.getScaledInstance(-1, 22, Image.SCALE_SMOOTH))));
 }
 
 JLabel smallItemCell(int itemId, String tooltip) {
-    JLabel cell = square(26);
+    var cell = square(26);
     tt(cell, tooltip);
-    AsyncBufferedImage img = im.getImage(itemId);
+    var img = im.getImage(itemId);
     onImage(img, () -> cell.setIcon(icon(img, 24)));
     return cell;
 }
 
 static JLabel statLine(String text, String tooltip, Color color) {
-    JLabel line = small(text, color);
+    var line = small(text, color);
     tt(line, tooltip);
     line.setAlignmentX(Component.LEFT_ALIGNMENT);
     return line;
@@ -1847,22 +1848,22 @@ static JLabel styleHeader(String style, Map node) {
 
 JPanel side(Map card, boolean bis, double td2,
     Map mob, String tab, Map ship) {
-    JPanel panel = column(CARD);
+    var panel = column(CARD);
     if ("magic".equals(tab) && !bis) {
         String pinnedSpell = str(mob, "pinnedSpell");
         boolean pinned = pinnedSpell != null && !pinnedSpell.isEmpty();
         String ss = pinned ? pinnedSpell : str(card, "spell");
         Map spellSprites = map(assumeOptions, "spellSprites");
         int shownSprite = ss == null ? -1 : id(spellSprites, ss);
-        JPanel sr = darker(midFlow(4, 0));
-        JLabel spellIcon = square(22);
+        var sr = darker(midFlow(4, 0));
+        var spellIcon = square(22);
         if (shownSprite > 0) {
             spellIcon.setIcon(cachedSprite(shownSprite));
         } else seatSprite(spellIcon, SpriteID.TAB_MAGIC, 18);
         String lock = str(pp, "spellbookLock");
         String lockText = flag(mob, "cureMe") ? text("lunar.book")
             : lock == null || lock.isEmpty() ? "" : " - " + lock + " book";
-        JLabel spellName = small((ss == null ? "Auto spell" : ss + (pinned ? " (pinned)" : "")) + lockText, TEXT);
+        var spellName = small((ss == null ? "Auto spell" : ss + (pinned ? " (pinned)" : "")) + lockText, TEXT);
         var openSpells = new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                 // The SPELLBOOK grid (the prayer-book pattern - the list
@@ -1875,7 +1876,7 @@ JPanel side(Map card, boolean bis, double td2,
                 // a way to set a specific spellbook"): any book, or one
                 // of the four. A book with no autocast spell (Lunar) leaves
                 // the card to the powered staves.
-                JPanel books = rack(5);
+                var books = rack(5);
                 String current = lock == null ? "" : lock;
                 for (String option : new String[]{"", "standard", "ancient", "lunar", "arceuus"}) {
                     boolean any = option.isEmpty();
@@ -1885,13 +1886,13 @@ JPanel side(Map card, boolean bis, double td2,
                 }
                 menu.add(books);
                 menu.addSeparator();
-                JPanel book = rack(6);
+                var book = rack(6);
                 for (Object spell : list2(pageWide, "spells")) {
                     String option = "" + spell;
                     boolean picked = option.equals(pinnedSpell);
                     int sprite = id(spellSprites, option);
                     // The picker cell, with "pinned" where the pickers say "assumed".
-                    JLabel cell = pickCell(menu, sprite > 0 ? cachedSprite(sprite) : null, option, picked, 26,
+                    var cell = pickCell(menu, sprite > 0 ? cachedSprite(sprite) : null, option, picked, 26,
                         () -> commands.send("set-pinned-spell", Map.of("name", option)));
                     tt(cell, option + (picked ? " (pinned)" : ""));
                     book.add(cell);
@@ -1900,7 +1901,7 @@ JPanel side(Map card, boolean bis, double td2,
                 show(menu, (Component) e.getSource());
             }
         };
-        for (JLabel part : new JLabel[]{spellIcon, spellName}) {
+        for (var part : new JLabel[]{spellIcon, spellName}) {
             sr.add(part);
             tt(part, text("the.autocast"));
             part.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -1909,9 +1910,9 @@ JPanel side(Map card, boolean bis, double td2,
         panel.add(left(sr));
     }
     // The classic card centre: the cross LEFT, the stat column RIGHT.
-    JPanel center = darker(leftFlow(8, 2));
+    var center = darker(leftFlow(8, 2));
     center.add(gearGrid(card, bis, mob, td2));
-    JPanel sc = column(CARD);
+    var sc = column(CARD);
     Map incoming = map(card, "incoming");
     Map kill = map(card, "killTime");
     Map si = map(ship, "incoming");
@@ -1930,7 +1931,7 @@ JPanel side(Map card, boolean bis, double td2,
         // As terse as the land incoming line: the column fits ~12
         // characters (designer pass 2026-09-02: "~1.0 (max 5, Rune)"
         // clipped); the keel lives in the tooltip and the click menu.
-        JLabel sl = statIconLine( shipDamageText(num(si, "dtps"), km), km == 0
+        var sl = statIconLine( shipDamageText(num(si, "dtps"), km), km == 0
                 ? format(text("ship.nohit"), kn) : format(text("ship.hit"), kn, km), TEXT, -1);
         sl.setForeground(SEA);
         Icon sail = sailingIconSmall();
@@ -1950,10 +1951,10 @@ JPanel side(Map card, boolean bis, double td2,
     } else if (incoming != null) {
         // Classic honesty rule: an unmodeled monster's DTPS reads "?" -
         // silence must read as unknown, never safe.
-        String[] line = dtpsLine(incoming);
+        var line = dtpsLine(incoming);
         // The protect prayer's own sprite IS the pray call (classic).
         int protectSprite = "none".equals(str(incoming, "coverage")) ? -1 : id(incoming, "protectSprite");
-        JLabel dl = statIconLine(line[0], line[1] + perKill(kill, num(incoming, "dps")) + text("dtps.pick"), TEXT, protectSprite);
+        var dl = statIconLine(line[0], line[1] + perKill(kill, num(incoming, "dps")) + text("dtps.pick"), TEXT, protectSprite);
         // The line is the protection prayer's picker (Andrew 2026-12-09);
         // a pick of none wears the offensive one's crossed-out prayer book.
         if (flag(pp, "noProtect")) onSprite(SpriteID.TAB_PRAYER, img -> dl.setIcon(crossedOut(img, 14)));
@@ -1972,7 +1973,7 @@ JPanel side(Map card, boolean bis, double td2,
     // on the line, the band on hover (Andrew 2026-10-29: "in the output
     // card itself"; a group's trip rides the mob list's +Mob row).
     if (kill != null) {
-        String[] kl = killLine(kill);
+        var kl = killLine(kill);
         sc.add(statLine("Kill " + kl[0], kl[1], TEXT));
     }
     Map stats = map(card, "stats");
@@ -1988,7 +1989,7 @@ JPanel side(Map card, boolean bis, double td2,
     }
     Map ia = map(card, "internalAmmo");
     if (ia != null) {
-        JLabel dl = statImageLine(im.getImage(id(ia, "id")),
+        var dl = statImageLine(im.getImage(id(ia, "id")),
             str(ia, "name"), text("dart.tip"), TEXT);
         Set<Integer> ei = new HashSet<>();
         Map pageCounts = map(pageWide, "counts");
@@ -2012,7 +2013,7 @@ JPanel side(Map card, boolean bis, double td2,
     }
     Map rn = map(card, "risk");
     if (rn != null) {
-        JLabel rl = statLine("Risk " + Gp.formatShort(riskShown(rn, pp)), "", new Color(0xDC7878));
+        var rl = statLine("Risk " + Gp.formatShort(riskShown(rn, pp)), "", new Color(0xDC7878));
         int cg = id(pp, "carriedGp");
         tt(rl, tip( list("Kept on death:", list2(rn, "kept")), list("<br>Lost:", list2(rn, "lost")),
             cg > 0 ? "<br>Carried: " + Gp.format(cg) : ""));
@@ -2038,7 +2039,7 @@ JPanel side(Map card, boolean bis, double td2,
             id(off, "magic"), id(off, "ranged"), id(def, "stab"), id(def, "slash"), id(def, "crush"),
             id(def, "magic"), id(def, "ranged"), id(stats, "strength"), id(stats, "rangedStrength"),
             id(stats, "magicDamage"), id(stats, "prayer"));
-        JLabel statsLine = statIconLine("Stats", fb2, TEXT, SpriteID.TAB_COMBAT);
+        var statsLine = statIconLine("Stats", fb2, TEXT, SpriteID.TAB_COMBAT);
         // The line LOOKS like its clickable neighbours, so it answers a
         // click with the same table the hover shows (field report
         // 2026-08-31: "clicking the stats button doesn't do anything").
@@ -2158,7 +2159,7 @@ static Color BORDER_UNOWNED = new Color(0x649164);
 // and every cell's pin badge and "needed" note.
 JLabel itemCell(Map item, String slot, boolean bis, Map card,
     Map mob, double td2) {
-    JLabel cell = square(36);
+    var cell = square(36);
     String name = str(item, "name");
     int id = id(item, "id");
     boolean spec = "spec".equals(slot);
@@ -2215,7 +2216,7 @@ JLabel itemCell(Map item, String slot, boolean bis, Map card,
         cell.setUI(new BasicLabelUI() {
             public void paint(Graphics g, JComponent c) {
                 super.paint(g, c);
-                Graphics2D gg = smooth(g);
+                var gg = smooth(g);
                 if (dot != null) {
                     // The classic source dot: bottom-right corner.
                     gg.setColor(dot);
@@ -2271,7 +2272,7 @@ JLabel itemCell(Map item, String slot, boolean bis, Map card,
             // The slayer-task bracelet setting, reachable from the slot
             // it fills (miko 2026-10-17; the settings panel has it too).
             String current = str(map(pageWide, "counts"), "taskBracelet");
-            for (String[] choice : new String[][]{{"NONE", "none"},
+            for (var choice : new String[][]{{"NONE", "none"},
                 {"EXPEDITIOUS_BRACELET", "Expeditious bracelet"},
                 {"BRACELET_OF_SLAUGHTER", "Bracelet of slaughter"}}) {
                 menu.add(check("On slayer tasks: " + choice[1], choice[0].equals(current),
@@ -2301,14 +2302,14 @@ static JLabel square(int size) {
 
 // The picker grid's rack: n cells wide on the dark ground.
 static JPanel rack(int columns) {
-    JPanel rack = darker(new GridLayout(0, columns, 2, 2));
+    var rack = darker(new GridLayout(0, columns, 2, 2));
     rack.setBorder(createEmptyBorder(4, 6, 4, 6));
     return rack;
 }
 
 // A square picker cell, lit when picked.
 static JLabel pickedCell(int size, boolean picked) {
-    JLabel cell = square(size);
+    var cell = square(size);
     cell.setOpaque(true);
     cell.setBackground(picked ? new Color(0x2e, 0x40, 0x2e) : DARKER_GRAY_COLOR);
     cell.setBorder(createLineBorder(picked ? ACCENT : DARKER_GRAY_HOVER_COLOR));
@@ -2316,7 +2317,7 @@ static JLabel pickedCell(int size, boolean picked) {
 }
 
 static JPanel left(JComponent inner) {
-    JPanel row = darker(new BorderLayout());
+    var row = darker(new BorderLayout());
     row.add(inner, WEST);
     return row;
 }
@@ -2324,7 +2325,7 @@ static JPanel left(JComponent inner) {
 // left()'s centred sibling (field asks 2026-08-20) - FlowLayout so
 // the inner keeps its preferred size instead of stretching.
 static JPanel centre(JComponent inner) {
-    JPanel row = darker(midFlow(0, 0));
+    var row = darker(midFlow(0, 0));
     row.add(inner);
     return row;
 }

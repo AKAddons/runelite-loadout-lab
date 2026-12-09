@@ -26,7 +26,7 @@ static Map<String, String> PRAYER_IMAGES = new HashMap<>();
 static {
     // Fail-soft on purpose: these are decoration, and an unmapped name
     // already has a plain-text fallback below.
-    JsonObject root = Json.object(RESOURCE);
+    var root = Json.object(RESOURCE);
     Json.intMap(root, "prayers", PRAYERS);
     Json.intMap(root, "boostItems", BOOST_ITEMS);
     Json.intMap(root, "spells", SPELLS);

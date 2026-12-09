@@ -52,7 +52,7 @@ public static boolean premiumRunesOwned(String spellName, Owned owned) {
 static List<String> covers(String norm) {
     List<String> out = new ArrayList<>(2);
     if (norm == null) return out;
-    for (String[] staff : STAVES) {
+    for (var staff : STAVES) {
         if (norm.contains(staff[0])) {
             out.addAll(Arrays.asList(staff).subList(1, staff.length));
             return out;
@@ -67,7 +67,7 @@ static List<String> covers(String norm) {
 public static List<Map> costFor(String spellName, String weaponNameLower, String shieldNameLower) {
     Map<String, Integer> runes = spellName == null ? null : BY_SPELL.get(spellName);
     if (runes == null) return null;
-    List<String> covered = covers(weaponNameLower);
+    var covered = covers(weaponNameLower);
     covered.addAll(covers(shieldNameLower));
     List<Map> out = new ArrayList<>();
     for (var rune : runes.entrySet()) {
@@ -110,7 +110,7 @@ static class Combos {
 }
 
 static {
-    Combos root = read("combo_runes.json", Combos.class);
+    var root = read("combo_runes.json", Combos.class);
     COMBOS = root.combos;
     STAVES = root.staves;
 }
@@ -131,7 +131,7 @@ public static List<Map> combineCombos(List<Map> runes) {
     if (runes == null) return null;
     Map<String, Map> byName = new LinkedHashMap<>();
     for (Map rune : runes) byName.put(String.valueOf(rune.get("name")).replace(" rune", "") .toLowerCase(Locale.ROOT), rune);
-    for (String[] combo : COMBOS) {
+    for (var combo : COMBOS) {
         Map a = byName.get(combo[1]);
         Map b = byName.get(combo[2]);
         if (a == null || b == null) continue;

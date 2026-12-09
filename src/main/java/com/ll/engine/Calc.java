@@ -80,7 +80,7 @@ static class Staves {
 }
 
 static {
-    Staves root = read("powered_staves.json", Staves.class);
+    var root = read("powered_staves.json", Staves.class);
     STAFF_OFFSET.putAll(root.offset);
     STAFF_FIXED.putAll(root.fixed);
 }
@@ -134,7 +134,7 @@ public Result calculate(Req request, Kit kit) {
     double ao = TormentedDemonRules.applies(request.monster)
         && result.accuracy > 0 ? 1.0 / result.accuracy : 1.0;
     if (factor < 1.0 || ao != 1.0) {
-        double[] td = result.hd;
+        var td = result.hd;
         if (ao != 1.0 && td != null) {
             // Sure hits off one roll; a multi-hit dist no longer carries
             // each roll, so its band stays approximate.
@@ -257,7 +257,7 @@ Result calculateMelee(Req request, Kit kit) {
     // Only the styles this weapon actually has: a whip cannot go
     // aggressive, a mace cannot slash (see WeaponStyles).
     String only = request.setRules == null ? null : request.setRules.attackType;
-    for (MeleeStyle style : WeaponStyles.melee(kit.weapon())) {
+    for (var style : WeaponStyles.melee(kit.weapon())) {
         if (only != null && !only.equals(style.attackType)) continue; // a task's one attack type
         best = Result.better(best, meleeVariant(request, kit, style.attackType, style.attackStance, style.strengthStance));
     }
@@ -276,7 +276,7 @@ static boolean fullVeracSet(Kit kit) {
 
 Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, int strengthStance) {
     Levels levels = request.getLevels();
-    PrayerBonuses prayers = request.prayers;
+    var prayers = request.prayers;
     int effectiveAttack = effectiveLevel(levels.attack, prayers.meleeAccuracy, attackStance);
     int effectiveStrength = effectiveLevel(levels.strength, prayers.meleeStrength, strengthStance);
     if (wearing(kit, M_SOULREAPER_AXE)) {
@@ -331,7 +331,7 @@ Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, i
     int fa = request.monster.defensive.getFlatArmour();
     mh = applyFlatArmour(request, mh);
     double expected = flatArmourHit(accuracy, minHit, rm, fa);
-    double[] dist = roll(accuracy, minHit, rm, fa);
+    var dist = roll(accuracy, minHit, rm, fa);
     boolean chained = wearing(kit, M_DUAL_MACUAHUITL);
     String melee = name(kit.weapon());
     if (chained || Set.of("sulphur blades", "glacial temotli", "earthbound tecpatl", "torag's hammers").contains(melee)) {
@@ -386,7 +386,7 @@ Result meleeVariant(Req request, Kit kit, String attackType, int attackStance, i
     if (melee.contains("obligator")) {
         // Lunge (5t): best of 2-4 damage rolls by crush's rank among the
         // melee defences, +20/40% by size. Smash (3t): one plain roll.
-        Defences d = request.monster.defensive;
+        var d = request.monster.defensive;
         int crush = d.get("crush");
         int size = request.monster.size;
         int lm = rm * (size >= 3 ? 7 : size == 2 ? 6 : 5) / 5;
@@ -424,7 +424,7 @@ Result calculateRanged(Req request, Kit kit) {
 
 Result rangedVariant(Req request, Kit kit, int sb, boolean rapid) {
     Levels levels = request.getLevels();
-    PrayerBonuses prayers = request.prayers;
+    var prayers = request.prayers;
     int ea = effectiveLevel(levels.ranged, prayers.rangedAccuracy, sb);
     int ed = effectiveLevel(levels.ranged, prayers.rangedStrength, sb);
 
@@ -466,7 +466,7 @@ Result rangedVariant(Req request, Kit kit, int sb, boolean rapid) {
     long dr = npcDef(request.monster, "ranged", kit.weapon());
     double accuracy = normalAccuracy(ar, dr);
     double expected = flatArmourHit(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
-    double[] dist = roll(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
+    var dist = roll(accuracy, 0, rrm, request.monster.defensive.getFlatArmour());
     // What fires: the quiver's arrows under a blessing, else the slot's.
     Gear arrows = QuiverAmmo.fired(kit) != null ? kit.quiverAmmo : kit.get(AMMO);
     if (arrows != null && name(arrows).startsWith("seeking") && rrm >= 3
@@ -513,7 +513,7 @@ static boolean twinflameDoubles(Spell spell) {
 Result calculateMagic(Req request, Kit kit) {
     Req er = powered(kit) && request.spell != null ? request.withSpell(null) : request;
     Levels levels = er.getLevels();
-    PrayerBonuses prayers = er.prayers;
+    var prayers = er.prayers;
     // Prayer floor, +2 accurate stance, +9 - matches the official
     // calc's effective level.
     // Stance: powered staves fight on Accurate (+2); AUTOCAST casts
@@ -579,7 +579,7 @@ Result calculateMagic(Req request, Kit kit) {
         accuracy = conflictionAccuracy(ar, dr);
     }
     double expected = eh(accuracy, smh, mh);
-    double[] dist = roll(accuracy, smh, mh, 0);
+    var dist = roll(accuracy, smh, mh, 0);
     // Only the Twinflame itself splits the hit: the smoke battlestaff and
     // the mystic smoke staff share its +10% and nothing more (wiki;
     // ISS-01M5PHE6WD81W8542RW71EXSHC - the phantom second hit had an
@@ -656,7 +656,7 @@ static int elementalSpellMax(Spell spell, int ml) {
     if (row < 0) return spell.maxHit;
     // Class max hits: wind/water/earth/fire per tier - the class's base,
     // plus its step at each Magic level the tier table lists.
-    int[] tier = TIERS[row];
+    var tier = TIERS[row];
     int max = tier[0];
     for (int i = 2; i < tier.length; i++) if (ml >= tier[i]) max += tier[1];
     return max;
@@ -903,7 +903,7 @@ static boolean wearing(Kit kit, int bit) { return kit.wears(bit, false); }
 static int bit(String marker) { return Gear.markerBit(marker); }
 
 static int[] bits(List<String> markers) {
-    int[] out = new int[markers.size()];
+    var out = new int[markers.size()];
     for (int i = 0; i < out.length; i++) out[i] = bit(markers.get(i));
     return out;
 }
@@ -1019,7 +1019,7 @@ static class Row {
 static List<Rule> rules(String key) {
     List<Rule> list = new ArrayList<>();
     String what = key.split("\\.")[1];
-    for (JsonElement row : BONUSES.getAsJsonArray(key)) list.add(new Rule(Json.gson().fromJson(row, Row.class), what));
+    for (var row : BONUSES.getAsJsonArray(key)) list.add(new Rule(Json.gson().fromJson(row, Row.class), what));
     return list;
 }
 
@@ -1047,7 +1047,7 @@ long applyRules(Req request, Kit kit, long value, long base, List<Rule> rules) {
         cutRules.clear();
         rulesMob = mob;
     }
-    List<Rule> cut = cutRules.get(rules);
+    var cut = cutRules.get(rules);
     if (cut == null) {
         cut = new ArrayList<>();
         for (Rule rule : rules) if (rule.attr == null || mob.is(rule.attr)) cut.add(rule);

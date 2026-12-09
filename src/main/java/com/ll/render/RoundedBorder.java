@@ -11,7 +11,7 @@ int vPad;
 int hPad;
 
 public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
-    Graphics2D gg = Ui.smooth(g);
+    var gg = Ui.smooth(g);
     try {
         gg.setColor(color);
         gg.drawRoundRect(x, y, width - 1, height - 1, 8, 8);

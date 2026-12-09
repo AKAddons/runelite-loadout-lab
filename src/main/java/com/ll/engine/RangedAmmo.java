@@ -91,7 +91,7 @@ static boolean projectileMatches(Gear ammo, Gear weapon) {
         int tier = BOLT_AMMO.getOrDefault(ammoId, 0);
         return (tier > 0 && tier <= 16) || DORG_BOLTS.contains(ammoId);
     }
-    Set<Integer> pair = PAIRS.get(weaponId);
+    var pair = PAIRS.get(weaponId);
     if (pair != null) return pair.contains(ammoId);
     if (JAVELIN_WEAPONS.contains(weaponId)) return JAVELIN_AMMO.contains(ammoId);
     int arrowCap = ARROW_WEAPON.getOrDefault(weaponId, 0);

@@ -124,11 +124,11 @@ public static long riskGp(Kit kit, Gear cspec, int ks) {
     int keep = max(0, effectiveKeptSlots(kit, ks));
     // The largest `keep` pool values seen so far, ascending (top[0] is
     // the smallest of them); a worn set is at most 11 items + the spec.
-    long[] top = new long[min(keep, 12)];
+    var top = new long[min(keep, 12)];
     int topCount = 0;
     long poolTotal = 0;
     long fees = 0;
-    Slot[] slots = Slot.values();
+    var slots = Slot.values();
     for (int i = 0; i <= slots.length; i++) {
         // The worn slots, then the carried spec weapon under the same
         // single-count rule as assess() - the beam's filter must price a
@@ -173,11 +173,11 @@ static boolean risksUnprotected(Kit kit, Gear cspec,
     if (!anyProtected) return false;
     // Pool values in assess()'s pool order: worn slots, then the spec.
     // A worn set is at most 11 items + the carried spec weapon.
-    long[] values = new long[12];
+    var values = new long[12];
     int count = 0;
     // Bit i set = pool item i is an unpinned must-protect item.
     int frictionAt = 0;
-    Slot[] slots = Slot.values();
+    var slots = Slot.values();
     for (int i = 0; i <= slots.length; i++) {
         // The worn slots, then the spec weapon under the SAME single-count
         // rule as assess() and riskGp() (found by the pre-release
