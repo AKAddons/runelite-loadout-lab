@@ -98,10 +98,10 @@ static String share(String boss, String season, int roll) {
     return boss != null ? roll < (season.equals("flask") ? 75 : 80) ? boss : season : roll < 80 ? season : "flask";
 }
 
-// Which of a pool's moods. The theme's three go by position in flask.txt: the couch 45 in 100, the lab 45,
-// the voyage 10 (his "regular 45, gielinor games 45, universe 10"); any other pool's share evenly.
+// Which of a pool's moods. The theme's three go by position in flask.txt: the couch 10 in 100, the lab 80,
+// the voyage 10 (his "80% the regular / 10% galaxy / 10% gielinor games"); any other pool's share evenly.
 static int mood(String pool, int size, int roll) {
-    return pool.equals("flask") && size == 3 ? Math.min(2, roll / 45) : roll * size / 100;
+    return pool.equals("flask") && size == 3 ? roll < 10 ? 0 : roll < 90 ? 1 : 2 : roll * size / 100;
 }
 
 void setRunning(boolean running) {

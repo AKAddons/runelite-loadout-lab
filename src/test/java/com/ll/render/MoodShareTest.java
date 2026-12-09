@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Andrew 2026-12-07: the theme's moods are regular 45, Gielinor Games 45, universe 10; with no holiday a search
+// Andrew 2026-12-09: the theme's moods are "80% the regular / 10% galaxy / 10% gielinor games" (they were
+// regular 45, Gielinor Games 45, universe 10 on 2026-12-07). Since 2026-12-07: with no holiday a search
 // with no art plays the theme and a boss plays its own art 75 / the theme 25; on a holiday a search with no art
 // plays the holiday 80 / the theme 20 and a boss the holiday 20 / its own art 80.
 class MoodShareTest {
@@ -53,14 +54,14 @@ class MoodShareTest {
 	}
 
 	@Test
-	@DisplayName("the theme plays the couch 45 times in 100, the lab 45 and the voyage 10, in the order its file holds them")
+	@DisplayName("the theme plays the lab 80 times in 100, the couch 10 and the voyage 10, in the order its file holds them")
 	void themeMoods() throws Exception {
 		List<String> names = Files.readAllLines(new File("src/main/resources/com/ll/render/moods/flask.txt").toPath()).stream()
 			.filter(line -> line.startsWith("==")).collect(Collectors.toList());
 		assertEquals(List.of("==flask a night in", "==flask the lab", "==flask the long way home"), names, "the shares go by position");
-		assertEquals(45, mood("flask", 3, 0));
-		assertEquals(45, mood("flask", 3, 1));
-		assertEquals(10, mood("flask", 3, 2));
+		assertEquals(10, mood("flask", 3, 0), "the couch: Gielinor Games");
+		assertEquals(80, mood("flask", 3, 1), "the lab: the regular one");
+		assertEquals(10, mood("flask", 3, 2), "the voyage: the galaxy");
 	}
 
 	@Test
