@@ -39,7 +39,15 @@ class ModelShapeTest {
 	}
 
 	@Test
-	@DisplayName("non-JSON-safe values fail loudly, never cross the seam")
+	@DisplayName("a typed node writes as its fields by name, in the order the class declares them")
+	void typedNodesWriteAsFields() {
+		com.ll.engine.Incoming.StyleThreat threat = new com.ll.engine.Incoming.StyleThreat("Crush", 2.5, 40, true, false, 0.5, 1);
+		assertEquals("{\"hit\":{\"style\":\"Crush\",\"dps\":2.5,\"maxHit\":40,\"modeled\":true,\"blocked\":false,"
+			+ "\"share\":0.5,\"prayerFactor\":1.0}}", Json.write(Map.of("hit", threat)));
+	}
+
+	@Test
+	@DisplayName("values that are neither JSON-safe nor the plugin's own fail loudly")
 	void unsafeValuesRejected() {
 		assertThrows(IllegalArgumentException.class,
 			() -> Json.write(Map.of("bad", new Object())));

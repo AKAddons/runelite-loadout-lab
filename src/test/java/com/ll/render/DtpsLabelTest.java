@@ -1,5 +1,6 @@
 package com.ll.render;
 
+import com.ll.engine.Incoming.Taken;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,14 +11,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The card's damage-taken line says how much of the monster it covers. */
 class DtpsLabelTest {
-	private static Map<String, Object> incoming(String coverage, double dps, List<String> gaps) {
+	/** The search's own result, as the card reads it since ADR-0010. */
+	private static Taken incoming(String coverage, double dps, List<String> gaps) {
 		Map<String, Object> node = new LinkedHashMap<>();
 		node.put("coverage", coverage);
-		node.put("dps", dps);
-		node.put("unprayedDps", dps * 2);
+		node.put("tot", dps);
+		node.put("unprayed", dps * 2);
 		node.put("protectPrayer", "Protect from Melee");
-		node.put("unmodeled", gaps);
-		return node;
+		node.put("gaps", gaps);
+		return Pages.taken(node);
 	}
 
 	@Test
@@ -38,10 +40,10 @@ class DtpsLabelTest {
 	@Test
 	@DisplayName("with the helpful prayer above the Prayer level, the tooltip names it instead of saying none helps")
 	void lowPrayerIsExplained() {
-		Map<String, Object> node = incoming("full", 3.0, List.of());
-		node.put("protectPrayer", null);
+		Taken node = incoming("full", 3.0, List.of());
+		node.protectPrayer = null;
 		assertTrue(ResultCards.dtpsLine(node)[1].startsWith("No protection prayer helps"), ResultCards.dtpsLine(node)[1]);
-		node.put("prayerLow", "Protect from Melee");
+		node.low = "Protect from Melee";
 		assertTrue(ResultCards.dtpsLine(node)[1].startsWith("Protect from Melee is above your Prayer level"),
 			ResultCards.dtpsLine(node)[1]);
 	}

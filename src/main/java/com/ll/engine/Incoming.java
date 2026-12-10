@@ -33,6 +33,7 @@ import static com.ll.data.MaxHits.Family.*;
 public class Incoming {
 // One attack style's threat: its dps if it attacked every cycle.
 @AllArgsConstructor
+@EqualsAndHashCode
 public static class StyleThreat {
     public String style;
     public double dps;
@@ -46,6 +47,9 @@ public static class StyleThreat {
     public double prayerFactor;
 }
 
+// The card reads this object itself (ADR-0010), so it compares by value:
+// a page that lands the same answer again does not republish.
+@EqualsAndHashCode
 public static class Taken {
     // Expected incoming dps with the protection prayer up.
     public double tot;

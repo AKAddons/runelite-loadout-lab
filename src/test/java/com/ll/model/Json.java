@@ -7,9 +7,10 @@ import java.util.Map;
  * Canonical JSON for the Companion contract (docs/COMPANION_CONTRACT.md):
  * insertion-order maps, Double.toString numbers, strict escaping - the
  * same input always serializes to the same bytes, so model-snapshot
- * goldens diff like the engine goldens do. Values must be JSON-safe
- * (String, Number, Boolean, List, Map, null); anything else is a bug in
- * the model builder and fails loudly.
+ * goldens diff like the engine goldens do. Values are JSON-safe (String,
+ * Number, Boolean, List, Map, null) or, since ADR-0010, one of the
+ * plugin's own result objects, written as its fields; anything else is a
+ * bug in the model builder and fails loudly.
  */
 public final class Json {
 	private Json() {
@@ -58,6 +59,22 @@ public final class Json {
 				append(sb, item);
 			}
 			sb.append(']');
+		} else if (v.getClass().getName().startsWith("com.ll.")) {
+			// A typed node (ADR-0010: the search's own result object in the
+			// page): its fields by name, in declaration order.
+			Map<String, Object> fields = new java.util.LinkedHashMap<>();
+			for (java.lang.reflect.Field field : v.getClass().getDeclaredFields()) {
+				if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+					continue;
+				}
+				field.setAccessible(true);
+				try {
+					fields.put(field.getName(), field.get(v));
+				} catch (IllegalAccessException e) {
+					throw new IllegalArgumentException(e);
+				}
+			}
+			append(sb, fields);
 		} else {
 			throw new IllegalArgumentException("not JSON-safe: " + v.getClass().getName());
 		}

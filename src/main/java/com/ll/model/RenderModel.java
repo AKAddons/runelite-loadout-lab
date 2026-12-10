@@ -11,11 +11,13 @@ import static com.ll.data.AssumeIcons.*;
 import static java.lang.String.*;
 import static com.ll.engine.MultiTool.*;
 
-// The generic render-model of ADR-0008: everything a UI needs to draw,
-// as JSON-safe maps (the Companion loads in its OWN classloader - no
-// shared classes cross the seam, only this structure). Renderers - the
-// Companion's rich panel, Core's bare text surface, any future UI -
-// consume this and never re-derive game logic.
+// The page the renderer draws. It began as ADR-0008's seam: JSON-safe
+// maps for a Companion in its own classloader. The renderer lives in
+// this plugin now (ADR-0009), and ADR-0010 is taking the copies out in
+// stages: where a node would repeat an object the search already made,
+// the page carries that object (a card's "incoming" is the search's
+// Incoming.Taken). A typed node compares by value, so an unchanged page
+// still does not republish. Renderers never re-derive game logic.
 // <p>v1 is the vertical slice straight off the optimizer's results:
 // per-mob per-style cards for both sides, spec, incoming, bench.
 // Entry parameter state, chips, and the pre-resolved display strings
@@ -396,7 +398,7 @@ static Map card(Pick result, boolean bis, int rks, IntPredicate owned, Set<Integ
         }
     }
     card.putAll(map("gear", gear, "quiverAmmo", item(shown.kit.quiverAmmo),
-        "spec", spec(result, bis), "incoming", incoming(bis ? result.gameIncoming : result.incoming)));
+        "spec", spec(result, bis), "incoming", bis ? result.gameIncoming : result.incoming));
     // How long this set takes to kill (ISS-01M6415DTE84ZZ45C4YD3MZRBJ).
     Integer hp = HP.get();
     if (hp != null) card.put("killTime", killNode(killTime(result, shown, hp, bis), healOf(result, bis), MOB_STATS.get()));
@@ -497,20 +499,6 @@ static Map spec(Pick result, boolean bis) {
     if (!bis && result.specLadder != null && wn != null) wn.put("ladder", ladderNode(result.specLadder));
     return map("weapon", wn, "dpsAdded", bis ? result.gsda : result.sda,
         "expectedDamage", bis ? result.gameSpecExpectedDamage : result.specExpectedDamage);
-}
-
-static Map incoming(Taken incoming) {
-    if (incoming == null) return null;
-    List<Object> threats = new ArrayList<>();
-    for (var threat : incoming.threats) {
-        threats.add(map("style", threat.style, "dps", threat.dps, "maxHit", threat.maxHit,
-            "modeled", threat.modeled, "blocked", threat.blocked, "prayerFactor", threat.prayerFactor));
-    }
-    return map("dps", incoming.tot, "unprayedDps", incoming.unprayed,
-        "protectSprite", incoming.protectPrayer == null ? -1 : prayerSprite("" + incoming.protectPrayer),
-        "protectPrayer", incoming.protectPrayer, "prayerLow", incoming.low, "protectOff", incoming.off, "fullyModeled", incoming.fullyModeled,
-        "coverage", incoming.coverage, "unmodeled", new ArrayList<>(incoming.gaps),
-        "overrideNote", incoming.overrideNote, "threats", threats);
 }
 
 static List<Object> items(List<Gear> items) {

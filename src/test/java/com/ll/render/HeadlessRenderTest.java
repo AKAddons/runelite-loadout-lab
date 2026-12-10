@@ -73,26 +73,9 @@ class HeadlessRenderTest {
 		}
 	}
 
-	/** The modelGolden scenarios: "##### name" lines then a page json. */
+	/** The modelGolden scenarios, typed nodes revived (Pages). */
 	private static Map<String, Map<String, Object>> scenarios() throws Exception {
-		Map<String, Map<String, Object>> out = new LinkedHashMap<>();
-		try (java.io.InputStream in = HeadlessRenderTest.class.getResourceAsStream("pages.txt")) {
-			assertNotNull(in, "pages.txt fixture missing");
-			List<String> lines = new java.io.BufferedReader(new java.io.InputStreamReader(
-				in, java.nio.charset.StandardCharsets.UTF_8)).lines()
-				.collect(java.util.stream.Collectors.toList());
-			String name = null;
-			for (String line : lines) {
-				if (line.startsWith("#####")) {
-					name = line.substring(5).trim();
-				} else if (!line.isBlank() && name != null) {
-					out.put(name, new com.google.gson.Gson().fromJson(line, Map.class));
-					name = null;
-				}
-			}
-		}
-		assertFalse(out.isEmpty(), "no scenarios parsed from the fixture");
-		return out;
+		return Pages.scenarios();
 	}
 
 	/** Real blank images let the paint test exercise Swing's image path;

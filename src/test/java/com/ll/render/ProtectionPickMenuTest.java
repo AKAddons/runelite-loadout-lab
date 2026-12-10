@@ -71,17 +71,13 @@ class ProtectionPickMenuTest {
 	@Test
 	@DisplayName("with None picked the tooltip says which prayer is off, not that the Prayer level is short")
 	void tooltipSaysItIsAPick() {
-		Map<String, Object> node = new LinkedHashMap<>();
-		node.put("coverage", "full");
-		node.put("dps", 6.0);
-		node.put("unprayedDps", 6.0);
-		node.put("protectPrayer", null);
-		node.put("prayerLow", "Protect from Melee");
+		com.ll.engine.Incoming.Taken node = Pages.taken(Map.of("coverage", "full", "tot", 6.0, "unprayed", 6.0,
+			"low", "Protect from Melee"));
 		assertTrue(ResultCards.dtpsLine(node)[1].startsWith("Protect from Melee is above your Prayer level"));
-		node.put("protectOff", true);
+		node.off = true;
 		String tip = ResultCards.dtpsLine(node)[1];
 		assertTrue(tip.startsWith("Protect from Melee is off (your pick) - takes ~6.0 dps"), tip);
-		node.put("prayerLow", null);
+		node.low = null;
 		assertTrue(ResultCards.dtpsLine(node)[1].startsWith("No protection prayer helps"),
 			"nothing to turn off: " + ResultCards.dtpsLine(node)[1]);
 	}

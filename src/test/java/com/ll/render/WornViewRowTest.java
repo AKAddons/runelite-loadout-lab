@@ -38,7 +38,7 @@ class WornViewRowTest {
 				.collect(java.util.stream.Collectors.toList());
 			for (String line : lines) {
 				if (!line.isBlank() && !line.startsWith("#####")) {
-					Map<String, Object> page = new com.google.gson.Gson().fromJson(line, Map.class);
+					Map<String, Object> page = Pages.revive(new com.google.gson.Gson().fromJson(line, Map.class));
 					if (worn) {
 						mark(page);
 					}

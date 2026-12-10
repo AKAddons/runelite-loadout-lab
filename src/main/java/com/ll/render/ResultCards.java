@@ -8,6 +8,7 @@ import net.runelite.client.game.*;
 import com.google.gson.reflect.TypeToken;
 import com.ll.data.*;
 import com.ll.ui.MonsterIcons;
+import com.ll.engine.Incoming.Taken;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.function.*;
@@ -1229,20 +1230,18 @@ static String shipDamageText(double dtps, int km) {
 // The damage-taken line and its tooltip. Coverage decides the text
 // (ISS-01M5FZ3KYCGEMMX1A45D3J9NQ9): unknown reads "?", never safe; a
 // number that leaves attacks out is starred and names them.
-static String[] dtpsLine(Map incoming) {
-    String coverage = str(incoming, "coverage");
+static String[] dtpsLine(Taken incoming) {
+    String coverage = incoming.coverage;
     if ("none".equals(coverage)) {
-        String why = str(incoming, "overrideNote");
+        String why = incoming.overrideNote;
         return new String[]{"DTPS: ?", why == null || why.isEmpty() ? "No estimate for this monster's attacks" : why};
     }
-    double dps = num(incoming, "dps");
-    String low = str(incoming, "prayerLow");
-    String tip = format(text("dtps.tip"), str(incoming, "protectPrayer") != null ? "Pray " + str(incoming, "protectPrayer")
-        : low == null ? "No protection prayer helps" : format(flag(incoming, "protectOff") ? text("dtps.off") : text("dtps.low"), low), dps, num(incoming, "unprayedDps"));
+    double dps = incoming.tot;
+    String low = incoming.low;
+    String tip = format(text("dtps.tip"), incoming.protectPrayer != null ? "Pray " + incoming.protectPrayer
+        : low == null ? "No protection prayer helps" : format(incoming.off ? text("dtps.off") : text("dtps.low"), low), dps, incoming.unprayed);
     if (!"partial".equals(coverage)) return new String[]{format("~%.1f", dps), tip};
-    List<String> missing = new ArrayList<>();
-    for (Object style : list2(incoming, "unmodeled")) missing.add("" + style);
-    return new String[]{format("~%.1f*", dps), tip + ". Not counted: " + join(", ", missing)};
+    return new String[]{format("~%.1f*", dps), tip + ". Not counted: " + join(", ", incoming.gaps)};
 }
 
 // The slot ladder as a strip under the gear grid (ISS-01M5GHXXEZKX8S68M5X9DHY6ME,
@@ -1913,7 +1912,7 @@ JPanel side(Map card, boolean bis, double td2,
     var center = darker(leftFlow(8, 2));
     center.add(gearGrid(card, bis, mob, td2));
     var sc = column(CARD);
-    Map incoming = map(card, "incoming");
+    var incoming = (Taken) card.get("incoming");
     Map kill = map(card, "killTime");
     Map si = map(ship, "incoming");
     int mh = id(card, "maxHit");
@@ -1953,8 +1952,8 @@ JPanel side(Map card, boolean bis, double td2,
         // silence must read as unknown, never safe.
         var line = dtpsLine(incoming);
         // The protect prayer's own sprite IS the pray call (classic).
-        int protectSprite = "none".equals(str(incoming, "coverage")) ? -1 : id(incoming, "protectSprite");
-        var dl = statIconLine(line[0], line[1] + perKill(kill, num(incoming, "dps")) + text("dtps.pick"), TEXT, protectSprite);
+        int protectSprite = "none".equals(incoming.coverage) || incoming.protectPrayer == null ? -1 : AssumeIcons.prayerSprite(incoming.protectPrayer);
+        var dl = statIconLine(line[0], line[1] + perKill(kill, incoming.tot) + text("dtps.pick"), TEXT, protectSprite);
         // The line is the protection prayer's picker (Andrew 2026-12-09);
         // a pick of none wears the offensive one's crossed-out prayer book.
         if (flag(pp, "noProtect")) onSprite(SpriteID.TAB_PRAYER, img -> dl.setIcon(crossedOut(img, 14)));
