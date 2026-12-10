@@ -69,9 +69,16 @@ baseline (every fixture page's component tree and tooltips) is unchanged.
 
 ## Consequences
 
-- Estimated return for the page side, from this one slice: 4,000 to
-  5,000 of the bot's tokens. The slice was pure copying; a node the page
-  derives (kill time, the gold border, the ladder) returns less.
+- Expected return, corrected the same day. Scaling this one slice up
+  gave 4,000 to 5,000 of the bot's tokens for the page side, but the
+  slice was pure copying and most of the model is not: reading the rest
+  of `RenderModel` found about 750 more tokens of plain copies (stats,
+  mode trade, kill time, item cells, the mob node, risk) beside the
+  ladder, the gold border, the assume icons and the trip, which derive
+  what they hold. With the renderer's keyed reads (about 3,000, of which
+  a typed node returns a bit under half) the page side is nearer 2,000,
+  and page parameters and commands perhaps another 500 to 1,000. Each
+  stage's own measurement replaces this figure.
 - New card features stop paying twice (once to copy a value in, once to
   read it out).
 - The model golden's page text changes at each stage, since a typed node
