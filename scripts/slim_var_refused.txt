@@ -1,0 +1,56 @@
+# Lines scripts/slim_var.py tried as `var` and put back: file, tab, the line as written.
+# Each one failed the proof (javac refused it, or its method's bytecode changed).
+BossOverrides.java	Map<String, JsonElement> root = Json.read(RESOURCE, new TypeToken<Map<String, JsonElement>>() { }.getType());
+Calc.java	double[] first = roll(accuracy, 0, fr, fa), second = roll(accuracy, 0, secondRaw, fa);
+CollectionLedger.java	Map<Integer, Integer> loaded = ScopedKeys.parse(gson,
+DataService.java	List<Gear> gear = priceChargedTwins(loadGear());
+DataService.java	List<Mob> monsters = normalizeQuestVersions(loadMonsters());
+DataService.java	List<Spell> spells = loadSpells();
+DataService.java	Map<Integer, Integer> aliases = read(ALIAS_RESOURCE, new TypeToken<Map<Integer, Integer>>() { }.getType());
+DataService.java	Map<String, Integer> prices = read(COMPONENT_RESOURCE, new TypeToken<Map<String, Integer>>() {}.getType());
+DataService.java	for (List<Gear> family : weapons.values()) {
+Engine.java	List<Mob> mobs = state.rmobs() != null ? state.rmobs()
+Engine.java	Set<Integer> ii = ints(ids);
+IdSetStore.java	Set<Integer> stored = ScopedKeys.parse(gson, ScopedKeys.read(cfg, CONFIG_GROUP, ws, lk),
+LoadoutLabPlugin.java	IntUnaryOperator canonicalize = client.getGameState().getState() >= GameState.LOGIN_SCREEN.getState()
+LoadoutLabPlugin.java	List<Map> storages = Arrays.stream(Source.values())
+Mechanics.java	BitSet bits = new BitSet();
+MonsterProfileStore.java	Map<Integer, Stored> stored = ScopedKeys.parse(gson, ScopedKeys.read(cfg, CONFIG_GROUP, ws, KEY),
+Optimizer.java	List<Gear> pool = candidatesForSlotWithWeapon(slot == AMMO ? ammo : pools.slotCandidates.get(slot), weapon, slot);
+Optimizer.java	Map<String, JsonElement> root = Json.read(resource, new TypeToken<Map<String, JsonElement>>() { }.getType());
+Optimizer.java	Set<Slot> beaten = EnumSet.noneOf(Slot.class);
+Optimizer.java	for (Map<String, Integer> block : SHORTLIST_BOOSTS.getOrDefault(key, List.of())) {
+Optimizer.java	if (sr != null) for (Rules.Rule r : sr.rules) if (r.names()) allowed.stream().filter(i -> Rules.of(i, r.getStat()) > 0).sorted(byScore).limit(3).filter(Predicate.not(rows::contains)).forEach(rows::add);
+ResultCards.java	JLabel title = small(cap(slot) + " swaps" + (kind == null ? "" : " - " + kind) + (group ? " (group)" : ""), TEXT);
+ResultCards.java	JPanel grid = darker(new GridLayout(5, 3, 2, 2));
+ResultCards.java	JPanel holder = darker(leftFlow(0, 2));
+ResultCards.java	JPanel legend = clear(new BorderLayout());
+ResultCards.java	JPanel row = clear(midFlow(0, 0));
+ResultCards.java	JPanel strip = new RoundPanel(LADDER_INSET, 8);
+ResultCards.java	JPanel wornColumn = ladderColumn(worn, slot, mg, LADDER_WORN, nerAvailable, group);
+ResultCards.java	List<Map> all = list(ladder, "all");
+ResultCards.java	List<Map> down = list(ladder, "down");
+ResultCards.java	List<Map> more = list(ladder, "upMore");
+ResultCards.java	List<Map> up = list(ladder, "up");
+ResultCards.java	List<Object> bonuses = list2(card, "counted");
+ResultCards.java	Map<String, String> colours = Json.read("source_colours.json", new TypeToken<Map<String, String>>() { }.getType());
+ResultCards.java	for (JComponent part : new JComponent[]{title, row, legend}) {
+ScopedMapStore.java	Map<K, V> stored = ScopedKeys.parse(gson, ScopedKeys.read(cfg, CONFIG_GROUP, ws, configKey), type);
+Service.java	List<Gear> bench = specBenchOf(spec, ob);
+Service.java	List<Gear> gameBench = specBenchOf(gameSpec, gb);
+Service.java	List<Gear> gameProtection = protect(ctx, gr, gb, gods, monster, false);
+Service.java	List<Gear> gs2 = tool != null ? new ArrayList<>() : fightSwaps(ctx, gr, monster, gb, false, gameSwapNotes);
+Service.java	List<Gear> protection = protect(ctx, ownedRequest, ob, gods, monster, ctx.mode != MAX_DPS);
+Service.java	List<Gear> swaps = tool != null ? new ArrayList<>() : fightSwaps(ctx, ownedRequest, monster, ob, true, swapNotes);
+Service.java	List<Result> best = local.optimize(ctx.dataset, req);
+Service.java	List<Result> cached = optimizeCache.get(key);
+Service.java	List<Result> gb = sideBest(true, ctx, gr, tool);
+Service.java	List<Result> ob = ownedSide ? sideBest(false, ctx, ownedRequest, tool) : new ArrayList<>();
+Service.java	Map<Style, Map<Slot, Integer>> byStyle = ctx.pinsByMob.get(mob.profileId());
+Service.java	Map<Style, Set<Integer>> bm = ctx.excludedByMob.get(mob.profileId());
+Service.java	ModeTrade modeTrade = tool != null || ctx.mode == MAX_DPS || ob.isEmpty()
+Service.java	Set<Integer> local = ctx.dreamsByMob.get(mob.profileId());
+Service.java	Set<Integer> specPin = restrictSpec(ctx, style, monster);
+Service.java	StylePlan plan = stylePlan(ctx, style, supplied);
+Service.java	double[] dist = calc.hd(request, shown.kit);
+Service.java	int[] ids = tool == VENATOR ? new int[]{VENATOR_BOW, VENATOR_BOW_UNCHARGED}

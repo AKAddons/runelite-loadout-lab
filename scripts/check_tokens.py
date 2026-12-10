@@ -89,6 +89,16 @@ def main() -> int:
     print(f"  main source: {total:,} / {CAP:,} tokens  ({pct:.0f}% of the bot's cap, {CAP - total:,} headroom)")
     print(f"  (tests, resources and the readme are not counted by the bot)")
 
+    # What the proven mechanical slim would take back today (scripts/slim_var.py):
+    # a free refund, so say it before anyone starts folding code by hand.
+    try:
+        import slim_var
+        free = slim_var.available()
+        if free >= 25:
+            print(f"  var slim available: about {free:,} tokens - python3 scripts/slim_var.py apply")
+    except Exception:
+        pass
+
     if total >= WARN_AT:
         print("\n  largest files (externalize hardcoded data -> resources to shrink):")
         for t, rel in sorted(per, reverse=True)[:8]:
