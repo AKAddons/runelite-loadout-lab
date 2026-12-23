@@ -9,17 +9,9 @@ import org.junit.Assert;
 import org.junit.Test;
 
 public class PvpRiskTest {
-	/** The retired risksRebuild() overloads: the friction-only case
-	 * of risksUnprotected(), i.e. no protect-only flags. They had no
-	 * production callers, so they live here as delegates instead. */
-	private static boolean risksRebuild(Kit kit, Gear cspec, int ks) {
-		return risksRebuild(kit, cspec, ks, java.util.Collections.emptySet());
-	}
-
-	private static boolean risksRebuild(Kit kit, Gear cspec, int ks,
-		java.util.Set<Integer> pinnedIds) {
-		return PvpRisk.risksUnprotected(kit, cspec, ks, pinnedIds,
-			java.util.Collections.emptySet());
+	/** risksUnprotected() with the given protect-only flags and no pins. */
+	private static boolean risked(Kit kit, java.util.Set<Integer> flagged) {
+		return PvpRisk.risksUnprotected(kit, null, 3, java.util.Collections.emptySet(), flagged);
 	}
 
 	private static Gear item(int id, Slot slot, boolean tradeable, int price) {
@@ -96,32 +88,37 @@ public class PvpRiskTest {
 	}
 
 	@Test
-	public void risksRebuildFlagsUnprotectedFrictionItemsOnly() {
-		// Salve: unprotectable in the model - always a risked rebuild.
+	public void rebuildFrictionAloneNeverVetoesASet() {
+		// Until 2026-12-21 a friction item (salve line, imbued rings and
+		// masks) that would be lost vetoed the set at any cap. The errand
+		// is in riskGp; the cap decides. Only the player's flag vetoes.
+		java.util.Set<Integer> none = java.util.Collections.emptySet();
 		Kit salve = worn(
 			item(1, Slot.WEAPON, true, 100),
 			untradeable(2, "salve amulet(ei)", Slot.NECK, SOME_DEFENCE));
-		Assert.assertTrue(risksRebuild(salve, null, 3));
+		Assert.assertFalse("an unflagged salve is the cap's business", risked(salve, none));
+		Assert.assertEquals("and the cap sees its errand", 150_000, PvpRisk.riskGp(salve, null, 3));
+		// Flagged, a salve can never ride: no kept slot protects it.
+		Assert.assertTrue(risked(salve, java.util.Set.of(2)));
 
 		// Warrior ring (i) with cheap tradeables: it ranks into the kept
-		// slots - protected, so no risked rebuild.
+		// slots - protected, flagged or not.
 		Kit protectedRing = worn(
 			item(1, Slot.WEAPON, true, 100),
 			untradeable(3, "warrior ring (i)", Slot.RING, SOME_DEFENCE));
-		Assert.assertFalse(risksRebuild(protectedRing, null, 3));
+		Assert.assertFalse(risked(protectedRing, none));
+		Assert.assertFalse(risked(protectedRing, java.util.Set.of(3)));
 
-		// The same ring displaced from the kept slots by pricier gear IS
-		// a risked rebuild.
+		// The same ring displaced from the kept slots by pricier gear is
+		// lost: fine unflagged (110k of risk), a veto once flagged.
 		Kit displacedRing = worn(
 			item(1, Slot.WEAPON, true, 100_000_000),
 			item(2, Slot.BODY, true, 50_000_000),
 			item(4, Slot.LEGS, true, 20_000_000),
 			untradeable(3, "warrior ring (i)", Slot.RING, SOME_DEFENCE));
-		Assert.assertTrue(risksRebuild(displacedRing, null, 3));
-
-		// No friction anywhere: cheap early exit, never flagged.
-		Kit plain = worn(item(1, Slot.WEAPON, true, 100));
-		Assert.assertFalse(risksRebuild(plain, null, 3));
+		Assert.assertFalse(risked(displacedRing, none));
+		Assert.assertEquals(110_000, PvpRisk.riskGp(displacedRing, null, 3));
+		Assert.assertTrue(risked(displacedRing, java.util.Set.of(3)));
 	}
 
 	@Test
@@ -289,20 +286,19 @@ public class PvpRiskTest {
 			PvpRisk.riskGp(empty, null, 3));
 	}
 
-	/** The assess()-derived meaning of risksRebuild - the lean production
-	 * implementation must agree with this everywhere, ties included. */
-	private static boolean rebuildViaAssess(Kit kit, Gear spec, int kept,
-		java.util.Set<Integer> pinnedIds) {
+	/** The assess()-derived meaning of risksUnprotected - the lean
+	 * production implementation must agree with this everywhere, ties
+	 * included: a flagged, unpinned item that pays a fee or is lost. */
+	private static boolean unprotectedViaAssess(Kit kit, Gear spec, int kept,
+		java.util.Set<Integer> pinnedIds, java.util.Set<Integer> flagged) {
 		PvpRisk.Assessment fates = PvpRisk.assess(kit, spec, kept);
 		for (PvpRisk.Charge charge : fates.untradeableCharges) {
-			if (UntradeableDeathCosts.frictionFor(charge.item) > 0
-				&& !pinnedIds.contains(charge.item.getId())) {
+			if (flagged.contains(charge.item.getId()) && !pinnedIds.contains(charge.item.getId())) {
 				return true;
 			}
 		}
 		for (Gear lost : fates.lost) {
-			if (UntradeableDeathCosts.frictionFor(lost) > 0
-				&& !pinnedIds.contains(lost.getId())) {
+			if (flagged.contains(lost.getId()) && !pinnedIds.contains(lost.getId())) {
 				return true;
 			}
 		}
@@ -310,13 +306,13 @@ public class PvpRiskTest {
 	}
 
 	@Test
-	public void theLeanRisksRebuildMatchesTheAssessmentSemanticsExactly() {
-		// The beam calls risksRebuild() per candidate set; it must agree with
-		// the full assessment's kept/lost/charge classification everywhere -
-		// charge-class friction (salve), convertible friction inside and
-		// outside the kept slots, pins, the avarice skull, and value TIES at
-		// the kept boundary (stable order decides which of two equals wins
-		// the slot).
+	public void theLeanRisksUnprotectedMatchesTheAssessmentSemanticsExactly() {
+		// The beam calls risksUnprotected() per candidate set; it must agree
+		// with the full assessment's kept/lost/charge classification
+		// everywhere - a flagged charge-class item (salve), flagged
+		// convertibles inside and outside the kept slots, pins, the avarice
+		// skull, and value TIES at the kept boundary (stable order decides
+		// which of two equals wins the slot).
 		Gear tieA = item(21, Slot.BODY, true, 110_000);
 		Gear tieRing = untradeable(3, "warrior ring (i)", Slot.RING, SOME_DEFENCE);
 		// warrior ring (i) pools at 60k component + 50k friction = 110k -
@@ -346,16 +342,24 @@ public class PvpRiskTest {
 			java.util.Collections.emptySet(),
 			java.util.Set.of(2, 3),
 			java.util.Set.of(6, 10));
+		// The flags name tradeables, convertibles and the fee-class salves.
+		java.util.List<java.util.Set<Integer>> flagSets = java.util.List.of(
+			java.util.Collections.emptySet(),
+			java.util.Set.of(2, 3, 6, 10),
+			java.util.Set.of(1, 21),
+			java.util.Set.of(3, 9));
 		for (Kit kit : loadouts) {
 			for (Gear spec : new Gear[]{null, specTradeable, specFriction}) {
 				// kept=2 lands ON the tieA/tieRing boundary: exactly one of
 				// the two 110k equals wins the slot, by stable pool order.
 				for (int kept : new int[]{0, 1, 2, 3, 4}) {
 					for (java.util.Set<Integer> pins : pinSets) {
-						Assert.assertEquals(
-							"kept=" + kept + " pins=" + pins,
-							rebuildViaAssess(kit, spec, kept, pins),
-							risksRebuild(kit, spec, kept, pins));
+						for (java.util.Set<Integer> flags : flagSets) {
+							Assert.assertEquals(
+								"kept=" + kept + " pins=" + pins + " flags=" + flags,
+								unprotectedViaAssess(kit, spec, kept, pins, flags),
+								PvpRisk.risksUnprotected(kit, spec, kept, pins, flags));
+						}
 					}
 				}
 			}
@@ -397,21 +401,20 @@ public class PvpRiskTest {
 	}
 
 	@Test
-	public void protectOnlyStacksWithTheFrictionVeto() {
-		// Both vetoes live in the same pass: a salve (friction) AND a
-		// separately-flagged tradeable in the lost pile each trip it.
+	public void nothingFlaggedNothingVetoed() {
+		// With no flags the pass exits early whatever the set holds: a
+		// salve's errand, a displaced imbued ring, plain tradeables.
 		java.util.Set<Integer> noPins = java.util.Collections.emptySet();
 		Kit salveSet = worn(
-			item(1, Slot.WEAPON, true, 100),
+			item(1, Slot.WEAPON, true, 100_000_000),
+			item(4, Slot.LEGS, true, 50_000_000),
+			item(5, Slot.HEAD, true, 20_000_000),
+			untradeable(3, "warrior ring (i)", Slot.RING, SOME_DEFENCE),
 			untradeable(2, "salve amulet(ei)", Slot.NECK, SOME_DEFENCE));
-		Assert.assertTrue("friction alone still vetoes with an empty flag set",
-			PvpRisk.risksUnprotected(salveSet, null, 3, noPins, noPins));
-
-		// The lean protect-only path must agree with risksRebuild for the
-		// pure-friction case (no user flags).
-		Assert.assertEquals(
-			risksRebuild(salveSet, null, 3, noPins),
-			PvpRisk.risksUnprotected(salveSet, null, 3, noPins, noPins));
+		for (int kept : new int[]{0, 1, 3, 4}) {
+			Assert.assertFalse("kept=" + kept,
+				PvpRisk.risksUnprotected(salveSet, null, kept, noPins, noPins));
+		}
 	}
 
 }

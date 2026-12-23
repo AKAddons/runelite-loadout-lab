@@ -106,6 +106,25 @@ class CollectionLedgerTest {
 	}
 
 	@Test
+	@DisplayName("Group Storage is a ledger source: found by its container, counted as owned, persisted (field request 2026-12-04)")
+	void groupStorageCountsAndPersists() {
+		// gameval InventoryID.INV_GROUP_TEMP = 659, the shared storage as the
+		// game shows it; 660 is the player's own inventory copied beside it
+		// and must stay unread, or the inventory would count twice.
+		assertEquals(CollectionLedger.Source.GROUP_STORAGE, CollectionLedger.Source.forContainer(659));
+		assertNull(CollectionLedger.Source.forContainer(660));
+		ledger.update(CollectionLedger.Source.GROUP_STORAGE, Map.of(4151, 1));
+		ledger.update(CollectionLedger.Source.BANK, Map.of(4151, 1, 11832, 1));
+		assertEquals(2, ledger.owned().get(4151), "a whip in the bank and one in group storage are two");
+
+		CollectionLedger next = new CollectionLedger(cfg, new Gson());
+		next.loadScope("std");
+		assertEquals(Map.of(4151, 1), next.snapshot(CollectionLedger.Source.GROUP_STORAGE));
+		next.update(CollectionLedger.Source.GROUP_STORAGE, Map.of());
+		assertEquals(1, next.owned().get(4151), "a teammate took it: only the bank's is left");
+	}
+
+	@Test
 	@DisplayName("the storage sources (POH, STASH, cargo) merge into owned and persist independently")
 	void storageSourcesMergeAndPersist() {
 		ledger.update(CollectionLedger.Source.POH_COSTUMES, Map.of(11832, 1));

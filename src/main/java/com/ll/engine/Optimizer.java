@@ -240,6 +240,24 @@ public List<Result> slotSwaps(Tables data, Req request, Result shown, Slot slot)
     return swaps;
 }
 
+// The owned bow or crossbow the search would pick if it had ammunition
+// (field report 2026-12-22: an owned twisted bow never the pick, and the
+// card gave no reason). The player owns nothing it fires, so it dropped
+// out of the search; excluded ammunition is still ammunition owned. The
+// answer is a second search with that ammunition pretend-owned, run only
+// when such a bow exists; the answer is the bow's name.
+public String unfed(Tables data, Req request) {
+    var fed = new HashSet<>(request.dreamItems);
+    var bows = new ArrayList<Gear>();
+    if (request.style == RANGED) for (Gear bow : data.items(WEAPON)) if (request.oi.owns(bow.id) && usesAmmo(bow)) {
+        var fits = keep(data.items(AMMO), ammo -> strengthApplies(ammo, bow));
+        if (fits.stream().noneMatch(ammo -> request.oi.owns(ammo.id)) && bows.add(bow)) for (Gear ammo : fits) fed.add(ammo.id);
+    }
+    if (bows.isEmpty()) return null;
+    var best = optimize(data, request.withDreamItems(fed));
+    return best.isEmpty() || !bows.contains(best.get(0).kit.weapon()) ? null : best.get(0).kit.weapon().name;
+}
+
 static boolean legalProtection(Tables data, Req request, Gear item) {
     return eligible(data, request, item) && allowedByMode(request, item);
 }
@@ -852,6 +870,9 @@ static List<Spell> spellsFor(Tables data, Req request) {
     // upgrade-budget mode keep every spell - one prices the game, the
     // other already assumes purchases.
     if (request.candidateMode == OWNED_ONLY) all = keep(all, spell -> SpellRunes .premiumRunesOwned(spell.name, request.oi));
+    // An excluded rune rules out its spells in every mode (field report
+    // 2026-12-16: blood runes excluded, a Wave still the pick).
+    all = keep(all, spell -> SpellRunes.runesAllowed(spell.name, request.excludedItems));
     // Nibblers: locked to the barrages (field decision 2026-08-06) -
     // Ice clears the trio, Blood heals off it; any other autocast is
     // the wrong advice for the mob whose role is being barraged.
@@ -1257,9 +1278,9 @@ public static class Guard {
     // The set (plus a carried spec weapon) would drop more than the cap.
     boolean exceedsCap(Kit kit, Gear spec) { return riskGp(kit, spec, kept) > capGp; }
 
-    // A rebuild-burdened item (salve line, imbued gear) may never ride
-    // UNPROTECTED in a low-risk set, no matter the cap (field request) -
-    // unless the player PINNED it.
+    // An item the player flagged "only bring if protected" may never
+    // ride UNPROTECTED in a low-risk set, no matter the cap - unless
+    // they PINNED it.
     boolean unprotected(Kit kit, Gear spec) {
         return risksUnprotected(kit, spec, kept, pinned, protectOnly);
     }

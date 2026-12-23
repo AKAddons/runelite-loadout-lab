@@ -147,6 +147,14 @@ drains: a protection prayer you have the level for, or an offensive
 prayer above the first tier. With neither, the tie goes straight to
 defence - a rune full helm over a Proselyte sallet.
 
+A bow or crossbow with nothing to fire cannot be in a set, so the search
+leaves it out. When it would have been the pick, your card says so in one
+line: "Twisted bow left out: no ammunition seen". Arrows and bolts are
+read from your bank, inventory, worn gear and Dizana's quiver - put some
+in any of them and the bow comes back. Ammunition you excluded still
+counts as seen, so no line shows for it. The line appears on
+single-monster cards, not on groups, raids or the Multi rows.
+
 ### Game-best ceiling comparison
 
 Every style card can show the true best-in-slot ceiling set beside yours,
@@ -186,6 +194,9 @@ so the suggested spell and set adjust to match. Locking a book with no
 autocast spell, like Lunar for Cure Me, leaves the card to built-in
 staves such as the trident or the warped sceptre. A pinned built-in staff
 always casts its own spell, even with another spell pinned.
+A pinned spell no staff of yours can cast leaves "No usable magic set";
+the spell row stays on that card, so you can pick another spell or go
+back to Auto spell.
 Bolt spells count chaos gauntlets (+3 max hit), and every elemental spell
 counts the elemental amulet or its own element's amulet (+2), so a Fire
 Bolt set can beat a Fire Blast one when you own the gauntlets.
@@ -456,6 +467,13 @@ exclusions are managed from the "This mob" line: each of its lists
 (excluded, simmed, bank-filter items) has a "Clear all" entry, one undo
 step for the whole list.
 
+Excluding a rune (search for it from the exclude list) also rules out
+every spell that needs it: exclude blood runes and the Wave spells and
+barrages are no longer suggested, so the card drops to the next tier.
+Air, water, earth and fire runes are the exception - a staff, a tome or
+a combination rune can pay for those. A spell you pin yourself is still
+your pick.
+
 ![Exclude items from suggestions](img/exclusions.png)
 
 ### Degradable gear chip
@@ -478,15 +496,15 @@ adjustable gp risk cap. Per-item death fates and honest kept/lost gp
 totals include untradeable repair and mangle fees - and curated
 "rebuild errand" friction for gear that is gp-free to replace but
 costs a real trip (the salve line's tomb-and-re-imbue run, an imbued
-ring's re-imbue visit). Low-risk sets NEVER put such an item at risk:
-it may ride a kept slot (a protected slayer helmet is standard
-practice), but if it would be lost or broken it is swapped out of the
-suggestion entirely, no matter the risk cap.
+ring's re-imbue visit). The errand counts against your cap like any
+other loss: a Salve amulet (e) is 100k of it, so a 300k cap can wear
+the salve against the undead and a 50k cap leaves it at home.
+(Releases up to 0.10.1 never risked such an item, whatever the cap.)
 
-You can extend that treatment to any item yourself: right-click a
-suggestion shown with the death skull and pick "Only bring if protected
-on death". The optimizer then keeps that item protected or leaves it out
-of the set - never risking it - just like the rebuild-friction gear.
+To keep an item out of harm's way at any cap, right-click a suggestion
+shown with the death skull and pick "Only bring if protected on death".
+The optimizer then keeps that item protected or leaves it out of the
+set - never risking it.
 
 On a wilderness trip the inventory joins the kept/lost lists too. A
 trouver-locked rune pouch and an untradeable casting cape read as kept;
@@ -645,6 +663,10 @@ once and the contents count as owned from then on:
   own (blessed d'hide boots, a void helm) always count.
 - **Cargo holds**: open a boat's cargo hold once - cannonballs stored
   there count for ranged setups.
+- **Group Storage**: on a group ironman, open Group Storage once and
+  the gear your group keeps there counts as owned, marked with its own
+  dot. The plugin sees it only while you have it open, so what a
+  teammate takes out or puts in shows the next time you open it.
 - **Rune pouch**: the runes inside your rune pouch (divine or plain)
   count the moment they change, wherever the pouch sits - so moving
   every blood rune into the pouch no longer drops Fire Wave from the

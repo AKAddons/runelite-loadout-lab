@@ -100,8 +100,8 @@ Set<Integer> dreamItems = Set.of();
 // vetoes all yield to the pin, while risk totals stay honest.
 public Map<Slot, Integer> pinnedItems = Map.of();
 // Items the player will bring ONLY if protected on death - a low-risk
-// set that leaves one in the lost pile is vetoed (same as the salve-line
-// friction veto, but user-chosen). Empty = no such constraint.
+// set that leaves one in the lost pile is vetoed. Empty = no such
+// constraint.
 Set<Integer> protectOnlyItems = Set.of();
 // Waiver keys that lift slayer requirements (RequiredGear.KOUREND_ELITE).
 Set<String> waivers = Set.of();

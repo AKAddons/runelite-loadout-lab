@@ -38,6 +38,10 @@ public enum Source {
     // case, wardrobes, treasure chest, and cape rack, seen when a
     // costume storage interface is opened.
     POH_COSTUMES("pohCostumes", InventoryID.POH_COSTUMES),
+    // A group ironman's shared storage, seen when it is opened (field
+    // request 2026-12-04). 660, the player's inventory copied beside it,
+    // stays unread: the inventory would count twice.
+    GROUP_STORAGE("groupStorage", InventoryID.INV_GROUP_TEMP),
     // Not container-backed: filled units' default items, read from
     // the STASH chart (see LoadoutLabPlugin.scanStashChart). The -1
     // container sentinel makes the per-tick drain's null-container

@@ -32,6 +32,7 @@ static {
 // combat runes. Elemental/mind/chaos-class runes are deliberately not
 // checked - any shop sells them.
 static Set<String> PREMIUM = Set.of("blood", "soul", "death", "wrath");
+static List<String> ELEMENTS = List.of("air", "water", "earth", "fire");
 
 // True when the spell needs no blood/soul/death/wrath runes, or the
 // player owns every one it needs (field report 2026-08-27: a runeless
@@ -42,6 +43,14 @@ public static boolean premiumRunesOwned(String spellName, Owned owned) {
     if (cost == null || owned == null) return true;
     return cost.keySet().stream().noneMatch(rune -> PREMIUM.contains(rune)
         && RUNE_ITEMS.get(rune) != null && !owned.owns(RUNE_ITEMS.get(rune)));
+}
+
+// False when the spell needs a rune the player excluded (field report
+// 2026-12-16: blood runes excluded, Wave spells still the pick). The four
+// elements stay out of it: a staff, a tome or a combination rune pays them.
+public static boolean runesAllowed(String spellName, Set<Integer> excluded) {
+    var cost = BY_SPELL.get(spellName);
+    return cost == null || cost.keySet().stream().noneMatch(rune -> !ELEMENTS.contains(rune) && excluded.contains(RUNE_ITEMS.getOrDefault(rune, 0)));
 }
 
 // The elements a worn item covers, by name (empty = none): the first
@@ -58,7 +67,7 @@ static List<String> covers(String norm) {
             return out;
         }
     }
-    for (String element : new String[]{"air", "water", "earth", "fire"}) if (norm.contains(element) && (norm.contains("staff") || norm.contains("tome"))) out.add(element);
+    for (String element : ELEMENTS) if (norm.contains(element) && (norm.contains("staff") || norm.contains("tome"))) out.add(element);
     return out;
 }
 

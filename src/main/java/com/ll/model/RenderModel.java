@@ -248,6 +248,7 @@ static Map styleNode(Style style, Pick result,
         "boostLabel", result.boostLabel, "bisBoostLabel", result.gbl,
         "assume", assumeNode(result.boostLabel), "bisAssume", assumeNode(result.gbl), "styleSprite", styleSprite(style),
         "tabDps", os == null ? 0 : os.dps + result.sda, "worn", result.worn != null,
+        "noAmmo", result.noAmmo,
         "bisTabDps", result.overall == null ? 0 : result.overall.dps + result.gsda);
 }
 

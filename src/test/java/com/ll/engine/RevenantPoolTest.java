@@ -69,8 +69,8 @@ class RevenantPoolTest {
 	}
 
 	@Test
-	@DisplayName("low-risk sets NEVER risk a rebuild item, no matter the cap")
-	void lowRiskNeverRisksARebuildItem() {
+	@DisplayName("the risk cap is the dial for a rebuild item: 25k leaves the salve home, 5M wears it (Andrew 2026-12-21)")
+	void theCapDecidesARebuildItem() {
 		for (int cap : new int[]{25_000, 5_000_000}) {
 			Req constrained = request(CandidateMode.ALL_STANDARD, Owned.EMPTY)
 				.withMaxTr(3).withRiskBudgetGp(cap);
@@ -78,9 +78,9 @@ class RevenantPoolTest {
 			assertFalse(results.isEmpty());
 			com.ll.data.Gear neck =
 				results.get(0).getKit().get(Slot.NECK);
-			assertTrue(neck == null || !neck.getNorm().contains("salve"),
-				"an unprotectable salve may never ride a low-risk set (cap " + cap
-					+ "), got: " + (neck == null ? "empty" : neck.getNorm()));
+			boolean salve = neck != null && neck.getNorm().contains("salve");
+			assertEquals(cap > 1_000_000, salve, "cap " + cap + ", got: " + (neck == null ? "empty" : neck.getNorm()));
+			assertTrue(PvpRisk.riskGp(results.get(0).getKit(), null, 3) <= cap, "the set stays under its cap");
 		}
 	}
 

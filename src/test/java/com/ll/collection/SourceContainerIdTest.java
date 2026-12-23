@@ -23,6 +23,8 @@ class SourceContainerIdTest {
 		m.put(CollectionLedger.Source.BANK, net.runelite.api.InventoryID.BANK.getId());
 		m.put(CollectionLedger.Source.LOOTING_BAG, InventoryID.LOOTING_BAG);
 		m.put(CollectionLedger.Source.POH_COSTUMES, InventoryID.POH_COSTUMES);
+		// Added 2026-12-21, after the switch was gone: Group Storage.
+		m.put(CollectionLedger.Source.GROUP_STORAGE, 659);
 		// STASH is chart-driven, never container-scanned.
 		m.put(CollectionLedger.Source.STASH, -1);
 		// The rune pouch is varbit-driven, never container-scanned.
@@ -41,9 +43,9 @@ class SourceContainerIdTest {
 	@DisplayName("every source carries the container id the old switch returned")
 	void containerIdMatchesTheOldSwitch() {
 		Map<CollectionLedger.Source, Integer> oracle = oracle();
-		assertEquals(13, CollectionLedger.Source.values().length,
+		assertEquals(14, CollectionLedger.Source.values().length,
 			"the oracle covers exactly the sources that exist");
-		assertEquals(13, oracle.size());
+		assertEquals(14, oracle.size());
 		for (CollectionLedger.Source s : CollectionLedger.Source.values()) {
 			assertEquals(oracle.get(s).intValue(), s.containerId(), s.name());
 		}

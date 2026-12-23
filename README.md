@@ -21,6 +21,8 @@ Rune Nexus Group's short shows the plugin in use:
   official wiki DPS calculator across a scenario battery (known deltas
   tracked in docs/ENGINE-GAPS.md). Ties go to prayer bonus only while
   you pray something that drains, otherwise to defence.
+  An owned bow or crossbow that would be the pick but has no ammunition
+  in sight is named on the card ("left out: no ammunition seen").
 - **Game-best comparison**: see the true ceiling set and how close your
   gear is, with gold borders on slots where you already own best-in-slot
   (stat-identical analogs count) and the gp cost of the pieces you lack.
@@ -101,7 +103,7 @@ Rune Nexus Group's short shows the plugin in use:
   setting (also on any card's bracelet cell) wears the Expeditious
   bracelet or the Bracelet of slaughter on every on-task set.
 - **UIM storages**: the looting bag, POH costume room, sailing cargo
-  holds, STASH units (one read of the chart), the runes in your
+  holds, a group ironman's Group Storage, STASH units (one read of the chart), the runes in your
   rune pouch and the ammunition in Dizana's quiver are tracked automatically - no extra plugin needed. Anything else (cold storage,
   nest storage) can be counted as owned by name, or imported from the
   Dude, Where's My Stuff plugin (togglable under the plugin's settings,

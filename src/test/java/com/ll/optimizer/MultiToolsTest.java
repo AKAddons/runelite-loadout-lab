@@ -59,6 +59,11 @@ class MultiToolsTest {
 
 	private static Map<Style, Service.Pick> compute(String query, Map<Integer, Integer> owned, boolean multiView, int stack,
 		Map<Style, Map<Slot, Integer>> pins) throws Exception {
+		return compute(query, owned, multiView, stack, pins, Collections.emptyMap());
+	}
+
+	private static Map<Style, Service.Pick> compute(String query, Map<Integer, Integer> owned, boolean multiView, int stack,
+		Map<Style, Map<Slot, Integer>> pins, Map<Style, java.util.Set<Integer>> excluded) throws Exception {
 		Mob mob = data.searchMonsters(query, 1).get(0);
 		Service service = new Service(data);
 		CountDownLatch done = new CountDownLatch(1);
@@ -68,7 +73,7 @@ class MultiToolsTest {
 		p.multiStack = stack;
 		service.bestPerStyle(mob, Levels.MAXED, Levels.MAXED, Prayers.ALL,
 			Profile.MAXED, new Owned(owned, true), 1, p,
-			Collections.emptyMap(), Collections.emptySet(), pins, null, 0,
+			excluded, Collections.emptySet(), pins, null, 0,
 			Collections.<Integer>emptySet(), result -> {
 				out.set(result);
 				done.countDown();
@@ -147,6 +152,17 @@ class MultiToolsTest {
 		assertEquals(DRAGON_2H, atNine.specWeapon.getId(), "Powerstab hits the whole stack");
 		Service.Pick atOne = tools(compute("greater nechryael", owned, true, 1)).get(MultiTool.CHINS.key);
 		assertNotEquals(DRAGON_2H, atOne.specWeapon == null ? 0 : atOne.specWeapon.getId(), "one target: the claws win as ever");
+	}
+
+	@Test
+	@DisplayName("an excluded blood rune takes the barrage row's Yours side away (field report 2026-12-16)")
+	void excludedRuneDropsTheBarrageRow() throws Exception {
+		Map<String, Service.Pick> tools = tools(compute("greater nechryael", kit(true, false, true), true, 3,
+			Collections.emptyMap(), Map.of(Style.MAGIC, java.util.Set.of(BLOOD_RUNE))));
+		assertNotNull(tools);
+		assertTrue(tools.get(MultiTool.BARRAGE.key).owned.isEmpty(), "Ice Barrage costs blood runes");
+		assertNotNull(tools.get(MultiTool.BARRAGE.key).overall, "the ceiling still shows it");
+		assertFalse(tools.get(MultiTool.CHINS.key).owned.isEmpty(), "the other tools are untouched");
 	}
 
 	@Test

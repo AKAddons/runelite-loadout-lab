@@ -183,3 +183,5 @@ re.num	-?[0-9]+(\.[0-9]+)?
 re.total	(?i)^(\d+)\s*total.*
 re.pct	[+-]?[0-9.]+%?
 loot.bag	Wilderness: the looting bag stores loot as you fight
+card.noammo	 left out: no ammunition seen
+card.noammo.tip	You own it and it would be the pick here, but none of its ammunition is in your bank, inventory, worn gear or Dizana's quiver.

@@ -978,6 +978,7 @@ Map<String, Map<Integer, Integer>> ownedBySources() {
     origins.put("bank", ledger.snapshot(BANK));
     origins.put("looting bag", ledger.snapshot(LOOTING_BAG));
     origins.put("POH costume room", ledger.snapshot(POH_COSTUMES));
+    origins.put("group storage", ledger.snapshot(GROUP_STORAGE));
     origins.put("STASH", ledger.snapshot(STASH));
     Map<Integer, Integer> cargo = new HashMap<>();
     for (Source hold : Source.values()) if (hold.name().startsWith("CARGO_HOLD")) ledger.snapshot(hold).forEach((id, n) -> cargo.merge(id, n, Integer::sum));

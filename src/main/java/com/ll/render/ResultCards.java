@@ -528,22 +528,25 @@ JPanel mobCard(Map mob, String tab, boolean bis, double td2,
         // a missing owned answer silently rendered the BiS set - "gear
         // that you don't have").
         card.add(left(new JLabel("No usable " + tab + " set")));
+        if ("magic".equals(tab) && !bis) card.add(left(spellRow(null, mob)));
     } else {
         if (!flag(shown, "kitBacked") && rosterView) {
             // The vents rule (2026-08-06): a tab-only fallback must
             // never read as the trip's answer.
-            card.add(left(small(text("card.tabonly"), new Color(0xDCAA5A))));
+            caveat(card, text("card.tabonly"), null);
         }
         String standDown = str(shown, "arceuusStandDown");
         if (standDown != null) {
             // Andrew 2026-10-19: Water Surge with thralls on is not a
             // castable setup; the card says so and folds no thrall.
-            var caveat = small(text("thralls.and") + standDown, new Color(0xDCAA5A));
-            tt(caveat, text("standdown.tip"));
-            card.add(left(caveat));
+            caveat(card, text("thralls.and") + standDown, text("standdown.tip"));
         }
         card.add(left(side(shown, bis, thrallsFor(shown, td2) + sd, mob, tab, ship)));
     }
+    // An owned bow the search left out for lack of ammunition (field
+    // report 2026-12-22: a twisted bow never the pick, no reason given).
+    String unfed = str(node, "noAmmo");
+    if (!bis && unfed != null) caveat(card, unfed + text("card.noammo"), text("card.noammo.tip"));
     if (naval && ship != null && !list(ship, "cannons").isEmpty()) card.add(left(shipBreakdown(ship, shown)));
     // The classic style strip sits BELOW the gear view: one tab per
     // style carrying its icon and that style's shown dps.
@@ -1845,69 +1848,80 @@ static JLabel styleHeader(String style, Map node) {
     return label;
 }
 
+// An amber line on the card, with its hover (null for none).
+static void caveat(JPanel card, String line, String tip) {
+    var note = small(line, new Color(0xDCAA5A));
+    tt(note, tip);
+    card.add(left(note));
+}
+
+// The autocast row of a magic card: the spell's icon and name, both
+// opening the spell picker. card is null on a card with no usable set -
+// the row stays there, or a spell pinned by mistake could never be
+// changed (field report 2026-12-16).
+JPanel spellRow(Map card, Map mob) {
+    String pinnedSpell = str(mob, "pinnedSpell");
+    boolean pinned = pinnedSpell != null && !pinnedSpell.isEmpty();
+    String ss = pinned ? pinnedSpell : str(card, "spell");
+    int shownSprite = ss == null ? -1 : id(map(assumeOptions, "spellSprites"), ss);
+    var sr = darker(midFlow(4, 0));
+    var spellIcon = square(22);
+    if (shownSprite > 0) {
+        spellIcon.setIcon(cachedSprite(shownSprite));
+    } else seatSprite(spellIcon, SpriteID.TAB_MAGIC, 18);
+    String lock = str(pp, "spellbookLock");
+    String lockText = flag(mob, "cureMe") ? text("lunar.book")
+        : lock == null || lock.isEmpty() ? "" : " - " + lock + " book";
+    var spellName = small((ss == null ? "Auto spell" : ss + (pinned ? " (pinned)" : "")) + lockText, TEXT);
+    for (var part : new JLabel[]{spellIcon, spellName}) {
+        sr.add(part);
+        tt(part, text("the.autocast"));
+        onLeftClick(part, () -> show(spellMenu(pinnedSpell), part));
+    }
+    return sr;
+}
+
+// The SPELLBOOK grid (the prayer-book pattern - the list form scrolled
+// off the screen): sprite cells six wide, names in tooltips, the pick
+// on the accent plate.
+JPopupMenu spellMenu(String pinnedSpell) {
+    var menu = new JPopupMenu();
+    menu.add(check("Auto spell (best castable)", pinnedSpell == null || pinnedSpell.isEmpty(),
+        () -> commands.send("set-pinned-spell", Map.of("name", ""))));
+    menu.addSeparator();
+    // The spellbook lock (field report 2026-09-06: "use to be
+    // a way to set a specific spellbook"): any book, or one
+    // of the four. A book with no autocast spell (Lunar) leaves
+    // the card to the powered staves.
+    var books = rack(5);
+    String lock = str(pp, "spellbookLock");
+    for (String option : new String[]{"", "standard", "ancient", "lunar", "arceuus"}) {
+        boolean any = option.isEmpty();
+        books.add(pickCell(menu, any ? null : cachedSprite(bookSprite(option)),
+            any ? "Any book (auto)" : "Lock to the " + option + " book", option.equals(lock == null ? "" : lock), 26,
+            () -> commands.set("spellbookLock", option)));
+    }
+    menu.add(books);
+    menu.addSeparator();
+    var book = rack(6);
+    for (Object spell : list2(pageWide, "spells")) {
+        String option = "" + spell;
+        boolean picked = option.equals(pinnedSpell);
+        int sprite = id(map(assumeOptions, "spellSprites"), option);
+        // The picker cell, with "pinned" where the pickers say "assumed".
+        var cell = pickCell(menu, sprite > 0 ? cachedSprite(sprite) : null, option, picked, 26,
+            () -> commands.send("set-pinned-spell", Map.of("name", option)));
+        tt(cell, option + (picked ? " (pinned)" : ""));
+        book.add(cell);
+    }
+    menu.add(book);
+    return menu;
+}
+
 JPanel side(Map card, boolean bis, double td2,
     Map mob, String tab, Map ship) {
     var panel = column(CARD);
-    if ("magic".equals(tab) && !bis) {
-        String pinnedSpell = str(mob, "pinnedSpell");
-        boolean pinned = pinnedSpell != null && !pinnedSpell.isEmpty();
-        String ss = pinned ? pinnedSpell : str(card, "spell");
-        Map spellSprites = map(assumeOptions, "spellSprites");
-        int shownSprite = ss == null ? -1 : id(spellSprites, ss);
-        var sr = darker(midFlow(4, 0));
-        var spellIcon = square(22);
-        if (shownSprite > 0) {
-            spellIcon.setIcon(cachedSprite(shownSprite));
-        } else seatSprite(spellIcon, SpriteID.TAB_MAGIC, 18);
-        String lock = str(pp, "spellbookLock");
-        String lockText = flag(mob, "cureMe") ? text("lunar.book")
-            : lock == null || lock.isEmpty() ? "" : " - " + lock + " book";
-        var spellName = small((ss == null ? "Auto spell" : ss + (pinned ? " (pinned)" : "")) + lockText, TEXT);
-        var openSpells = new MouseAdapter() {
-            public void mouseClicked(MouseEvent e) {
-                // The SPELLBOOK grid (the prayer-book pattern - the list
-                // form scrolled off the screen): sprite cells six wide,
-                // names in tooltips, the pick on the accent plate.
-                var menu = new JPopupMenu();
-                menu.add(check("Auto spell (best castable)", !pinned, () -> commands.send("set-pinned-spell", Map.of("name", ""))));
-                menu.addSeparator();
-                // The spellbook lock (field report 2026-09-06: "use to be
-                // a way to set a specific spellbook"): any book, or one
-                // of the four. A book with no autocast spell (Lunar) leaves
-                // the card to the powered staves.
-                var books = rack(5);
-                String current = lock == null ? "" : lock;
-                for (String option : new String[]{"", "standard", "ancient", "lunar", "arceuus"}) {
-                    boolean any = option.isEmpty();
-                    books.add(pickCell(menu, any ? null : cachedSprite(bookSprite(option)),
-                        any ? "Any book (auto)" : "Lock to the " + option + " book", option.equals(current), 26,
-                        () -> commands.set("spellbookLock", option)));
-                }
-                menu.add(books);
-                menu.addSeparator();
-                var book = rack(6);
-                for (Object spell : list2(pageWide, "spells")) {
-                    String option = "" + spell;
-                    boolean picked = option.equals(pinnedSpell);
-                    int sprite = id(spellSprites, option);
-                    // The picker cell, with "pinned" where the pickers say "assumed".
-                    var cell = pickCell(menu, sprite > 0 ? cachedSprite(sprite) : null, option, picked, 26,
-                        () -> commands.send("set-pinned-spell", Map.of("name", option)));
-                    tt(cell, option + (picked ? " (pinned)" : ""));
-                    book.add(cell);
-                }
-                menu.add(book);
-                show(menu, (Component) e.getSource());
-            }
-        };
-        for (var part : new JLabel[]{spellIcon, spellName}) {
-            sr.add(part);
-            tt(part, text("the.autocast"));
-            part.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            part.addMouseListener(openSpells);
-        }
-        panel.add(left(sr));
-    }
+    if ("magic".equals(tab) && !bis) panel.add(left(spellRow(card, mob)));
     // The classic card centre: the cross LEFT, the stat column RIGHT.
     var center = darker(leftFlow(8, 2));
     center.add(gearGrid(card, bis, mob, td2));

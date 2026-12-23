@@ -211,6 +211,8 @@ public static class Pick {
     // What the Worn card put on out of the inventory (a switch tab's set).
     public List<Gear> switches = List.of();
     public Function<Kit, Taken> takenBy;
+    // An owned bow or crossbow left out because nothing it fires is owned (Optimizer.unfed).
+    public String noAmmo;
 
     // The Worn view's styles: only those the worn gear has a result in,
     // or the picks unchanged when it has none (no Worn button then).
@@ -635,7 +637,7 @@ Pick multiToolResult(Mob monster, Context ctx, MultiTool tool) {
         String name = magic >= 94 ? "Ice Barrage" : "Ice Burst";
         pick.spell = ctx.dataset.spells.stream() .filter(sp -> sp.name.equals(name)).findFirst().orElse(null);
         if (pick.spell == null || magic < pick.spell.mag) return null;
-        ownedSide = SpellRunes.premiumRunesOwned(name, ctx.eff);
+        ownedSide = SpellRunes.premiumRunesOwned(name, ctx.eff) && SpellRunes.runesAllowed(name, excludedFor(ctx, MAGIC, monster));
     } else {
         // The owned scan canonicalises a charged bow onto its uncharged id,
         // so either id proves the bow; the pin always wears the charged one.
@@ -739,6 +741,7 @@ Pick styleResultFor(Mob monster, Context ctx, Style style, ToolPick tool, boolea
         Pick result = verified(new Pick( ob, gb.isEmpty() ? null : gb.get(0), spec, gameSpec,
             boostLabel, gbl, incoming, gameIncoming, bench, gameBench, true, true), ctx, ownedRequest, gr);
         result.modeTrade = modeTrade;
+        if (tool == null) result.noAmmo = optimizer.unfed(ctx.dataset, ownedRequest);
         result.protection = protection;
         result.gameProtection = gameProtection;
         result.swapNotes.putAll(swapNotes);

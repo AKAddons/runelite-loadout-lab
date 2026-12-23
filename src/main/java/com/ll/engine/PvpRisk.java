@@ -150,13 +150,13 @@ public static long riskGp(Kit kit, Gear cspec, int ks) {
 }
 
 // True when this set would leave a MUST-PROTECT item unprotected (in the
-// lost pile / paying a fee). Must-protect covers two sources, unified in
-// one pass: engine friction (curated frictionGp - the salve line, imbued
-// rings/masks, which risk-constrained optimization rejects outright
-// unless a kept slot protects them) and the player's own "only bring if
-// protected on death" flag (protectIds - a plain tradeable they
-// refuse to risk). A PINNED item is the player's explicit pick and never
-// vetoes the set (its risk still counts).
+// lost pile / paying a fee): an item under the player's own "only bring
+// if protected on death" flag (protectIds). A PINNED item is the player's
+// explicit pick and never vetoes the set (its risk still counts).
+// Rebuild friction (curated frictionGp - the salve line, imbued
+// rings/masks) vetoed here too until 2026-12-21, whatever the cap; it is
+// priced into riskGp, so the cap alone decides now (field report
+// 2026-12-18: no cap ever wore the salve at Calvar'ion).
 // <p>Lean on purpose - the beam calls this per candidate set, and an
 // assess()-based version would build and sort the full kept/lost profile
 // per trial. Same semantics, asserted against assess() in PvpRiskTest:
@@ -164,13 +164,12 @@ public static long riskGp(Kit kit, Gear cspec, int ks) {
 // protected; a poolable (convertible) one is at risk only when it ranks
 // OUTSIDE the kept slots under assess()'s stable value-descending order
 // (count of strictly-greater values, plus equal values earlier in pool
-// order). The friction-only no-flag case is the old risksRebuild(), now
-// a test-local delegate in PvpRiskTest.
+// order).
 static boolean risksUnprotected(Kit kit, Gear cspec,
     int ks, Set<Integer> pinnedIds, Set<Integer> protectIds) {
-    boolean anyProtected = mustProtect(cspec, pinnedIds, protectIds);
-    for (Slot slot : Slot.values()) anyProtected |= mustProtect(kit.get(slot), pinnedIds, protectIds);
-    if (!anyProtected) return false;
+    // Only a flagged item can veto (2026-12-21), so no flags, no veto; a
+    // set that wears none of the flagged items falls out below.
+    if (protectIds.isEmpty()) return false;
     // Pool values in assess()'s pool order: worn slots, then the spec.
     // A worn set is at most 11 items + the carried spec weapon.
     var values = new long[12];
@@ -203,11 +202,9 @@ static boolean risksUnprotected(Kit kit, Gear cspec,
     return false;
 }
 
-// An unpinned item the set is required to protect - engine friction
-// (salve line) OR the player's protect-only flag.
+// An unpinned item under the player's protect-only flag.
 static boolean mustProtect(Gear item, Set<Integer> pinnedIds, Set<Integer> protectIds) {
-    if (item == null || pinnedIds.contains(item.id)) return false;
-    return frictionFor(item) > 0 || protectIds.contains(item.id);
+    return item != null && !pinnedIds.contains(item.id) && protectIds.contains(item.id);
 }
 
 // risksUnprotected's per-item step. Returns -1 when the item is an
