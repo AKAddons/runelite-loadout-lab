@@ -47,15 +47,18 @@ static boolean quiverBonusApplies(Kit kit) {
     if (!charged) return false;
     Gear weapon = kit.weapon();
     Gear ammo = kit.quiverAmmo != null ? kit.quiverAmmo : kit.get(AMMO);
-    return weapon != null && ammo != null && usesAmmo(weapon) && strengthApplies(ammo, weapon);
+    return usesAmmo(weapon) && strengthApplies(ammo, weapon);
 }
 
 // The quiver's ammunition when it is what fires: not while the ammo slot
 // holds arrows the weapon can use - those fire, and the quiver's count
 // for nothing (field report 2026-11-27: the slot strip's broad arrows
 // were added to the quiver's seeking dragon arrows, max hit 101 for 84
-// at Cerberus, and the set adopted the step).
-static Gear fired(Kit kit) { return strengthApplies(kit.get(AMMO), kit.weapon()) ? null : kit.quiverAmmo; }
+// at Cerberus, and the set adopted the step). Nor for a weapon that
+// cannot fire them (field report 2026-12-22: the weapon strip swapped a
+// blowpipe onto a twisted bow set, the quiver's dragon arrows gave the
+// darts +60 ranged strength, and the blowpipe took the card at Muspah).
+static Gear fired(Kit kit) { return strengthApplies(kit.get(AMMO), kit.weapon()) || !strengthApplies(kit.quiverAmmo, kit.weapon()) ? null : kit.quiverAmmo; }
 
 // The quiver-carried ammo's ranged strength - added beside
 // BlowpipeDarts.strength in the max-hit chain, so the arrows count

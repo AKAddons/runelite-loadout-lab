@@ -184,6 +184,29 @@ class QuiverAmmoTest {
 	}
 
 	@Test
+	@DisplayName("a weapon that cannot fire the quiver's arrows gets nothing from them: blowpipe, crystal bow, knives")
+	void arrowsCountOnlyForAWeaponThatFiresThem() {
+		// Field report 2026-12-22 (Phantom Muspah, a twisted bow and Dizana's
+		// quiver: "always showing me that blowpipe/knives/bowfa is better"):
+		// the weapon strip swaps the weapon on a set whose arrows already sit
+		// in the quiver, and the dragon arrows' +60 ranged strength was added
+		// to weapons that fire their own darts, crystal or knives.
+		Req request = req();
+		Gear arrows = byName("dragon arrow");
+		for (String weapon : new String[]{"toxic blowpipe", "bow of faerdhinen", "dragon knife"}) {
+			Kit swapped = worn("twisted bow", null, "blessed dizana's quiver").withQuiverAmmo(arrows).with(Slot.WEAPON, byName(weapon));
+			Result alone = new Calc().calculate(request, worn(weapon, null, "blessed dizana's quiver"));
+			Result carried = new Calc().calculate(request, swapped);
+			assertEquals(0, QuiverAmmo.strength(swapped), weapon + " cannot fire arrows");
+			assertEquals(0, QuiverAmmo.accuracy(swapped), weapon + " cannot fire arrows");
+			assertEquals(alone.getMaxHit(), carried.getMaxHit(), weapon);
+			assertEquals(alone.getDps(), carried.getDps(), 1e-9, weapon);
+		}
+		Kit bow = worn("twisted bow", null, "blessed dizana's quiver").withQuiverAmmo(arrows);
+		assertEquals(61, QuiverAmmo.strength(bow), "the bow still fires them: +60 and the quiver's own +1");
+	}
+
+	@Test
 	@DisplayName("crossbow bolts relocate; a ballista's javelins and a plain cape do not")
 	void scoping() {
 		assertTrue(QuiverAmmo.relocatable(
